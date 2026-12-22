@@ -37,6 +37,31 @@ int64 UResourceYieldComponent::ComputeYieldFromTicks(int64 InLastCollectUtcTicks
 	return static_cast<int64>(Seconds * YieldPerSecond);
 }
 
+int64 UResourceYieldComponent::ConsumeYield(int64& InOutLastCollectUtcTicks, double YieldPerSecond, float MaxOfflineHours)
+{
+	const int64 Amount = ComputeYieldFromTicks(InOutLastCollectUtcTicks, YieldPerSecond, MaxOfflineHours);
+
+	const int64 NowTicks = FDateTime::UtcNow().GetTicks();
+	const int64 Elapsed = NowTicks - InOutLastCollectUtcTicks;
+	const int64 CapTicks = FTimespan::FromHours(MaxOfflineHours).GetTicks();
+
+	if (InOutLastCollectUtcTicks <= 0 || YieldPerSecond <= 0.0 || Elapsed < 0 || Elapsed >= CapTicks)
+	{
+		InOutLastCollectUtcTicks = NowTicks;
+	}
+	else
+	{
+		InOutLastCollectUtcTicks += static_cast<int64>((Amount / YieldPerSecond) * ETimespan::TicksPerSecond);
+	}
+
+	return Amount;
+}
+
+int64 UResourceYieldComponent::ConsumePendingYield(double YieldPerSecond, float MaxOfflineHours)
+{
+	return ConsumeYield(LastCollectUtcTicks, YieldPerSecond, MaxOfflineHours);
+}
+
 void UResourceYieldComponent::MarkCollected()
 {
 	LastCollectUtcTicks = FDateTime::UtcNow().GetTicks();

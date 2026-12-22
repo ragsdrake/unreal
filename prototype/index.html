@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Space Idle Botanist</title>
-<meta name="claude:search" content="A short playable test of Space Idle Botanist, a space idle farming and mining game. Walk around the ship, jump to planets and asteroids, deploy machines that keep producing, and splice plant genomes. Isometric low-poly toy diorama look.">
+<meta name="claude:search" content="A short playable test of Space Idle Botanist, a space idle farming and mining game with a tutorial. Walk around the ship, jump to planets and asteroids in low gravity, deploy machines that keep producing, and splice plant genomes. Isometric block diorama look with a moving space backdrop.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Nunito+Sans:wght@400;700&display=swap">
 <link rel="stylesheet" href="css/style.css">
 </head>
@@ -12,14 +12,21 @@
 <header class="hud">
   <div class="row">
     <h1 id="place">Ship Hub</h1>
-    <div class="status"><span id="hull">[Hull Integrity: 85%]</span><span id="autopilot">[Autopilot: Disengaged]</span></div>
+    <div class="status"><span id="gravity">Gravity 1.00 g</span><span id="hull">[Hull Integrity: 85%]</span><span id="autopilot">[Autopilot: Disengaged]</span></div>
   </div>
   <ul class="ledger" id="ledger" aria-label="Resources"></ul>
   <p class="hint" id="hint"></p>
+  <div class="tutorial" id="tutorial" hidden role="status">
+    <p><strong id="tutorialCount"></strong> <span id="tutorialText"></span></p>
+    <div class="tutorial-actions">
+      <button type="button" class="btn small" id="tutorialNext" hidden>Finish</button>
+      <button type="button" class="link" id="tutorialSkip">Skip tutorial</button>
+    </div>
+  </div>
 </header>
 
 <main class="stage">
-  <canvas id="view" aria-label="Game view. Click or tap to walk, or use W A S D and E."></canvas>
+  <canvas id="view" aria-label="Game view. Click or tap to walk, or use W A S D, E and Space."></canvas>
   <p class="toast" id="toast" role="status" hidden></p>
   <section class="sheet" id="sheet" hidden aria-labelledby="sheetTitle">
     <div class="row">
@@ -31,6 +38,7 @@
   <div class="jump" id="jumpOverlay" hidden>
     <p>Jump drive charging</p>
     <h2 id="jumpName"></h2>
+    <p id="jumpGravity"></p>
     <div class="track"><div id="jumpBar"></div></div>
   </div>
 </main>
@@ -38,8 +46,9 @@
 <footer>
   <nav class="actions" id="actions" aria-label="Actions"></nav>
   <div class="row test">
-    <span>Click to walk, or W A S D and E</span>
+    <span>Click or W A S D · E use · Space jump</span>
     <span>
+      <button type="button" class="link" id="help">Help</button>
       <button type="button" class="link" id="skip">Test: skip 1 hour</button>
       <button type="button" class="link" id="reset">Reset save</button>
     </span>
@@ -48,6 +57,8 @@
 
 <script src="js/data.js"></script>
 <script src="js/core.js"></script>
+<script src="js/tutorial.js"></script>
+<script src="js/space.js"></script>
 <script src="js/render.js"></script>
 <script src="js/app.js"></script>
 </body>

@@ -12,7 +12,7 @@ Naming: `BP_` actors, `WBP_` widgets, `IA_`/`IMC_` input, `DT_` tables, `GP_` ge
 
 ## 1. DataTables (Content/Data/)
 
-Import the three CSVs from `SourceData/DataTables/` via **Content Browser → Import**, choosing
+Import the four CSVs from `SourceData/DataTables/` via **Content Browser → Import**, choosing
 the matching row struct when prompted:
 
 | CSV | Row struct | Asset name |
@@ -20,13 +20,14 @@ the matching row struct when prompted:
 | DT_Resources.csv | `ResourceDef` | `DT_Resources` |
 | DT_Machines.csv | `MachineDef` | `DT_Machines` |
 | DT_Sectors.csv | `SectorDef` | `DT_Sectors` |
+| DT_StartingInventory.csv | `StartingInventoryRow` | `DT_StartingInventory` |
 
 Re-import after editing a CSV; keep CSVs as the source of truth (no hand-edited rows).
 
 ## 2. Game Instance (Content/Core/)
 
 1. Create `BP_SIBGameInstance` (parent: `SIBGameInstance`).
-2. Set **Resource Table / Machine Table / Sector Table** to the three DataTables.
+2. Set **Resource Table / Machine Table / Sector Table / Starting Inventory Table** to the four DataTables.
 3. Project Settings → Maps & Modes → Game Instance Class → `BP_SIBGameInstance`
    (overrides the C++ default set in DefaultEngine.ini).
 

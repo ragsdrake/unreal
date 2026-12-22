@@ -27,6 +27,16 @@ public:
 	UFUNCTION(BlueprintPure, Category = "SIB|Yield")
 	static int64 ComputeYieldFromTicks(int64 InLastCollectUtcTicks, double YieldPerSecond, float MaxOfflineHours);
 
+	/**
+	 * Returns the whole units earned since the anchor and advances it only by the time those units took,
+	 * so frequent collection never loses fractions. At the offline cap or after a clock rewind it resets to now.
+	 */
+	static int64 ConsumeYield(int64& InOutLastCollectUtcTicks, double YieldPerSecond, float MaxOfflineHours);
+
+	/** ConsumeYield on this component's own anchor. Call when crediting the ledger. */
+	UFUNCTION(BlueprintCallable, Category = "SIB|Yield")
+	int64 ConsumePendingYield(double YieldPerSecond, float MaxOfflineHours);
+
 	/** Resets the accrual anchor to now. Call after crediting the ledger. */
 	UFUNCTION(BlueprintCallable, Category = "SIB|Yield")
 	void MarkCollected();

@@ -88,9 +88,10 @@
       ctx.restore();
     }
 
-    // Blocky crew member: 4 stepped walk frames, 2 work frames.
-    function character(px, py, z, frame, mode) {
-      shadow(px, py, z, 0.55);
+    // Blocky crew member: 4 stepped walk frames, 2 work frames. `air` lifts the body above its shadow.
+    function character(px, py, ground, frame, mode, air, jetpack) {
+      shadow(px, py, ground, 0.55 / (1 + air * 0.6));
+      const z = ground + air;
       const swing = mode === 'walk' ? [0.09, 0, -0.09, 0][frame % 4] : 0;
       const bob = mode === 'walk' && frame % 2 ? 0.06 : 0;
       const x = px - 0.17;
@@ -98,11 +99,38 @@
       box(x, y + 0.03 - swing, z, 0.13, 0.14, 0.34, '#4b5182');
       box(x + 0.21, y + 0.03 + swing, z, 0.13, 0.14, 0.34, '#4b5182');
       const lift = mode === 'work' ? (frame % 2 ? 0.22 : 0.08) : 0;
+      if (jetpack) {
+        box(x + 0.05, y - 0.13, z + 0.38, 0.24, 0.13, 0.42, '#8d96c4');
+        if (air > 0.05) flame(px, py - 0.22, z + 0.38, frame);
+      }
       box(x - 0.1, y + 0.06 + swing, z + 0.36 + bob + lift, 0.09, 0.11, 0.34, '#f2a08b');
       box(x, y, z + 0.34 + bob, 0.34, 0.26, 0.46, '#f4efe6');
       box(x + 0.35, y + 0.06 - swing, z + 0.36 + bob + lift, 0.09, 0.11, 0.34, '#f2a08b');
       box(x - 0.02, y - 0.03, z + 0.82 + bob, 0.38, 0.34, 0.36, '#f4efe6');
       box(x + 0.03, y + 0.3, z + 0.9 + bob, 0.28, 0.03, 0.2, '#6fc3e8');
+    }
+
+    // Stepped block flame pointing down.
+    function flame(x, y, z, frame) {
+      const length = 2 + (frame % 2);
+      for (let i = 1; i <= length; i++) {
+        const size = 0.16 - i * 0.03;
+        box(x - size / 2, y - size / 2, z - i * 0.11, size, size, 0.09, i === 1 ? '#f6d37a' : '#f2a08b');
+      }
+    }
+
+    // Bouncing block arrow that points the tutorial at something.
+    function marker(x, y, z, t) {
+      const [sx, sy] = project(x, y, z);
+      const unit = Math.max(4, view.tw / 11);
+      const top = sy - unit * 8 + Math.round(Math.sin(t * 5) * 2) * (unit / 2);
+      const rows = [[2, 0], [2, 1], [2, 2], [8, 3], [6, 4], [4, 5], [2, 6]];
+      ctx.fillStyle = '#1d2140';
+      for (const [width, row] of rows) {
+        ctx.fillRect(sx - (width * unit) / 2 - 2, top + row * unit - 2, width * unit + 4, unit + 4);
+      }
+      ctx.fillStyle = '#f6d37a';
+      for (const [width, row] of rows) ctx.fillRect(sx - (width * unit) / 2, top + row * unit, width * unit, unit + 0.5);
     }
 
     function label(x, y, z, text, color) {
@@ -127,7 +155,8 @@
       ctx.fill();
     }
 
-    return { ctx, view, fit, project, unproject, polygon, box, shadow, character, label, disc, shade, THEMES };
+    return { ctx, view, fit, project, unproject, polygon, box, shadow, character, flame, marker, label, disc, shade,
+      THEMES };
   }
 
   // Props. Each takes the renderer, a tile position and ground height; t is animation time in seconds.

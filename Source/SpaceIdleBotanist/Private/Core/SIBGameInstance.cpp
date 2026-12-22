@@ -4,6 +4,7 @@
 
 #include "Core/SIBSaveGame.h"
 #include "Core/IdleEconomySubsystem.h"
+#include "Data/SIBStartingInventoryRow.h"
 #include "Engine/DataTable.h"
 #include "Kismet/GameplayStatics.h"
 #include "SpaceIdleBotanist.h"
@@ -63,9 +64,29 @@ USIBSaveGame* USIBGameInstance::LoadOrCreateSaveGame()
 	{
 		ActiveSaveGame = Cast<USIBSaveGame>(UGameplayStatics::CreateSaveGameObject(USIBSaveGame::StaticClass()));
 		UE_LOG(LogSIB, Log, TEXT("Created a fresh save game for slot '%s'."), *SaveSlotName);
+		if (ActiveSaveGame)
+		{
+			SeedStartingInventory(*ActiveSaveGame);
+		}
 	}
 
 	return ActiveSaveGame;
+}
+
+void USIBGameInstance::SeedStartingInventory(USIBSaveGame& Save) const
+{
+	const UDataTable* Table = StartingInventoryTable.LoadSynchronous();
+	if (!Table)
+	{
+		UE_LOG(LogSIB, Warning, TEXT("StartingInventoryTable is not assigned; the new save starts empty."));
+		return;
+	}
+
+	Table->ForeachRow<FStartingInventoryRow>(TEXT("USIBGameInstance::SeedStartingInventory"),
+		[&Save](const FName& ResourceRow, const FStartingInventoryRow& Row)
+		{
+			Save.ResourceLedger.Add(ResourceRow, Row.Amount);
+		});
 }
 
 UDataTable* USIBGameInstance::GetResourceTable() const

@@ -54,6 +54,13 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SIB|Data")
 	TSoftObjectPtr<UDataTable> SectorTable;
 
+	/** DT_StartingInventory. Without it every machine is unaffordable on a new save. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SIB|Data")
+	TSoftObjectPtr<UDataTable> StartingInventoryTable;
+
 	UPROPERTY(Transient)
 	TObjectPtr<USIBSaveGame> ActiveSaveGame;
+
+private:
+	void SeedStartingInventory(USIBSaveGame& Save) const;
 };

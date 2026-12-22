@@ -20,14 +20,11 @@
 - **Data added:** `FMachineDef.MachineClass` (soft class for deploy spawning). CSV seed content: 5 resources, 4 machines, 5 sectors (incl. `Sector.Hub` for the return trip and `Lunar Crater Alpha`).
 - **Content spec:** `docs/BLUEPRINT_GUIDE.md` §1–10 defines every BP/WBP/IMC/GP/PCG/level asset and its wiring; §11 is the smoke-test script.
 
-- **Browser prototype (`prototype/`):** playable core loop (hub, jumps, deploy, offline yield, splice, export, hull), isometric diorama look as a prototype style choice. Shares CSVs/INI with Unreal via `tools/build_prototype_data.py`; extra tunables in `SourceData/Tuning/PrototypeTuning.json` and `DT_StartingInventory.csv` (not yet read by C++). Module map in `docs/PROTOTYPE.md`. Rule tests: `node --test prototype/tests/core.test.js`.
+- **Browser prototype (`prototype/`):** playable core loop (hub, jumps, deploy, offline yield, splice, export, hull) with tutorial, help texts, per-location gravity (jump, hop, float, debris), live space backdrop and warp effect. Block diorama look is a prototype style choice. Shares CSVs/INI with Unreal via `tools/build_prototype_data.py`. Module map in `docs/PROTOTYPE.md`. Tests: `node --test prototype/tests/*.test.js`.
 
 ## 2. Known Bugs & Performance Bottlenecks
 
-- **BUG-001 (OPEN, C++):** a new save has an empty ledger while every machine has a build cost, so nothing can be deployed. Fix: seed the ledger from `DT_StartingInventory`.
-- **BUG-002 (OPEN, C++):** `CollectYield` / `RecalculateOfflineProgress` reset `LastCollectUtcTicks` even when the yield rounds down, losing progress. Fix: advance only by the time paid out.
-- **BUG-003 (OPEN, C++):** `TryDeployMachine` ignores `FSectorDef.AllowedMachineRows`.
-
+- **BUG-001 / 002 / 003 (FIXED in C++, not compiled):** starting inventory from `DT_StartingInventory`; `UResourceYieldComponent::ConsumeYield` keeps fractions; `TryDeployMachine` enforces `AllowedMachineRows`. New watch-list items for the first build: `FStartingInventoryRow`, `ForeachRow` in `SeedStartingInventory`.
 - **VERIFY-001 (OPEN, now the critical path):** still no compile — the toolchain lives on the user's machine. Watch-list, in order of likelihood: `Context->GetSeed()` / `bUseSeed` / `CanExecuteOnlyOnMainThread` signatures in the PCG elements, `UPCGComponent::Seed` public access in `APlanetarySector::TriggerGeneration`, `FFloatInterval` inline defaults. Everything else is standard UE API.
 - **VERIFY-002 (OPEN):** DataTable CSV import syntax for `TMap<FName,int64>` (BuildCosts) and `TArray<FName>` should be confirmed on first import; adjust the CSVs, not the structs, if the parser complains.
 - **KNOWN-001 (accepted for now):** record indices into `UIdleEconomySubsystem::DeployedMachines` are stable only because the array is append-only; machine removal/refunding (not yet a feature) must switch to stable IDs (GUID per record) before any delete path is added.
@@ -35,7 +32,9 @@
 
 ## 3. Next Immediate Steps
 
-0. Playtest the browser prototype; adjust balance in `SourceData/`. Fix BUG-001 to BUG-003 in C++ (needs user go-ahead).
+0. Playtest the browser prototype; adjust balance in `SourceData/`. Grey-box trailer (`tools/trailer/`).
+   - After the game is content-complete (user request): sound design, compare own sounds with ElevenLabs.
+   - Distribution and revenue options: see `docs/PUBLISHING.md`.
 1. **Phase 3c (user's machine):** generate project files, build `SpaceIdleBotanistEditor`, report compile errors (PCG watch-list first) for immediate fixes.
 2. Import CSVs and build the content per `docs/BLUEPRINT_GUIDE.md`; run the §11 smoke-test script (movement/interaction, jump drive, offline accrual, PCG determinism, `stat pcg`).
 3. **Phase 4 candidates (need user prioritization):** machine upgrade flow (UpgradeCurve consumption), `[Automated Mineral Export]` timer logic, gene-splice yield modifier stack, hull damage events during jumps, machine removal (requires KNOWN-001 stable IDs), placement-preview UX for deployment.

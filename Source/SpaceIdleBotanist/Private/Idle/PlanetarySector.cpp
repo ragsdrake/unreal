@@ -5,6 +5,7 @@
 #include "Core/IdleEconomySubsystem.h"
 #include "Core/SIBGameInstance.h"
 #include "Data/SIBMachineDef.h"
+#include "Data/SIBSectorDef.h"
 #include "Engine/DataTable.h"
 #include "Idle/IdleMachineBase.h"
 #include "PCGComponent.h"
@@ -51,6 +52,17 @@ AIdleMachineBase* APlanetarySector::TryDeployMachine(FName MachineRow, const FTr
 
 	if (!Economy || !Def)
 	{
+		return nullptr;
+	}
+
+	const UDataTable* SectorTable = SIBGameInstance->GetSectorTable();
+	const FSectorDef* SectorDef = SectorTable
+		? SectorTable->FindRow<FSectorDef>(SectorRowName, TEXT("APlanetarySector::TryDeployMachine"))
+		: nullptr;
+	if (!SectorDef || !SectorDef->AllowedMachineRows.Contains(MachineRow))
+	{
+		UE_LOG(LogSIB, Warning, TEXT("Machine row '%s' is not allowed in sector '%s'."),
+			*MachineRow.ToString(), *SectorRowName.ToString());
 		return nullptr;
 	}
 

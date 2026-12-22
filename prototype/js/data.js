@@ -102,6 +102,90 @@
     "Res.Mineral.Iron": 60,
     "Res.Energy.Cell": 10
   },
+  "tutorial": [
+    {
+      "id": "Tut.Walk",
+      "where": "Sector.Hub",
+      "target": "",
+      "doneWhen": "moved",
+      "text": "This is your ship. Click or tap the floor, or use WASD, to walk."
+    },
+    {
+      "id": "Tut.Console",
+      "where": "Sector.Hub",
+      "target": "station.pilot",
+      "doneWhen": "panel:pilot",
+      "text": "The Pilot Console flies the ship. Open it."
+    },
+    {
+      "id": "Tut.Jump",
+      "where": "",
+      "target": "jump.Sector.MarsSurface",
+      "doneWhen": "at:Sector.MarsSurface",
+      "text": "Choose [Destination: Mars Surface], then press [Initialize Jump Drive]."
+    },
+    {
+      "id": "Tut.Gravity",
+      "where": "Sector.MarsSurface",
+      "target": "action.jump",
+      "doneWhen": "jumped",
+      "text": "Mars pulls with only 0.38 g. Press Space or Jump and feel how far you fly."
+    },
+    {
+      "id": "Tut.Pad",
+      "where": "Sector.MarsSurface",
+      "target": "pad",
+      "doneWhen": "panel:pad",
+      "text": "Machines stand on the blinking pads. Click an empty one."
+    },
+    {
+      "id": "Tut.Deploy",
+      "where": "Sector.MarsSurface",
+      "target": "deploy.Machine.MineralExtractor",
+      "doneWhen": "deployed:Machine.MineralExtractor",
+      "text": "Press [Deploy Mineral Extractor]. It keeps mining even when the game is closed."
+    },
+    {
+      "id": "Tut.Collect",
+      "where": "Sector.MarsSurface",
+      "target": "action.collect",
+      "doneWhen": "collected",
+      "text": "Give it a few seconds, then press Collect All to bring the ore aboard."
+    },
+    {
+      "id": "Tut.Home",
+      "where": "Sector.MarsSurface",
+      "target": "action.return",
+      "doneWhen": "at:Sector.Hub",
+      "text": "Press Return to Ship. Every jump wears the hull a little."
+    },
+    {
+      "id": "Tut.Done",
+      "where": "",
+      "target": "",
+      "doneWhen": "ack",
+      "text": "That is the loop: build, travel, collect, improve. The goal line under your resources shows what comes next."
+    }
+  ],
+  "help": {
+    "Res.Mineral.Iron": "Builds machines and repairs the hull. Break rocks by hand or use a Mineral Extractor.",
+    "Res.Mineral.Silicate": "Glassy mineral from the Asteroid Belt. Needed for the Botany Pod.",
+    "Res.Organic.Biomass": "Grown in Botany Pods. Fuel for gene splicing.",
+    "Res.Organic.SeedStock": "Seeds for later crops. Not used yet.",
+    "Res.Energy.Cell": "Powers new machines. Made by Thermal Generators.",
+    "Machine.ThermalGenerator": "Turns heat into Energy Cells.",
+    "Machine.MineralExtractor": "Drills Iron Ore out of the ground.",
+    "Machine.SilicateHarvester": "Cuts Silicate from asteroid crystals.",
+    "Machine.BotanyPod": "A sealed greenhouse that grows Biomass.",
+    "station.pilot": "Pick a destination and jump there.",
+    "station.lab": "Splice plant genomes so Botany Pods yield more.",
+    "station.cargo": "See all machines and switch on automatic mineral export.",
+    "station.workshop": "Repair the hull with Iron Ore.",
+    "topic.offline": "Machines keep producing while you are away, until their storage is full.",
+    "topic.gravity": "Every world pulls differently. Low gravity means long, high jumps. In orbit and the belt you float.",
+    "topic.hull": "Jumps wear the hull. A badly damaged hull makes the jump drive slow.",
+    "topic.controls": "Click or tap to walk and use things. W A S D to walk, E to use, Space to jump, Esc to close."
+  },
   "heartbeatSeconds": 1.0,
   "jumpChargeSeconds": 3.0,
   "tuning": {
@@ -145,6 +229,20 @@
     },
     "player": {
       "tilesPerSecond": 4
+    },
+    "gravity": {
+      "Sector.Hub": 1.0,
+      "Sector.EarthOrbit": 0.05,
+      "Sector.MarsSurface": 0.38,
+      "Sector.AsteroidBelt": 0.03,
+      "Sector.LunarCrater": 0.17
+    },
+    "movement": {
+      "jumpHeightAt1g": 0.5,
+      "jumpSecondsAt1g": 0.5,
+      "minGravity": 0.05,
+      "floatBelowGravity": 0.1,
+      "debrisGravity": 7
     }
   }
 };

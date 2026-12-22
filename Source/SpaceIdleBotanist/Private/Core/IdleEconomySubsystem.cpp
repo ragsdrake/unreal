@@ -45,18 +45,16 @@ void UIdleEconomySubsystem::RecalculateOfflineProgress()
 	RuntimeLedger = Save->ResourceLedger;
 	DeployedMachines = Save->DeployedMachines;
 
-	const int64 NowTicks = FDateTime::UtcNow().GetTicks();
 	for (FDeployedMachineRecord& Record : DeployedMachines)
 	{
 		if (const FMachineDef* Def = ResolveMachineDef(Record.MachineRow))
 		{
-			const int64 Pending = UResourceYieldComponent::ComputeYieldFromTicks(
+			const int64 Pending = UResourceYieldComponent::ConsumeYield(
 				Record.LastCollectUtcTicks, Def->YieldPerSecond, Def->MaxOfflineHours);
 			if (Pending > 0)
 			{
 				RuntimeLedger.FindOrAdd(Def->YieldResourceRow) += Pending;
 			}
-			Record.LastCollectUtcTicks = NowTicks;
 		}
 	}
 
@@ -121,9 +119,8 @@ int64 UIdleEconomySubsystem::CollectYield(int32 DeployedMachineIndex)
 		return 0;
 	}
 
-	const int64 Pending = UResourceYieldComponent::ComputeYieldFromTicks(
+	const int64 Pending = UResourceYieldComponent::ConsumeYield(
 		Record.LastCollectUtcTicks, Def->YieldPerSecond, Def->MaxOfflineHours);
-	Record.LastCollectUtcTicks = FDateTime::UtcNow().GetTicks();
 
 	if (Pending > 0)
 	{

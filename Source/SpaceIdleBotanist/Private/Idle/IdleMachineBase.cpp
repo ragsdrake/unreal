@@ -88,18 +88,12 @@ int64 AIdleMachineBase::CollectPendingYield()
 		return Economy->CollectYield(DeployedRecordIndex);
 	}
 
-	const int64 Pending = GetPendingYield();
-	if (Pending <= 0)
-	{
-		return 0;
-	}
-	if (Economy)
+	const int64 Pending = YieldComponent
+		? YieldComponent->ConsumePendingYield(CachedDef.YieldPerSecond, CachedDef.MaxOfflineHours)
+		: 0;
+	if (Economy && Pending > 0)
 	{
 		Economy->AddResource(CachedDef.YieldResourceRow, Pending);
-	}
-	if (YieldComponent)
-	{
-		YieldComponent->MarkCollected();
 	}
 	return Pending;
 }

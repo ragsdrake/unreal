@@ -52,6 +52,11 @@ def build():
             for key, row in rows("DT_Sectors.csv")
         },
         "startingInventory": {key: int(row["Amount"]) for key, row in rows("DT_StartingInventory.csv")},
+        "tutorial": [
+            {"id": key, "where": row["Where"], "target": row["Target"], "doneWhen": row["DoneWhen"], "text": row["Text"]}
+            for key, row in rows("DT_Tutorial.csv")
+        ],
+        "help": {key: row["Text"] for key, row in rows("DT_HelpTexts.csv")},
         "heartbeatSeconds": ini_value("/Script/SpaceIdleBotanist.IdleEconomySubsystem", "HeartbeatIntervalSeconds"),
         "jumpChargeSeconds": ini_value("/Script/SpaceIdleBotanist.SectorTravelSubsystem", "JumpChargeSeconds"),
         "tuning": tuning,

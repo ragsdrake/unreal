@@ -189,6 +189,20 @@
       for (const key of Object.keys(state.boulders)) state.boulders[key] -= seconds * 1000;
     }
 
+    // Gravity per location. Jump height and air time both grow as gravity drops.
+    function gravity(location) {
+      return tuning.gravity[location] === undefined ? 1 : tuning.gravity[location];
+    }
+
+    function floats(location) {
+      return gravity(location) < tuning.movement.floatBelowGravity;
+    }
+
+    function jumpProfile(location) {
+      const factor = 1 / Math.sqrt(Math.max(gravity(location), tuning.movement.minGravity));
+      return { height: tuning.movement.jumpHeightAt1g * factor, seconds: tuning.movement.jumpSecondsAt1g * factor };
+    }
+
     // PCG stand-in: the same seed always builds the same sector.
     function layout(sectorRow, seed) {
       const rand = makeStream(seed);
@@ -248,7 +262,8 @@
     }
 
     return { newState, multiplier, rateOf, pendingYield, collect, collectWhere, missingFor, trySpend,
-      deploy, splice, repair, jumpSeconds, arrive, runExport, resume, gather, skip, layout };
+      deploy, splice, repair, jumpSeconds, arrive, runExport, resume, gather, skip, gravity, floats, jumpProfile,
+      layout };
   }
 
   const api = { createGame, hashString, makeStream };

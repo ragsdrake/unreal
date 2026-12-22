@@ -10,7 +10,7 @@ Open `prototype/index.html` in a browser. No server or build step is needed.
 
 ```bash
 python3 tools/build_prototype_data.py     # after editing SourceData/ or Config/DefaultGame.ini
-node --test prototype/tests/core.test.js  # game rules
+node --test prototype/tests/*.test.js     # game rules and tutorial
 ```
 
 ## One source of truth
@@ -19,8 +19,9 @@ node --test prototype/tests/core.test.js  # game rules
 |---|---|---|
 | Resources, machines, sectors | `SourceData/DataTables/DT_{Resources,Machines,Sectors}.csv` | Yes (CSV import) |
 | Heartbeat, jump charge time | `Config/DefaultGame.ini` | Yes |
-| Starting inventory | `SourceData/DataTables/DT_StartingInventory.csv` | No, needs a row struct and seeding code |
-| Hull, gene splice, hand gathering, sector layout | `SourceData/Tuning/PrototypeTuning.json` | No, becomes DataTables once the values feel right |
+| Starting inventory | `SourceData/DataTables/DT_StartingInventory.csv` | Yes (`FStartingInventoryRow`) |
+| Tutorial steps, help texts | `SourceData/DataTables/DT_{Tutorial,HelpTexts}.csv` | No, needs row structs and widgets |
+| Hull, gene splice, hand gathering, sector layout, gravity | `SourceData/Tuning/PrototypeTuning.json` | No, becomes DataTables once the values feel right |
 
 `prototype/js/data.js` is generated. Do not edit it.
 
@@ -29,22 +30,16 @@ node --test prototype/tests/core.test.js  # game rules
 | Prototype (`js/core.js`) | Unreal class | State in C++ |
 |---|---|---|
 | `hashString`, `makeStream` | `USIBRandomLibrary` | Exists (different random generator, so layouts differ) |
-| `newState` | `USIBSaveGame`, `USIBGameInstance` | Exists, without starting inventory |
-| `pendingYield`, `collect`, `resume`, `trySpend` | `UIdleEconomySubsystem`, `UResourceYieldComponent` | Exists, see difference 1 |
-| `deploy` | `APlanetarySector::TryDeployMachine` | Exists, see difference 2 |
+| `newState` | `USIBSaveGame`, `USIBGameInstance` | Exists, including starting inventory |
+| `pendingYield`, `collect`, `resume`, `trySpend` | `UIdleEconomySubsystem`, `UResourceYieldComponent` | Exists, same accrual rule |
+| `deploy` | `APlanetarySector::TryDeployMachine` | Exists, same sector check |
 | `splice`, `multiplier` | `AGeneLab` | Spends costs, multiplier not applied |
 | `jumpSeconds`, `arrive` | `USectorTravelSubsystem` | Jump exists, jumps cause no hull wear yet |
 | `repair`, hull wear | `UShipStatusComponent` | `ApplyHullDamage` exists, costs and repair rule do not |
 | `runExport` | `USectorOverviewWidget` | Toggle exists, no export logic |
 | `layout` | `UPCGFloraScatterSettings`, `UPCGAsteroidClusterSettings` | Flora and asteroid nodes exist, no terrain or pad layout |
 | `gather` | none | New mechanic, prototype only |
+| `gravity`, `jumpProfile`, `floats` | `UCharacterMovementComponent::GravityScale` on `ASIBCharacter` | Needs a `GravityScale` column in `FSectorDef` |
+| `js/tutorial.js` | new subsystem or widget | Does not exist |
 
-`js/render.js` and `js/app.js` are presentation and input. Nothing in them is meant to be ported.
-
-## Differences to fix in C++
-
-1. `UIdleEconomySubsystem::CollectYield` and `RecalculateOfflineProgress` set `LastCollectUtcTicks` to now even
-   when the yield was rounded down, so frequent collection loses progress. The prototype advances the timestamp
-   only by the time it paid out.
-2. `TryDeployMachine` does not check `FSectorDef::AllowedMachineRows`.
-3. A new save starts with an empty ledger while every machine has a build cost, so nothing can be deployed.
+`js/render.js`, `js/space.js` and `js/app.js` are presentation and input. Nothing in them is meant to be ported.
