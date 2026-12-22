@@ -1,0 +1,240 @@
+// Isometric toy-diorama drawing: flat-shaded boxes, matte pastels, soft contact shadows.
+(function (root) {
+  'use strict';
+
+  const THEMES = {
+    mars: { top: ['#dd9c7b', '#d39172', '#e3a684'], side: '#9d6253', rock: '#b4705d', plant: '#9cc68f', sky: '#3a2436' },
+    orbit: { top: ['#b9c3d8', '#aeb8cf', '#c3ccdf'], side: '#6f7a99', rock: '#8d96b0', plant: '#8fd8bd', sky: '#121a36' },
+    belt: { top: ['#9b8f9f', '#8f8394', '#a79baa'], side: '#5d5268', rock: '#7b6f86', plant: '#d9b8ee', sky: '#171329' },
+    lunar: { top: ['#c4c5cf', '#b8b9c4', '#cfd0d9'], side: '#7c7d8d', rock: '#9fa0ae', plant: '#a9d8d2', sky: '#141627' },
+  };
+
+  function shade(hex, amount) {
+    const n = parseInt(hex.slice(1), 16);
+    const mix = amount > 0 ? 255 : 0;
+    const k = Math.abs(amount);
+    const channel = (shift) => Math.round(((n >> shift) & 255) * (1 - k) + mix * k);
+    return 'rgb(' + channel(16) + ',' + channel(8) + ',' + channel(0) + ')';
+  }
+
+  function createRenderer(canvas) {
+    const ctx = canvas.getContext('2d');
+    const view = { tw: 64, th: 32, ox: 0, oy: 0, width: 0, height: 0 };
+
+    function fit(cols, rows, headroom) {
+      const ratio = window.devicePixelRatio || 1;
+      const width = canvas.clientWidth;
+      const height = canvas.clientHeight;
+      if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
+        canvas.width = Math.round(width * ratio);
+        canvas.height = Math.round(height * ratio);
+      }
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      const spanX = (cols + rows) / 2;
+      const spanY = (cols + rows) / 4 + headroom / 2;
+      view.tw = Math.max(20, Math.min((width - 24) / spanX, (height - 24) / spanY, 96));
+      view.th = view.tw / 2;
+      view.width = width;
+      view.height = height;
+      view.ox = width / 2 - ((cols - rows) / 2) * (view.tw / 2);
+      view.oy = (height - spanY * view.tw) / 2 + (headroom / 2) * view.tw;
+    }
+
+    function project(x, y, z) {
+      return [view.ox + ((x - y) * view.tw) / 2, view.oy + ((x + y) * view.th) / 2 - (z || 0) * view.th];
+    }
+
+    function unproject(sx, sy) {
+      const a = (sx - view.ox) / (view.tw / 2);
+      const b = (sy - view.oy) / (view.th / 2);
+      return [(a + b) / 2, (b - a) / 2];
+    }
+
+    function polygon(points, fill) {
+      ctx.beginPath();
+      points.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.strokeStyle = fill;
+      ctx.lineWidth = 0.6;
+      ctx.stroke();
+    }
+
+    function box(x, y, z, w, d, h, color) {
+      const top = z + h;
+      polygon([project(x, y + d, top), project(x + w, y + d, top), project(x + w, y + d, z), project(x, y + d, z)],
+        shade(color, -0.12));
+      polygon([project(x + w, y, top), project(x + w, y + d, top), project(x + w, y + d, z), project(x + w, y, z)],
+        shade(color, -0.27));
+      polygon([project(x, y, top), project(x + w, y, top), project(x + w, y + d, top), project(x, y + d, top)],
+        shade(color, 0.07));
+    }
+
+    function shadow(x, y, z, radius) {
+      const [sx, sy] = project(x, y, z);
+      const r = (radius * view.tw) / 2;
+      const gradient = ctx.createRadialGradient(sx, sy, 0, sx, sy, r);
+      gradient.addColorStop(0, 'rgba(20,16,48,0.34)');
+      gradient.addColorStop(1, 'rgba(20,16,48,0)');
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.scale(1, 0.5);
+      ctx.translate(-sx, -sy);
+      ctx.fillStyle = gradient;
+      ctx.beginPath();
+      ctx.arc(sx, sy, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Blocky crew member: 4 stepped walk frames, 2 work frames.
+    function character(px, py, z, frame, mode) {
+      shadow(px, py, z, 0.55);
+      const swing = mode === 'walk' ? [0.09, 0, -0.09, 0][frame % 4] : 0;
+      const bob = mode === 'walk' && frame % 2 ? 0.06 : 0;
+      const x = px - 0.17;
+      const y = py - 0.17;
+      box(x, y + 0.03 - swing, z, 0.13, 0.14, 0.34, '#4b5182');
+      box(x + 0.21, y + 0.03 + swing, z, 0.13, 0.14, 0.34, '#4b5182');
+      const lift = mode === 'work' ? (frame % 2 ? 0.22 : 0.08) : 0;
+      box(x - 0.1, y + 0.06 + swing, z + 0.36 + bob + lift, 0.09, 0.11, 0.34, '#f2a08b');
+      box(x, y, z + 0.34 + bob, 0.34, 0.26, 0.46, '#f4efe6');
+      box(x + 0.35, y + 0.06 - swing, z + 0.36 + bob + lift, 0.09, 0.11, 0.34, '#f2a08b');
+      box(x - 0.02, y - 0.03, z + 0.82 + bob, 0.38, 0.34, 0.36, '#f4efe6');
+      box(x + 0.03, y + 0.3, z + 0.9 + bob, 0.28, 0.03, 0.2, '#6fc3e8');
+    }
+
+    function label(x, y, z, text, color) {
+      const [sx, sy] = project(x, y, z);
+      ctx.font = '700 ' + Math.max(10, Math.min(13, view.tw / 5)) + 'px "Chakra Petch", system-ui, sans-serif';
+      const width = ctx.measureText(text).width + 12;
+      const left = Math.max(2, Math.min(view.width - width - 2, sx - width / 2));
+      ctx.fillStyle = 'rgba(24,26,52,0.86)';
+      ctx.beginPath();
+      ctx.roundRect(left, sy - 10, width, 20, 6);
+      ctx.fill();
+      ctx.fillStyle = color || '#f4efe6';
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'left';
+      ctx.fillText(text, left + 6, sy + 1);
+    }
+
+    function disc(sx, sy, radius, fill) {
+      ctx.fillStyle = fill;
+      ctx.beginPath();
+      ctx.arc(sx, sy, radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    return { ctx, view, fit, project, unproject, polygon, box, shadow, character, label, disc, shade, THEMES };
+  }
+
+  // Props. Each takes the renderer, a tile position and ground height; t is animation time in seconds.
+  const props = {
+    console(r, x, y, z) {
+      r.box(x + 0.05, y + 0.1, z, 1.9, 0.7, 0.6, '#8d96c4');
+      r.box(x + 0.2, y + 0.15, z + 0.6, 0.7, 0.12, 0.55, '#3d4470');
+      r.box(x + 1.1, y + 0.15, z + 0.6, 0.7, 0.12, 0.55, '#3d4470');
+      r.box(x + 0.28, y + 0.27, z + 0.72, 0.54, 0.02, 0.32, '#8fd8bd');
+      r.box(x + 1.18, y + 0.27, z + 0.72, 0.54, 0.02, 0.32, '#9cc4f0');
+      r.box(x + 0.5, y + 0.55, z + 0.6, 1, 0.2, 0.08, '#f6d37a');
+    },
+    genelab(r, x, y, z, t) {
+      r.box(x + 0.05, y + 0.1, z, 1.9, 0.75, 0.55, '#e7e2f2');
+      r.box(x + 0.2, y + 0.2, z + 0.55, 0.5, 0.45, 0.12, '#6f7a99');
+      const glow = Math.floor(t * 2) % 2 ? '#a5e6b4' : '#94dba6';
+      r.box(x + 0.25, y + 0.25, z + 0.67, 0.4, 0.35, 0.75, glow);
+      r.box(x + 0.2, y + 0.2, z + 1.42, 0.5, 0.45, 0.1, '#6f7a99');
+      r.box(x + 1, y + 0.3, z + 0.55, 0.14, 0.14, 0.34, '#f2a08b');
+      r.box(x + 1.3, y + 0.3, z + 0.55, 0.14, 0.14, 0.24, '#9cc4f0');
+      r.box(x + 1.6, y + 0.3, z + 0.55, 0.14, 0.14, 0.42, '#d9b8ee');
+    },
+    cargo(r, x, y, z) {
+      r.box(x + 0.1, y + 0.1, z, 0.8, 0.8, 0.65, '#d8a86d');
+      r.box(x + 0.15, y + 1.05, z, 0.75, 0.8, 0.5, '#c99a62');
+      r.box(x + 0.2, y + 0.3, z + 0.65, 0.6, 0.6, 0.45, '#e4bb82');
+      r.box(x + 0.9, y + 0.35, z + 0.25, 0.03, 0.3, 0.2, '#f6d37a');
+    },
+    workshop(r, x, y, z) {
+      r.box(x + 0.1, y + 0.05, z, 0.7, 0.9, 0.6, '#e48f7d');
+      r.box(x + 0.15, y + 0.15, z + 0.6, 0.5, 0.25, 0.14, '#4b5182');
+      r.box(x + 0.3, y + 0.55, z + 0.6, 0.1, 0.3, 0.1, '#c3ccdf');
+    },
+    bed(r, x, y, z) {
+      r.box(x + 0.1, y + 0.1, z, 0.85, 1.7, 0.35, '#6f7a99');
+      r.box(x + 0.14, y + 0.6, z + 0.35, 0.77, 1.16, 0.14, '#9cc4f0');
+      r.box(x + 0.22, y + 0.18, z + 0.35, 0.6, 0.36, 0.14, '#f4efe6');
+    },
+    pot(r, x, y, z) {
+      r.shadow(x + 0.5, y + 0.5, z, 0.6);
+      r.box(x + 0.3, y + 0.3, z, 0.4, 0.4, 0.34, '#d9896f');
+      r.box(x + 0.34, y + 0.34, z + 0.34, 0.32, 0.32, 0.3, '#7fbf8e');
+      r.box(x + 0.42, y + 0.42, z + 0.64, 0.18, 0.18, 0.26, '#9cd6a5');
+    },
+    pad(r, x, y, z, t) {
+      r.box(x + 0.08, y + 0.08, z, 0.84, 0.84, 0.07, '#4b5182');
+      const on = Math.floor(t * 2) % 2;
+      r.box(x + 0.22, y + 0.22, z + 0.07, 0.56, 0.56, 0.02, on ? '#8fd8bd' : '#79c2a8');
+      r.box(x + 0.34, y + 0.34, z + 0.09, 0.32, 0.32, 0.01, '#4b5182');
+    },
+    boulder(r, x, y, z, t, o) {
+      r.shadow(x + 0.55, y + 0.55, z, 0.8);
+      const s = o.ready ? o.scale : o.scale * 0.6;
+      r.box(x + 0.18, y + 0.22, z, 0.62 * s, 0.56 * s, 0.4 * s, o.theme.rock);
+      r.box(x + 0.3, y + 0.3, z + 0.4 * s, 0.34 * s, 0.32 * s, 0.24 * s, o.theme.rock);
+      if (o.ready) r.box(x + 0.4, y + 0.38, z + 0.64 * s, 0.12, 0.12, 0.08, '#f6d37a');
+    },
+    decor(r, x, y, z, t, o) {
+      const px = x + o.dx - 0.1;
+      const py = y + o.dy - 0.1;
+      if (o.kind === 0) {
+        r.box(px, py, z, 0.2 * o.scale, 0.18 * o.scale, 0.12 * o.scale, o.theme.rock);
+      } else if (o.kind === 1) {
+        r.box(px, py, z, 0.07, 0.07, 0.3 * o.scale, o.theme.plant);
+        r.box(px - 0.04, py - 0.04, z + 0.3 * o.scale, 0.15, 0.15, 0.1, '#f2a08b');
+      } else {
+        r.box(px, py, z, 0.1, 0.1, 0.22 * o.scale, o.theme.plant);
+        r.box(px + 0.11, py + 0.05, z, 0.08, 0.08, 0.14 * o.scale, o.theme.plant);
+      }
+    },
+    'Machine.ThermalGenerator'(r, x, y, z, t) {
+      r.shadow(x + 0.55, y + 0.55, z, 0.95);
+      r.box(x + 0.15, y + 0.15, z, 0.7, 0.7, 0.45, '#e48f7d');
+      r.box(x + 0.25, y + 0.25, z + 0.45, 0.22, 0.22, 0.55, '#c3ccdf');
+      r.box(x + 0.55, y + 0.5, z + 0.45, 0.2, 0.2, 0.34, '#c3ccdf');
+      const heat = Math.floor(t * 3) % 3;
+      r.box(x + 0.3, y + 0.3, z + 1.05 + heat * 0.12, 0.12, 0.12, 0.1, '#f6d37a');
+    },
+    'Machine.MineralExtractor'(r, x, y, z, t) {
+      r.shadow(x + 0.55, y + 0.55, z, 0.95);
+      r.box(x + 0.12, y + 0.12, z, 0.76, 0.76, 0.22, '#f6d37a');
+      r.box(x + 0.2, y + 0.42, z + 0.22, 0.12, 0.12, 0.85, '#4b5182');
+      r.box(x + 0.68, y + 0.42, z + 0.22, 0.12, 0.12, 0.85, '#4b5182');
+      r.box(x + 0.2, y + 0.42, z + 1.07, 0.6, 0.12, 0.12, '#4b5182');
+      const drill = Math.floor(t * 4) % 2 ? 0.3 : 0.45;
+      r.box(x + 0.4, y + 0.38, z + drill, 0.2, 0.2, 0.55, '#c3ccdf');
+    },
+    'Machine.SilicateHarvester'(r, x, y, z, t) {
+      r.shadow(x + 0.55, y + 0.55, z, 0.95);
+      r.box(x + 0.12, y + 0.2, z, 0.76, 0.6, 0.35, '#9cc4f0');
+      const arm = Math.floor(t * 2) % 2 ? 0.1 : 0;
+      r.box(x + 0.2, y + 0.3, z + 0.35, 0.16, 0.16, 0.45 + arm, '#d9b8ee');
+      r.box(x + 0.45, y + 0.45, z + 0.35, 0.2, 0.2, 0.65 - arm, '#e9d3f7');
+      r.box(x + 0.68, y + 0.3, z + 0.35, 0.14, 0.14, 0.3 + arm, '#d9b8ee');
+    },
+    'Machine.BotanyPod'(r, x, y, z, t) {
+      r.shadow(x + 0.55, y + 0.55, z, 0.95);
+      r.box(x + 0.12, y + 0.12, z, 0.76, 0.76, 0.25, '#e7e2f2');
+      const sway = Math.floor(t * 1.5) % 2 ? 0.05 : 0;
+      r.box(x + 0.3 + sway, y + 0.3, z + 0.25, 0.18, 0.18, 0.45, '#7fbf8e');
+      r.box(x + 0.52, y + 0.5 + sway, z + 0.25, 0.16, 0.16, 0.3, '#9cd6a5');
+      r.box(x + 0.26 + sway, y + 0.26, z + 0.7, 0.26, 0.26, 0.2, '#f2a08b');
+      r.ctx.globalAlpha = 0.25;
+      r.box(x + 0.14, y + 0.14, z + 0.25, 0.72, 0.72, 0.85, '#bfe9f5');
+      r.ctx.globalAlpha = 1;
+    },
+  };
+
+  root.SIB_RENDER = { createRenderer, props, THEMES };
+})(this);

@@ -1,0 +1,28 @@
+{
+  "hubRow": "Sector.Hub",
+  "hull": {
+    "start": 85,
+    "max": 100,
+    "damagePerJump": 4,
+    "autopilotDamageFactor": 0.5,
+    "repairAmount": 10,
+    "repairCost": { "Res.Mineral.Iron": 15 },
+    "lowThreshold": 40,
+    "lowHullChargeFactor": 2
+  },
+  "geneSplice": {
+    "yieldMultiplier": 1.15,
+    "maxLevel": 10,
+    "costs": { "Res.Organic.Biomass": 40 },
+    "affectsPrefix": "Res.Organic."
+  },
+  "handGather": { "resource": "Res.Mineral.Iron", "amount": 3, "cooldownSeconds": 8 },
+  "sector": { "gridSize": 9, "padCount": 6, "boulderCount": 5, "decorCount": 14 },
+  "sectorThemes": {
+    "Sector.EarthOrbit": "orbit",
+    "Sector.MarsSurface": "mars",
+    "Sector.AsteroidBelt": "belt",
+    "Sector.LunarCrater": "lunar"
+  },
+  "player": { "tilesPerSecond": 4 }
+}
