@@ -129,7 +129,9 @@ def soundtrack(path):
 
 
 def compose(work, target):
-    filters = ['fade=t=in:st=0:d=0.6', 'fade=t=out:st=%.2f:d=0.8' % (LENGTH - 0.8)]
+    # Lift the grey mid-tones but keep the sky dark; captions are drawn on top afterwards.
+    filters = ["curves=all='0/0 0.1/0.11 0.4/0.66 0.7/0.9 1/1'",
+               'fade=t=in:st=0:d=0.6', 'fade=t=out:st=%.2f:d=0.8' % (LENGTH - 0.8)]
     for index, (start, end, size, y, text) in enumerate(CAPTIONS):
         file = work / ('caption%d.txt' % index)
         file.write_text(text, encoding='utf-8')
