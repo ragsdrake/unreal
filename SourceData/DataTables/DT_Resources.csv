@@ -4,3 +4,5 @@ Res.Mineral.Silicate,"Silicate",,True
 Res.Organic.Biomass,"Biomass",,False
 Res.Organic.SeedStock,"Seed Stock",,False
 Res.Energy.Cell,"Energy Cell",,False
+Res.Mineral.Ice,"Water Ice",,True
+Res.Gas.Methane,"Methane",,True

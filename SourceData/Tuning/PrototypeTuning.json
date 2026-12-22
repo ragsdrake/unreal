@@ -35,7 +35,9 @@
     "Sector.EarthOrbit": "orbit",
     "Sector.MarsSurface": "mars",
     "Sector.AsteroidBelt": "belt",
-    "Sector.LunarCrater": "lunar"
+    "Sector.LunarCrater": "lunar",
+    "Sector.EuropaIce": "europa",
+    "Sector.TitanDunes": "titan"
   },
   "player": {
     "tilesPerSecond": 4
@@ -45,7 +47,9 @@
     "Sector.EarthOrbit": 0.05,
     "Sector.MarsSurface": 0.38,
     "Sector.AsteroidBelt": 0.03,
-    "Sector.LunarCrater": 0.17
+    "Sector.LunarCrater": 0.17,
+    "Sector.EuropaIce": 0.13,
+    "Sector.TitanDunes": 0.14
   },
   "movement": {
     "jumpHeightAt1g": 0.5,
@@ -53,5 +57,87 @@
     "minGravity": 0.05,
     "floatBelowGravity": 0.1,
     "debrisGravity": 7
+  },
+  "botany": {
+    "planters": 4,
+    "colors": {
+      "Coral": "#f2a08b",
+      "Butter": "#f6d37a",
+      "Mint": "#8fd8bd",
+      "Sky": "#9cc4f0",
+      "Lilac": "#d9b8ee",
+      "Rose": "#ee8fb0",
+      "Snow": "#f4efe6",
+      "Ember": "#e8704f"
+    },
+    "shapes": [
+      "bulb",
+      "fern",
+      "stalk",
+      "crystal",
+      "cap",
+      "vine"
+    ],
+    "spliceBiomass": 30,
+    "vigour": [
+      1.1,
+      1.4
+    ],
+    "growthBlend": [
+      0.85,
+      1.1
+    ],
+    "mutationChance": 0.15,
+    "sampleCooldownSeconds": 90,
+    "wildPerSector": 2,
+    "epithets": [
+      "ferox",
+      "lumen",
+      "aurea",
+      "noctis",
+      "velum",
+      "stellaris",
+      "glacialis",
+      "rubra",
+      "minima",
+      "magna",
+      "pulsans",
+      "errans"
+    ],
+    "resource": "Res.Organic.Biomass",
+    "starters": [
+      "Flora.ShipSprout",
+      "Flora.DeckFern"
+    ],
+    "droneMaxCycles": 20,
+    "maxGeneration": 4,
+    "maxHybrids": 24,
+    "sampleShare": 0.5
+  },
+  "upgrades": {
+    "maxLevel": 3,
+    "yieldPerLevel": 0.6,
+    "costGrowth": 2
+  },
+  "events": {
+    "minSeconds": 18,
+    "maxSeconds": 35,
+    "lifeSeconds": 30,
+    "seedChance": 0.25,
+    "researchPoints": 2,
+    "loot": {
+      "Res.Mineral.Iron": [
+        10,
+        25
+      ],
+      "Res.Mineral.Silicate": [
+        8,
+        18
+      ]
+    }
+  },
+  "missions": {
+    "activeContracts": 3,
+    "amountGrowth": 0.5
   }
 }

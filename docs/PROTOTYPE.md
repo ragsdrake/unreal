@@ -1,6 +1,6 @@
 # Browser Prototype
 
-A playable test of the core loop, used to try out rules and balance before they are built in Unreal.
+A playable test of the game, used to try out rules and balance before they are built in Unreal.
 It is not the game's final renderer: the Unreal plan (3D, first/third person) is unchanged. The isometric
 low-poly diorama look is a prototype style choice.
 
@@ -10,7 +10,7 @@ Open `prototype/index.html` in a browser. No server or build step is needed.
 
 ```bash
 python3 tools/build_prototype_data.py     # after editing SourceData/ or Config/DefaultGame.ini
-node --test prototype/tests/*.test.js     # game rules and tutorial
+node --test prototype/tests/*.test.js     # game rules, content and tutorial
 ```
 
 ## One source of truth
@@ -21,7 +21,8 @@ node --test prototype/tests/*.test.js     # game rules and tutorial
 | Heartbeat, jump charge time | `Config/DefaultGame.ini` | Yes |
 | Starting inventory | `SourceData/DataTables/DT_StartingInventory.csv` | Yes (`FStartingInventoryRow`) |
 | Tutorial steps, help texts | `SourceData/DataTables/DT_{Tutorial,HelpTexts}.csv` | No, needs row structs and widgets |
-| Hull, gene splice, hand gathering, sector layout, gravity | `SourceData/Tuning/PrototypeTuning.json` | No, becomes DataTables once the values feel right |
+| Plants, research, contracts | `SourceData/DataTables/DT_{Flora,Research,Contracts}.csv` | No, needs row structs |
+| Hull, gene splice, hand gathering, sector layout, gravity, botany, upgrades, finds | `SourceData/Tuning/PrototypeTuning.json` | No, becomes DataTables once the values feel right |
 
 `prototype/js/data.js` is generated. Do not edit it.
 
@@ -39,6 +40,11 @@ node --test prototype/tests/*.test.js     # game rules and tutorial
 | `runExport` | `USectorOverviewWidget` | Toggle exists, no export logic |
 | `layout` | `UPCGFloraScatterSettings`, `UPCGAsteroidClusterSettings` | Flora and asteroid nodes exist, no terrain or pad layout |
 | `gather` | none | New mechanic, prototype only |
+| `plant`, `harvest`, `growth`, `runDrone`, `sample` | new planter component | Does not exist |
+| `crossbreed`, `speciesOf` | `AGeneLab` | Does not exist |
+| `upgrade`, `upgradeCost` | `AIdleMachineBase`, `UIdleEconomySubsystem` | Does not exist, `UpgradeCurve` is unused |
+| `claim`, `research`, `lockOf` | new mission subsystem | Does not exist |
+| `recover` | none | New mechanic, prototype only |
 | `gravity`, `jumpProfile`, `floats` | `UCharacterMovementComponent::GravityScale` on `ASIBCharacter` | Needs a `GravityScale` column in `FSectorDef` |
 | `js/tutorial.js` | new subsystem or widget | Does not exist |
 

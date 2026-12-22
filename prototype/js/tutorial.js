@@ -8,6 +8,7 @@
       const [kind, arg] = step.doneWhen.split(':');
       if (kind === 'at') return state.location === arg;
       if (kind === 'deployed') return state.machines.some((m) => m.machineRow === arg);
+      if (kind === 'planted') return Object.keys(state.planters || {}).length > 0;
       return false;
     }
 

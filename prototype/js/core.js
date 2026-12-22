@@ -31,7 +31,7 @@
 
     // USIBSaveGame
     function newState(now) {
-      return {
+      return prepare({
         version: 1,
         ledger: Object.assign({}, data.startingInventory),
         machines: [],
@@ -45,7 +45,43 @@
         location: hubRow,
         boulders: {},
         lastSessionAt: now,
-      };
+        news: 2,
+      });
+    }
+
+    // Fills in whatever an older save does not have yet.
+    function prepare(state) {
+      state.planters = state.planters || {};
+      state.discovered = state.discovered || tuning.botany.starters.slice();
+      state.hybrids = state.hybrids || [];
+      state.wild = state.wild || {};
+      state.research = state.research || { points: 0, done: {} };
+      state.contracts = state.contracts || { active: [], completed: {} };
+      for (const machine of state.machines) machine.level = machine.level || 1;
+      fillContracts(state);
+      return state;
+    }
+
+    // Unlocks and bonuses granted by finished research (DT_Research, Effect column).
+    function bonus(state, key, base) {
+      let value = base;
+      for (const id of Object.keys(state.research.done)) {
+        const [name, arg] = data.research[id].effect.split(':');
+        if (name === key) value = Number(arg);
+      }
+      return value;
+    }
+
+    const speedFactor = (state) => bonus(state, 'speed', 1);
+    const storageFactor = (state) => bonus(state, 'storage', 1);
+    const maxLevel = (state) => bonus(state, 'maxlevel', tuning.upgrades.maxLevel);
+    const planterCount = (state) => tuning.botany.planters + bonus(state, 'planters', 0);
+    const hasDrone = (state) => bonus(state, 'drone', 0) > 0;
+
+    // The research that still keeps a destination closed, or null.
+    function lockOf(state, sectorRow) {
+      return Object.keys(data.research).find((id) =>
+        data.research[id].effect === 'unlock:' + sectorRow && !state.research.done[id]) || null;
     }
 
     // UIdleEconomySubsystem
@@ -57,7 +93,12 @@
 
     function rateOf(state, machine) {
       const def = data.machines[machine.machineRow];
-      return def.yieldPerSecond * multiplier(state, def.resource);
+      const level = 1 + tuning.upgrades.yieldPerLevel * ((machine.level || 1) - 1);
+      return def.yieldPerSecond * level * multiplier(state, def.resource);
+    }
+
+    function capSeconds(state, machine) {
+      return data.machines[machine.machineRow].maxOfflineHours * storageFactor(state) * HOUR_SECONDS;
     }
 
     function elapsedSeconds(machine, now) {
@@ -65,8 +106,7 @@
     }
 
     function pendingYield(state, machine, now) {
-      const cap = data.machines[machine.machineRow].maxOfflineHours * HOUR_SECONDS;
-      const seconds = Math.min(Math.max(elapsedSeconds(machine, now), 0), cap);
+      const seconds = Math.min(Math.max(elapsedSeconds(machine, now), 0), capSeconds(state, machine));
       return Math.floor(seconds * rateOf(state, machine) + 1e-6);
     }
 
@@ -78,7 +118,7 @@
       const def = data.machines[machine.machineRow];
       const amount = pendingYield(state, machine, now);
       const elapsed = elapsedSeconds(machine, now);
-      if (elapsed < 0 || elapsed >= def.maxOfflineHours * HOUR_SECONDS) {
+      if (elapsed < 0 || elapsed >= capSeconds(state, machine)) {
         machine.lastCollectAt = now;
       } else {
         // Advance only by the time actually paid out, so fractions are never lost.
@@ -120,7 +160,7 @@
       if (!sector || !sector.allowed.includes(machineRow)) return null;
       if (state.machines.some((m) => m.sectorRow === sectorRow && m.pad === pad)) return null;
       if (!trySpend(state, data.machines[machineRow].costs)) return null;
-      const machine = { id: state.nextId++, machineRow, sectorRow, pad, deployedAt: now, lastCollectAt: now };
+      const machine = { id: state.nextId++, machineRow, sectorRow, pad, level: 1, deployedAt: now, lastCollectAt: now };
       state.machines.push(machine);
       return machine;
     }
@@ -145,6 +185,226 @@
       return true;
     }
 
+    function upgradeCost(machine) {
+      const factor = Math.pow(tuning.upgrades.costGrowth, machine.level || 1);
+      return Object.fromEntries(Object.entries(data.machines[machine.machineRow].costs)
+        .map(([resource, amount]) => [resource, Math.round(amount * factor)]));
+    }
+
+    function upgrade(state, machine, now) {
+      if (machine.level >= maxLevel(state)) return false;
+      const cost = upgradeCost(machine);
+      if (Object.keys(missingFor(state, cost)).length) return false;
+      // Settle at the old level first.
+      collect(state, machine, now);
+      trySpend(state, cost);
+      machine.level += 1;
+      track(state, 'upgrade', 1);
+      return true;
+    }
+
+    // ---------- botany (UPlanterComponent, AGeneLab) ----------
+    const speciesOf = (state, id) => data.flora[id] || state.hybrids.find((h) => h.id === id) || null;
+    const nativeOf = (sectorRow) => Object.keys(data.flora).find((id) => data.flora[id].home === sectorRow) || null;
+    const harvestAmount = (state, id) =>
+      Math.round(speciesOf(state, id).yield * multiplier(state, tuning.botany.resource));
+
+    function discover(state, id) {
+      if (state.discovered.includes(id)) return false;
+      state.discovered.push(id);
+      return true;
+    }
+
+    // 0..1, or null for an empty planter. Derived from the planting time, so it also grows while away.
+    function growth(state, index, now) {
+      const planter = state.planters[index];
+      if (!planter) return null;
+      const grow = speciesOf(state, planter.species).grow;
+      return Math.min(1, Math.max(0, (now - planter.plantedAt) / (grow * 1000)));
+    }
+
+    function plant(state, index, id, now) {
+      if (index < 0 || index >= planterCount(state) || state.planters[index]) return false;
+      if (!state.discovered.includes(id)) return false;
+      state.planters[index] = { species: id, plantedAt: now };
+      return true;
+    }
+
+    function harvest(state, index, now) {
+      if (growth(state, index, now) !== 1) return 0;
+      const amount = harvestAmount(state, state.planters[index].species);
+      delete state.planters[index];
+      addResource(state, tuning.botany.resource, amount);
+      track(state, 'harvest', 1);
+      return amount;
+    }
+
+    // Research.Drone: ripe plants are harvested and replanted, a limited number of times while away.
+    function runDrone(state, now) {
+      if (!hasDrone(state)) return 0;
+      let total = 0;
+      for (const planter of Object.values(state.planters)) {
+        const grow = speciesOf(state, planter.species).grow * 1000;
+        const ripe = Math.floor((now - planter.plantedAt) / grow);
+        if (ripe < 1) continue;
+        const cycles = Math.min(ripe, tuning.botany.droneMaxCycles);
+        planter.plantedAt = ripe > cycles ? now : planter.plantedAt + cycles * grow;
+        total += cycles * harvestAmount(state, planter.species);
+        track(state, 'harvest', cycles);
+      }
+      if (total) addResource(state, tuning.botany.resource, total);
+      return total;
+    }
+
+    // Wild plants give their seed the first time and a little Biomass afterwards.
+    function sample(state, sectorRow, index, now) {
+      const id = nativeOf(sectorRow);
+      const key = sectorRow + ':' + index;
+      if (!id || now < (state.wild[key] || 0)) return null;
+      state.wild[key] = now + tuning.botany.sampleCooldownSeconds * 1000;
+      const found = discover(state, id);
+      const biomass = found ? 0 : Math.round(harvestAmount(state, id) * tuning.botany.sampleShare);
+      if (biomass) addResource(state, tuning.botany.resource, biomass);
+      track(state, 'sample', 1);
+      return { species: id, found, biomass };
+    }
+
+    function crossCost(state, a, b) {
+      const average = (speciesOf(state, a).yield + speciesOf(state, b).yield) / 2;
+      return { [tuning.botany.resource]: Math.max(tuning.botany.spliceBiomass, Math.round(average)) };
+    }
+
+    function crossBlocker(state, a, b) {
+      if (!a || !b || a === b) return 'Pick two different species.';
+      if (state.hybrids.length >= tuning.botany.maxHybrids) return 'The seed vault is full.';
+      const generation = Math.max(speciesOf(state, a).generation || 0, speciesOf(state, b).generation || 0);
+      return generation >= tuning.botany.maxGeneration ? 'These genes are too unstable to cross again.' : '';
+    }
+
+    // Every hybrid comes from its own seed, so no two are identical.
+    function crossbreed(state, a, b) {
+      if (crossBlocker(state, a, b) || !trySpend(state, crossCost(state, a, b))) return null;
+      const rules = tuning.botany;
+      const first = speciesOf(state, a);
+      const second = speciesOf(state, b);
+      const number = state.hybrids.length + 1;
+      const rand = makeStream(hashString(state.entropy + ':' + a + ':' + b + ':' + number));
+      const pick = (list) => list[Math.floor(rand() * list.length)];
+      const between = ([low, high]) => low + rand() * (high - low);
+      const mutated = rand() < rules.mutationChance;
+      let accent = mutated ? pick(Object.keys(rules.colors)) : second.accent;
+      if (accent === first.color) accent = second.color;
+      const hybrid = {
+        id: 'Hybrid.' + number,
+        name: first.name.split(' ')[0] + ' ' + second.name.split(' ')[1] + ' ' + pick(rules.epithets),
+        shape: mutated ? pick(rules.shapes) : pick([first.shape, second.shape]),
+        color: first.color,
+        accent,
+        grow: Math.round(((first.grow + second.grow) / 2) * between(rules.growthBlend)),
+        yield: Math.round(((first.yield + second.yield) / 2) * between(rules.vigour)),
+        generation: Math.max(first.generation || 0, second.generation || 0) + 1,
+        parents: [a, b],
+        mutated,
+      };
+      state.hybrids.push(hybrid);
+      discover(state, hybrid.id);
+      track(state, 'splice', 1);
+      return hybrid;
+    }
+
+    // ---------- contracts and research (UMissionSubsystem) ----------
+    const contractDef = (id) => data.contracts.find((c) => c.id === id);
+
+    function fillContracts(state, skip) {
+      const active = state.contracts.active;
+      const done = (c) => state.contracts.completed[c.id] || 0;
+      while (active.length < tuning.missions.activeContracts) {
+        const open = data.contracts.filter((c) => (!c.requires || state.research.done[c.requires])
+          && c.id !== skip && !active.some((a) => a.id === c.id));
+        if (!open.length) break;
+        // The least often completed comes first; ties follow the table order.
+        open.sort((a, b) => done(a) - done(b));
+        active.push({ id: open[0].id, progress: 0 });
+      }
+    }
+
+    function track(state, goal, count) {
+      for (const contract of state.contracts.active) {
+        if (contractDef(contract.id).goal === goal) contract.progress += count;
+      }
+    }
+
+    function contractStatus(state, contract) {
+      const def = contractDef(contract.id);
+      const times = state.contracts.completed[contract.id] || 0;
+      const amount = Math.round(def.amount * (1 + tuning.missions.amountGrowth * times));
+      const [kind, resource] = def.goal.split(':');
+      const have = kind === 'deliver' ? state.ledger[resource] || 0 : contract.progress;
+      return { def, amount, have: Math.min(have, amount), ready: have >= amount,
+        delivers: kind === 'deliver' ? resource : null };
+    }
+
+    function claim(state, id) {
+      const index = state.contracts.active.findIndex((c) => c.id === id);
+      if (index < 0) return null;
+      const status = contractStatus(state, state.contracts.active[index]);
+      if (!status.ready) return null;
+      if (status.delivers) trySpend(state, { [status.delivers]: status.amount });
+      for (const [resource, amount] of Object.entries(status.def.reward)) addResource(state, resource, amount);
+      state.research.points += status.def.points;
+      state.contracts.completed[id] = (state.contracts.completed[id] || 0) + 1;
+      state.contracts.active.splice(index, 1);
+      fillContracts(state, id);
+      return status.def;
+    }
+
+    function researchBlocker(state, id) {
+      const def = data.research[id];
+      if (state.research.done[id]) return 'Done.';
+      if (def.requires && !state.research.done[def.requires]) return 'Needs ' + data.research[def.requires].name + '.';
+      if (state.research.points < def.points) return (def.points - state.research.points) + ' more points needed.';
+      return Object.keys(missingFor(state, def.costs)).length ? 'Resources missing.' : '';
+    }
+
+    function research(state, id, now) {
+      if (researchBlocker(state, id)) return false;
+      const def = data.research[id];
+      const kind = def.effect.split(':')[0];
+      // A new bonus must not apply to time that has already passed.
+      if (kind === 'storage') {
+        for (const m of state.machines) m.lastCollectAt = Math.max(m.lastCollectAt, now - capSeconds(state, m) * 1000);
+      }
+      if (kind === 'drone') {
+        for (const p of Object.values(state.planters)) {
+          p.plantedAt = Math.max(p.plantedAt, now - speciesOf(state, p.species).grow * 1000);
+        }
+      }
+      trySpend(state, def.costs);
+      state.research.points -= def.points;
+      state.research.done[id] = true;
+      fillContracts(state);
+      return true;
+    }
+
+    // Meteorites and supply pods: a short-lived find while you are on site.
+    function recover(state, rand) {
+      const rules = tuning.events;
+      const names = Object.keys(rules.loot);
+      const resource = names[Math.floor(rand() * names.length)];
+      const [low, high] = rules.loot[resource];
+      const amount = low + Math.floor(rand() * (high - low + 1));
+      addResource(state, resource, amount);
+      state.research.points += rules.researchPoints;
+      const unknown = Object.keys(data.flora).filter((id) => !state.discovered.includes(id));
+      let species = null;
+      if (unknown.length && rand() < rules.seedChance) {
+        species = unknown[Math.floor(rand() * unknown.length)];
+        discover(state, species);
+      }
+      track(state, 'meteor', 1);
+      return { resource, amount, points: rules.researchPoints, species };
+    }
+
     // USectorTravelSubsystem
     function jumpSeconds(state) {
       const slow = state.hull < tuning.hull.lowThreshold ? tuning.hull.lowHullChargeFactor : 1;
@@ -155,6 +415,7 @@
       const factor = state.autopilot ? tuning.hull.autopilotDamageFactor : 1;
       state.hull = Math.max(0, state.hull - tuning.hull.damagePerJump * factor);
       state.location = sectorRow;
+      track(state, 'visit:' + sectorRow, 1);
       if (sectorRow !== hubRow && state.seeds[sectorRow] === undefined) {
         // First visit: unique per save, then stored and never re-rolled.
         state.seeds[sectorRow] = hashString(state.entropy + ':' + now + ':' + sectorRow);
@@ -169,8 +430,11 @@
 
     // RecalculateOfflineProgress
     function resume(state, now) {
+      prepare(state);
       const awaySeconds = Math.max(0, (now - state.lastSessionAt) / 1000);
       const gains = collectWhere(state, now, () => true);
+      const grown = runDrone(state, now);
+      if (grown) gains[tuning.botany.resource] = (gains[tuning.botany.resource] || 0) + grown;
       state.lastSessionAt = now;
       return { awaySeconds, gains };
     }
@@ -187,6 +451,8 @@
     function skip(state, seconds) {
       for (const machine of state.machines) machine.lastCollectAt -= seconds * 1000;
       for (const key of Object.keys(state.boulders)) state.boulders[key] -= seconds * 1000;
+      for (const key of Object.keys(state.wild)) state.wild[key] -= seconds * 1000;
+      for (const planter of Object.values(state.planters)) planter.plantedAt -= seconds * 1000;
     }
 
     // Gravity per location. Jump height and air time both grow as gravity drops.
@@ -198,9 +464,10 @@
       return gravity(location) < tuning.movement.floatBelowGravity;
     }
 
-    function jumpProfile(location) {
+    function jumpProfile(location, boost) {
       const factor = 1 / Math.sqrt(Math.max(gravity(location), tuning.movement.minGravity));
-      return { height: tuning.movement.jumpHeightAt1g * factor, seconds: tuning.movement.jumpSecondsAt1g * factor };
+      return { height: tuning.movement.jumpHeightAt1g * factor * (boost || 1),
+        seconds: tuning.movement.jumpSecondsAt1g * factor };
     }
 
     // PCG stand-in: the same seed always builds the same sector.
@@ -210,7 +477,7 @@
       const mid = (size - 1) / 2;
       const theme = tuning.sectorThemes[sectorRow];
       const phase = rand() * Math.PI * 2;
-      const ragged = { belt: 0.55, orbit: 0.12, mars: 0.2, lunar: 0.15 }[theme];
+      const ragged = { belt: 0.55, orbit: 0.12, mars: 0.2, lunar: 0.15, europa: 0.25, titan: 0.18 }[theme];
       const tiles = [];
       for (let y = 0; y < size; y++) {
         for (let x = 0; x < size; x++) {
@@ -222,6 +489,8 @@
           if (theme === 'mars') height = 0.18 * (Math.sin(x * 0.9 + phase) + Math.cos(y * 0.7 + phase) + 2) * rand();
           if (theme === 'lunar') height = Math.max(0, 0.55 - Math.abs(radius - 4) * 0.4) + rand() * 0.08;
           if (theme === 'belt') height = rand() * 0.35;
+          if (theme === 'europa') height = Math.pow(Math.abs(Math.sin((x + y) * 0.8 + phase)), 3) * 0.3 + rand() * 0.05;
+          if (theme === 'titan') height = (Math.sin(x * 1.3 + y * 0.45 + phase) + 1) * 0.17;
           tiles.push({ x, y, h: Math.round(height * 100) / 100, tone: rand() });
         }
       }
@@ -247,6 +516,14 @@
       const pads = place(tuning.sector.padCount);
       const boulders = place(tuning.sector.boulderCount);
       const used = new Set(taken.map((t) => t.x + ',' + t.y));
+      // Wild plants do not block the way, so any free tile will do.
+      const wild = [];
+      for (const tile of open) {
+        if (wild.length === tuning.botany.wildPerSector) break;
+        if (used.has(tile.x + ',' + tile.y)) continue;
+        used.add(tile.x + ',' + tile.y);
+        wild.push({ x: tile.x, y: tile.y });
+      }
       const decor = [];
       for (let i = 0; i < tuning.sector.decorCount; i++) {
         const tile = tiles[Math.floor(rand() * tiles.length)];
@@ -258,12 +535,14 @@
       for (let i = 0; i < (theme === 'belt' ? 14 : theme === 'orbit' ? 7 : 0); i++) {
         floaters.push({ u: rand(), v: rand(), size: 6 + rand() * 22, phase: rand() * 6.28 });
       }
-      return { size, theme, tiles, pads, boulders, decor, floaters };
+      return { size, theme, tiles, pads, boulders, decor, floaters, wild };
     }
 
-    return { newState, multiplier, rateOf, pendingYield, collect, collectWhere, missingFor, trySpend,
+    return { newState, prepare, multiplier, rateOf, pendingYield, collect, collectWhere, missingFor, trySpend,
       deploy, splice, repair, jumpSeconds, arrive, runExport, resume, gather, skip, gravity, floats, jumpProfile,
-      layout };
+      layout, speedFactor, storageFactor, maxLevel, planterCount, hasDrone, lockOf, upgradeCost, upgrade, speciesOf,
+      nativeOf, harvestAmount, growth, plant, harvest, runDrone, sample, crossCost, crossBlocker, crossbreed,
+      contractStatus, claim, researchBlocker, research, recover };
   }
 
   const api = { createGame, hashString, makeStream };

@@ -57,6 +57,22 @@ def build():
             for key, row in rows("DT_Tutorial.csv")
         ],
         "help": {key: row["Text"] for key, row in rows("DT_HelpTexts.csv")},
+        "flora": {
+            key: {"name": row["DisplayName"], "shape": row["Shape"], "color": row["Color"], "accent": row["Accent"],
+                  "grow": float(row["GrowSeconds"]), "yield": int(row["BiomassYield"]), "home": row["HomeSector"]}
+            for key, row in rows("DT_Flora.csv")
+        },
+        "research": {
+            key: {"name": row["DisplayName"], "text": row["Description"], "points": int(row["CostPoints"]),
+                  "costs": cost_map(row["CostResources"]), "requires": row["Requires"], "effect": row["Effect"]}
+            for key, row in rows("DT_Research.csv")
+        },
+        "contracts": [
+            {"id": key, "text": row["Text"], "goal": row["Goal"], "amount": int(row["Amount"]),
+             "points": int(row["Points"]), "reward": {row["RewardResource"]: int(row["RewardAmount"])},
+             "requires": row["Requires"]}
+            for key, row in rows("DT_Contracts.csv")
+        ],
         "heartbeatSeconds": ini_value("/Script/SpaceIdleBotanist.IdleEconomySubsystem", "HeartbeatIntervalSeconds"),
         "jumpChargeSeconds": ini_value("/Script/SpaceIdleBotanist.SectorTravelSubsystem", "JumpChargeSeconds"),
         "tuning": tuning,

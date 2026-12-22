@@ -34,6 +34,23 @@ CAPTIONS = [
 ]
 
 
+def render(folder, chunk=96):
+    # Blender's software renderer can crash on long runs: render short chunks and only what is missing.
+    for _ in range(3 * FRAMES // chunk):
+        missing = [n for n in range(1, FRAMES + 1) if not complete(folder / ('f%04d.png' % n))]
+        if not missing:
+            return
+        subprocess.run(['xvfb-run', '-a', 'blender', '-b', '--python-exit-code', '1', '--python',
+                        str(HERE / 'greybox_scene.py'), '--', '--out', str(folder),
+                        '--frames', ','.join(map(str, missing[:chunk]))], stdout=subprocess.DEVNULL)
+    raise SystemExit('rendering keeps failing')
+
+
+def complete(image):
+    # A finished PNG ends with its IEND chunk.
+    return image.exists() and image.read_bytes()[-8:-4] == b'IEND'
+
+
 def soundtrack(path):
     left = [0.0] * int(LENGTH * RATE)
     right = list(left)
@@ -133,10 +150,8 @@ def main():
     work = args.work.resolve()
     (work / 'frames').mkdir(parents=True, exist_ok=True)
     if not args.skip_render:
-        subprocess.run(['xvfb-run', '-a', 'blender', '-b', '--python-exit-code', '1', '--python',
-                        str(HERE / 'greybox_scene.py'), '--', '--out', str(work / 'frames')],
-                       check=True, stdout=subprocess.DEVNULL)
-    rendered = len(list((work / 'frames').glob('f*.png')))
+        render(work / 'frames')
+    rendered = sum(complete(image) for image in (work / 'frames').glob('f*.png'))
     if rendered != FRAMES:
         raise SystemExit('expected %d frames, found %d' % (FRAMES, rendered))
     soundtrack(work / 'sound.wav')

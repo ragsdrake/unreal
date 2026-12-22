@@ -21,6 +21,14 @@
     "Res.Energy.Cell": {
       "name": "Energy Cell",
       "exportable": false
+    },
+    "Res.Mineral.Ice": {
+      "name": "Water Ice",
+      "exportable": true
+    },
+    "Res.Gas.Methane": {
+      "name": "Methane",
+      "exportable": true
     }
   },
   "machines": {
@@ -61,6 +69,26 @@
         "Res.Energy.Cell": 3
       },
       "maxOfflineHours": 24.0
+    },
+    "Machine.IceDrill": {
+      "name": "Ice Drill",
+      "resource": "Res.Mineral.Ice",
+      "yieldPerSecond": 0.3,
+      "costs": {
+        "Res.Mineral.Iron": 150,
+        "Res.Mineral.Silicate": 60
+      },
+      "maxOfflineHours": 12.0
+    },
+    "Machine.MethanePump": {
+      "name": "Methane Pump",
+      "resource": "Res.Gas.Methane",
+      "yieldPerSecond": 0.2,
+      "costs": {
+        "Res.Mineral.Iron": 200,
+        "Res.Mineral.Ice": 80
+      },
+      "maxOfflineHours": 12.0
     }
   },
   "sectors": {
@@ -95,6 +123,22 @@
       "allowed": [
         "Machine.MineralExtractor",
         "Machine.ThermalGenerator"
+      ]
+    },
+    "Sector.EuropaIce": {
+      "name": "Europa Ice Shelf",
+      "allowed": [
+        "Machine.IceDrill",
+        "Machine.ThermalGenerator",
+        "Machine.BotanyPod"
+      ]
+    },
+    "Sector.TitanDunes": {
+      "name": "Titan Dunes",
+      "allowed": [
+        "Machine.MethanePump",
+        "Machine.MineralExtractor",
+        "Machine.BotanyPod"
       ]
     }
   },
@@ -160,6 +204,20 @@
       "text": "Press Return to Ship. Every jump wears the hull a little."
     },
     {
+      "id": "Tut.Plant",
+      "where": "Sector.Hub",
+      "target": "station.greenhouse",
+      "doneWhen": "planted",
+      "text": "Open the Greenhouse and plant a seed. Plants keep growing while you are away."
+    },
+    {
+      "id": "Tut.Missions",
+      "where": "",
+      "target": "action.missions",
+      "doneWhen": "panel:missions",
+      "text": "Open Missions. Contracts give Research Points, and research opens new worlds."
+    },
+    {
       "id": "Tut.Done",
       "where": "",
       "target": "",
@@ -184,8 +242,298 @@
     "topic.offline": "Machines keep producing while you are away, until their storage is full.",
     "topic.gravity": "Every world pulls differently. Low gravity means long, high jumps. In orbit and the belt you float.",
     "topic.hull": "Jumps wear the hull. A badly damaged hull makes the jump drive slow.",
-    "topic.controls": "Click or tap to walk and use things. W A S D to walk, E to use, Space to jump, Esc to close."
+    "topic.controls": "Click or tap to walk and use things. W A S D to walk, E to use, Space to jump, Esc to close.",
+    "Res.Mineral.Ice": "Frozen water from Europa. Needed for Titan research and Methane Pumps.",
+    "Res.Gas.Methane": "Gas from Titan. Deliver it for valuable contracts.",
+    "Machine.IceDrill": "Melts and cuts Water Ice on Europa.",
+    "Machine.MethanePump": "Draws Methane from Titan's dunes.",
+    "station.greenhouse": "Plant seeds and harvest Biomass. Plants keep growing while you are away.",
+    "station.missions": "Contracts earn Research Points. Research unlocks upgrades and new worlds.",
+    "topic.plants": "Sample wild plants on other worlds to get seeds. Splice two species in the Gene Lab to create a new one.",
+    "topic.meteors": "Now and then a meteorite lands, or a supply pod drifts by in low gravity. Grab it before it is gone.",
+    "topic.upgrades": "Open a machine to raise its level. Higher levels produce more."
   },
+  "flora": {
+    "Flora.ShipSprout": {
+      "name": "Ship Sprout",
+      "shape": "bulb",
+      "color": "Mint",
+      "accent": "Butter",
+      "grow": 45.0,
+      "yield": 20,
+      "home": "Sector.Hub"
+    },
+    "Flora.DeckFern": {
+      "name": "Deck Fern",
+      "shape": "fern",
+      "color": "Sky",
+      "accent": "Mint",
+      "grow": 90.0,
+      "yield": 45,
+      "home": "Sector.Hub"
+    },
+    "Flora.MarsTorch": {
+      "name": "Mars Torch",
+      "shape": "stalk",
+      "color": "Ember",
+      "accent": "Butter",
+      "grow": 180.0,
+      "yield": 100,
+      "home": "Sector.MarsSurface"
+    },
+    "Flora.OrbitBloom": {
+      "name": "Orbit Bloom",
+      "shape": "vine",
+      "color": "Lilac",
+      "accent": "Snow",
+      "grow": 150.0,
+      "yield": 80,
+      "home": "Sector.EarthOrbit"
+    },
+    "Flora.BeltGlass": {
+      "name": "Belt Glass",
+      "shape": "crystal",
+      "color": "Snow",
+      "accent": "Sky",
+      "grow": 300.0,
+      "yield": 170,
+      "home": "Sector.AsteroidBelt"
+    },
+    "Flora.CraterCap": {
+      "name": "Crater Cap",
+      "shape": "cap",
+      "color": "Butter",
+      "accent": "Coral",
+      "grow": 240.0,
+      "yield": 135,
+      "home": "Sector.LunarCrater"
+    },
+    "Flora.EuropaLumen": {
+      "name": "Europa Lumen",
+      "shape": "crystal",
+      "color": "Sky",
+      "accent": "Mint",
+      "grow": 420.0,
+      "yield": 260,
+      "home": "Sector.EuropaIce"
+    },
+    "Flora.TitanBell": {
+      "name": "Titan Bell",
+      "shape": "cap",
+      "color": "Rose",
+      "accent": "Butter",
+      "grow": 480.0,
+      "yield": 310,
+      "home": "Sector.TitanDunes"
+    }
+  },
+  "research": {
+    "Research.Thrusters": {
+      "name": "Jetpack Thrusters",
+      "text": "Walk faster and jump higher.",
+      "points": 25,
+      "costs": {},
+      "requires": "",
+      "effect": "speed:1.25"
+    },
+    "Research.Greenhouse": {
+      "name": "Greenhouse Wing",
+      "text": "Four more planters aboard.",
+      "points": 30,
+      "costs": {},
+      "requires": "",
+      "effect": "planters:4"
+    },
+    "Research.Storage": {
+      "name": "Deep Storage",
+      "text": "Machines hold 50% more while you are away.",
+      "points": 40,
+      "costs": {},
+      "requires": "",
+      "effect": "storage:1.5"
+    },
+    "Research.Overclock": {
+      "name": "Overclock Manuals",
+      "text": "Machines can reach level 5.",
+      "points": 50,
+      "costs": {},
+      "requires": "",
+      "effect": "maxlevel:5"
+    },
+    "Research.Europa": {
+      "name": "Cryo Shielding",
+      "text": "Opens the jump route to Europa.",
+      "points": 60,
+      "costs": {},
+      "requires": "",
+      "effect": "unlock:Sector.EuropaIce"
+    },
+    "Research.Drone": {
+      "name": "Harvest Drone",
+      "text": "Ripe plants are harvested and replanted on their own.",
+      "points": 90,
+      "costs": {
+        "Res.Mineral.Silicate": 150
+      },
+      "requires": "Research.Greenhouse",
+      "effect": "drone:1"
+    },
+    "Research.Titan": {
+      "name": "Haze Radar",
+      "text": "Opens the jump route to Titan.",
+      "points": 120,
+      "costs": {
+        "Res.Mineral.Ice": 120
+      },
+      "requires": "Research.Europa",
+      "effect": "unlock:Sector.TitanDunes"
+    }
+  },
+  "contracts": [
+    {
+      "id": "Contract.Sample",
+      "text": "Take samples of wild plants",
+      "goal": "sample",
+      "amount": 2,
+      "points": 15,
+      "reward": {
+        "Res.Mineral.Iron": 30
+      },
+      "requires": ""
+    },
+    {
+      "id": "Contract.Harvest",
+      "text": "Harvest plants in the Greenhouse",
+      "goal": "harvest",
+      "amount": 3,
+      "points": 15,
+      "reward": {
+        "Res.Energy.Cell": 8
+      },
+      "requires": ""
+    },
+    {
+      "id": "Contract.Iron",
+      "text": "Deliver Iron Ore",
+      "goal": "deliver:Res.Mineral.Iron",
+      "amount": 120,
+      "points": 12,
+      "reward": {
+        "Res.Energy.Cell": 6
+      },
+      "requires": ""
+    },
+    {
+      "id": "Contract.Meteor",
+      "text": "Recover meteorites or supply pods",
+      "goal": "meteor",
+      "amount": 2,
+      "points": 18,
+      "reward": {
+        "Res.Mineral.Silicate": 30
+      },
+      "requires": ""
+    },
+    {
+      "id": "Contract.Splice",
+      "text": "Splice a new species",
+      "goal": "splice",
+      "amount": 1,
+      "points": 25,
+      "reward": {
+        "Res.Energy.Cell": 10
+      },
+      "requires": ""
+    },
+    {
+      "id": "Contract.Upgrade",
+      "text": "Upgrade a machine",
+      "goal": "upgrade",
+      "amount": 1,
+      "points": 15,
+      "reward": {
+        "Res.Mineral.Iron": 60
+      },
+      "requires": ""
+    },
+    {
+      "id": "Contract.Energy",
+      "text": "Deliver Energy Cells",
+      "goal": "deliver:Res.Energy.Cell",
+      "amount": 40,
+      "points": 15,
+      "reward": {
+        "Res.Mineral.Iron": 80
+      },
+      "requires": ""
+    },
+    {
+      "id": "Contract.Biomass",
+      "text": "Deliver Biomass",
+      "goal": "deliver:Res.Organic.Biomass",
+      "amount": 150,
+      "points": 18,
+      "reward": {
+        "Res.Mineral.Silicate": 40
+      },
+      "requires": ""
+    },
+    {
+      "id": "Contract.Mars",
+      "text": "Jump to Mars Surface",
+      "goal": "visit:Sector.MarsSurface",
+      "amount": 2,
+      "points": 10,
+      "reward": {
+        "Res.Mineral.Iron": 30
+      },
+      "requires": ""
+    },
+    {
+      "id": "Contract.Silicate",
+      "text": "Deliver Silicate",
+      "goal": "deliver:Res.Mineral.Silicate",
+      "amount": 100,
+      "points": 18,
+      "reward": {
+        "Res.Energy.Cell": 10
+      },
+      "requires": ""
+    },
+    {
+      "id": "Contract.Garden",
+      "text": "Harvest a full garden",
+      "goal": "harvest",
+      "amount": 8,
+      "points": 30,
+      "reward": {
+        "Res.Mineral.Silicate": 60
+      },
+      "requires": ""
+    },
+    {
+      "id": "Contract.Ice",
+      "text": "Deliver Water Ice",
+      "goal": "deliver:Res.Mineral.Ice",
+      "amount": 80,
+      "points": 30,
+      "reward": {
+        "Res.Energy.Cell": 25
+      },
+      "requires": "Research.Europa"
+    },
+    {
+      "id": "Contract.Methane",
+      "text": "Deliver Methane",
+      "goal": "deliver:Res.Gas.Methane",
+      "amount": 60,
+      "points": 35,
+      "reward": {
+        "Res.Mineral.Iron": 200
+      },
+      "requires": "Research.Titan"
+    }
+  ],
   "heartbeatSeconds": 1.0,
   "jumpChargeSeconds": 3.0,
   "tuning": {
@@ -225,7 +573,9 @@
       "Sector.EarthOrbit": "orbit",
       "Sector.MarsSurface": "mars",
       "Sector.AsteroidBelt": "belt",
-      "Sector.LunarCrater": "lunar"
+      "Sector.LunarCrater": "lunar",
+      "Sector.EuropaIce": "europa",
+      "Sector.TitanDunes": "titan"
     },
     "player": {
       "tilesPerSecond": 4
@@ -235,7 +585,9 @@
       "Sector.EarthOrbit": 0.05,
       "Sector.MarsSurface": 0.38,
       "Sector.AsteroidBelt": 0.03,
-      "Sector.LunarCrater": 0.17
+      "Sector.LunarCrater": 0.17,
+      "Sector.EuropaIce": 0.13,
+      "Sector.TitanDunes": 0.14
     },
     "movement": {
       "jumpHeightAt1g": 0.5,
@@ -243,6 +595,88 @@
       "minGravity": 0.05,
       "floatBelowGravity": 0.1,
       "debrisGravity": 7
+    },
+    "botany": {
+      "planters": 4,
+      "colors": {
+        "Coral": "#f2a08b",
+        "Butter": "#f6d37a",
+        "Mint": "#8fd8bd",
+        "Sky": "#9cc4f0",
+        "Lilac": "#d9b8ee",
+        "Rose": "#ee8fb0",
+        "Snow": "#f4efe6",
+        "Ember": "#e8704f"
+      },
+      "shapes": [
+        "bulb",
+        "fern",
+        "stalk",
+        "crystal",
+        "cap",
+        "vine"
+      ],
+      "spliceBiomass": 30,
+      "vigour": [
+        1.1,
+        1.4
+      ],
+      "growthBlend": [
+        0.85,
+        1.1
+      ],
+      "mutationChance": 0.15,
+      "sampleCooldownSeconds": 90,
+      "wildPerSector": 2,
+      "epithets": [
+        "ferox",
+        "lumen",
+        "aurea",
+        "noctis",
+        "velum",
+        "stellaris",
+        "glacialis",
+        "rubra",
+        "minima",
+        "magna",
+        "pulsans",
+        "errans"
+      ],
+      "resource": "Res.Organic.Biomass",
+      "starters": [
+        "Flora.ShipSprout",
+        "Flora.DeckFern"
+      ],
+      "droneMaxCycles": 20,
+      "maxGeneration": 4,
+      "maxHybrids": 24,
+      "sampleShare": 0.5
+    },
+    "upgrades": {
+      "maxLevel": 3,
+      "yieldPerLevel": 0.6,
+      "costGrowth": 2
+    },
+    "events": {
+      "minSeconds": 18,
+      "maxSeconds": 35,
+      "lifeSeconds": 30,
+      "seedChance": 0.25,
+      "researchPoints": 2,
+      "loot": {
+        "Res.Mineral.Iron": [
+          10,
+          25
+        ],
+        "Res.Mineral.Silicate": [
+          8,
+          18
+        ]
+      }
+    },
+    "missions": {
+      "activeContracts": 3,
+      "amountGrowth": 0.5
     }
   }
 };

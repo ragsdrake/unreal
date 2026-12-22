@@ -77,7 +77,12 @@ canvas { display: block; width: 100%; height: 100%; touch-action: manipulation; 
 .btn.small { width: auto; padding: 4px 10px; }
 button:focus-visible { outline: 3px solid var(--butter); outline-offset: 2px; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.actions .btn { flex: 1 1 140px; width: auto; }
+.actions .btn { flex: 1 1 110px; width: auto; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips .chip[aria-pressed="true"] { border-color: var(--butter); color: var(--butter); }
+.bar { height: 7px; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+.bar div { height: 100%; background: var(--mint); }
+.btn.guide + .note { color: var(--paper); }
 .test { margin-top: 8px; color: var(--muted); font-size: 12px; }
 .link { background: none; border: 0; padding: 4px 6px; color: var(--muted); font: inherit; text-decoration: underline; cursor: pointer; }
 
@@ -92,4 +97,16 @@ button:focus-visible { outline: 3px solid var(--butter); outline-offset: 2px; }
   #jumpBar { transition: none; }
   .guide { animation: none; }
   .jump { background: rgba(18, 20, 44, 0.92); }
+}
+/* Phones: keep the header and the buttons small so the game keeps most of the screen. */
+@media (max-width: 600px) {
+  .hud, footer { padding: 6px 10px; }
+  h1 { font-size: 17px; }
+  .status { gap: 2px 8px; font-size: 11px; }
+  .ledger { gap: 4px; margin-top: 5px; }
+  .chip { gap: 5px; padding: 0 7px; font-size: 12px; }
+  .hint { margin-top: 4px; font-size: 12px; }
+  .actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+  .actions .btn { padding: 6px 2px; font-size: 12px; line-height: 1.2; }
+  .test { margin-top: 2px; }
 }

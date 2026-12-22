@@ -38,6 +38,15 @@
       return ['#e0c398', '#c9a47a', '#efdcb8', '#b4845f'][((band % 4) + 4) % 4];
     },
     moon: (x, y, z) => (noise(x * 3.5, y * 3.5, z * 3.5) > 0.56 ? '#8f90a0' : '#c4c5cf'),
+    jupiter: (x, y, z) => {
+      if (z > 0 && (x - 0.3) * (x - 0.3) * 3 + (y - 0.32) * (y - 0.32) * 10 < 0.14) return '#b4604a';
+      const band = Math.floor((y + noise(x * 2.2, y * 5, z * 2.2) * 0.2) * 9);
+      return ['#e8d3b0', '#c99a72', '#f1e4cc', '#a9785c'][((band % 4) + 4) % 4];
+    },
+    saturn: (x, y, z) => {
+      const band = Math.floor((y + noise(x * 2, y * 4, z * 2) * 0.12) * 6);
+      return ['#e9d29a', '#d4b277', '#f2e0b0'][((band % 3) + 3) % 3];
+    },
   };
 
   const SPRITES = {
@@ -58,6 +67,8 @@
     mars: { top: '#1c1228', bottom: '#8a4a45', nebula: ['#7a3b4f', '#a5603f'], drift: 3 },
     belt: { top: '#0d0a1f', bottom: '#2a1f42', nebula: ['#6b3f8c', '#2f5c8c'], drift: 9 },
     lunar: { top: '#05060f', bottom: '#1b1e38', nebula: ['#2f4a6c', '#3b3564'], drift: 2 },
+    europa: { top: '#040c1c', bottom: '#1c4464', nebula: ['#2f6c8c', '#4b4a8c'], drift: 2 },
+    titan: { top: '#241408', bottom: '#b0763c', nebula: ['#a0662f', '#6b3f2c'], drift: 1 },
   };
 
   function createSpace(shade) {
@@ -189,20 +200,46 @@
             h * hash(k, 11, 0) + Math.sin(t * 0.4 + k) * 8, 5 + depth * depth * 16,
             t * (hash(k, 12, 0) - 0.5) * 1.2 + k, '#8b7c9c');
         }
+      } else if (scene === 'europa') {
+        planet(ctx, view, 'jupiter', w * 0.14, h * 0.2, unit * 0.27, 34, t * 0.05);
+        planet(ctx, view, 'moon', w * 0.84, h * 0.14 + Math.sin(t / 25) * 8, unit * 0.04, 8, t * 0.25);
+        sprite(ctx, 'satellite', cross(18, w * 0.6, 160), h * 0.36 + Math.sin(t / 2.8) * 6, unit / 190, t);
+      } else if (scene === 'titan') {
+        const cx = w * 0.82;
+        const cy = h * 0.2;
+        ring(ctx, cx, cy, unit * 0.2, t, true);
+        planet(ctx, view, 'saturn', cx, cy, unit * 0.13, 20, t * 0.05);
+        ring(ctx, cx, cy, unit * 0.2, t, false);
+        sprite(ctx, 'ship', cross(9, w * 0.25, 220), h * 0.12 + Math.sin(t * 0.7) * 4, unit / 130, t);
       } else {
         planet(ctx, view, 'earth', w * 0.82, h * 0.2 + Math.sin(t / 12) * 6, unit * 0.14, 22, t * 0.08);
         sprite(ctx, 'ship', cross(11, w * 0.2, 220), h * 0.1 + Math.sin(t * 0.8) * 3, unit / 140, t);
       }
     }
 
+    // Saturn's ring, drawn as two halves so the planet sits inside it.
+    function ring(ctx, cx, cy, radius, t, behind) {
+      for (let k = 0; k < 90; k++) {
+        const a = (k / 90) * Math.PI * 2 + t * 0.04;
+        if ((Math.sin(a) < 0) !== behind) continue;
+        const reach = radius * (0.86 + 0.28 * hash(k, 19, 0));
+        rock(ctx, cx + Math.cos(a) * reach, cy + Math.sin(a) * reach * 0.22 + Math.cos(a) * reach * 0.12,
+          3 + 4 * hash(k, 20, 0), a, '#d9c6a8');
+      }
+    }
+
     // Fine dust drifting in front of planet surfaces.
     function dust(ctx, view, scene, t) {
-      if (scene !== 'mars' && scene !== 'lunar') return;
-      ctx.fillStyle = scene === 'mars' ? 'rgba(235,175,140,0.35)' : 'rgba(210,212,225,0.22)';
+      const tint = { mars: 'rgba(235,175,140,0.35)', lunar: 'rgba(210,212,225,0.22)',
+        europa: 'rgba(235,248,255,0.55)', titan: 'rgba(240,190,110,0.32)' }[scene];
+      if (!tint) return;
+      ctx.fillStyle = tint;
+      const snow = scene === 'europa';
       for (let k = 0; k < 34; k++) {
         const speed = 12 + 30 * hash(k, 13, 0);
-        const x = (((hash(k, 14, 0) * view.width + t * speed) % view.width) + view.width) % view.width;
-        const y = view.height * hash(k, 15, 0) + Math.sin(t + k) * 9;
+        const x = (((hash(k, 14, 0) * view.width + t * speed * (snow ? 0.3 : 1)) % view.width) + view.width) % view.width;
+        const y = snow ? (hash(k, 15, 0) * view.height + t * speed) % view.height
+          : view.height * hash(k, 15, 0) + Math.sin(t + k) * 9;
         const size = 2 + 3 * hash(k, 16, 0);
         ctx.fillRect(x, y, size, size);
       }

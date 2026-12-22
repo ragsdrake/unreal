@@ -7,4 +7,6 @@ Tut.Pad,Sector.MarsSurface,pad,panel:pad,"Machines stand on the blinking pads. C
 Tut.Deploy,Sector.MarsSurface,deploy.Machine.MineralExtractor,deployed:Machine.MineralExtractor,"Press [Deploy Mineral Extractor]. It keeps mining even when the game is closed."
 Tut.Collect,Sector.MarsSurface,action.collect,collected,"Give it a few seconds, then press Collect All to bring the ore aboard."
 Tut.Home,Sector.MarsSurface,action.return,at:Sector.Hub,"Press Return to Ship. Every jump wears the hull a little."
+Tut.Plant,Sector.Hub,station.greenhouse,planted,"Open the Greenhouse and plant a seed. Plants keep growing while you are away."
+Tut.Missions,,action.missions,panel:missions,"Open Missions. Contracts give Research Points, and research opens new worlds."
 Tut.Done,,,ack,"That is the loop: build, travel, collect, improve. The goal line under your resources shows what comes next."

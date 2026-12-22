@@ -7,6 +7,8 @@
     orbit: { top: ['#b9c3d8', '#aeb8cf', '#c3ccdf'], side: '#6f7a99', rock: '#8d96b0', plant: '#8fd8bd', sky: '#121a36' },
     belt: { top: ['#9b8f9f', '#8f8394', '#a79baa'], side: '#5d5268', rock: '#7b6f86', plant: '#d9b8ee', sky: '#171329' },
     lunar: { top: ['#c4c5cf', '#b8b9c4', '#cfd0d9'], side: '#7c7d8d', rock: '#9fa0ae', plant: '#a9d8d2', sky: '#141627' },
+    europa: { top: ['#cfe6f2', '#c2dcec', '#dcf0f8'], side: '#6b93b8', rock: '#9fc4dc', plant: '#9fe0d0', sky: '#0b2038' },
+    titan: { top: ['#d9a15e', '#cd9453', '#e3ae6c'], side: '#8a5a35', rock: '#a8723f', plant: '#c8c87a', sky: '#3a2410' },
   };
 
   function shade(hex, amount) {
@@ -159,8 +161,100 @@
       THEMES };
   }
 
+  // A block plant. look = {shape, color, accent}; stage runs from 0 (seed) to 1 (ripe).
+  function flora(r, x, y, z, look, stage, t) {
+    const k = 0.3 + 0.7 * stage;
+    const ripe = stage >= 1;
+    const leaf = '#7fbf8e';
+    const { color, accent, shape } = look;
+    // A cube centred on the tile, offset by (dx, dy).
+    const cube = (dx, dy, dz, w, h, c) => r.box(x + 0.5 + dx - w / 2, y + 0.5 + dy - w / 2, z + dz, w, w, h, c);
+    const sway = Math.floor(t * 1.5 + x + y) % 2 ? 0.02 : 0;
+    if (stage < 0.2) {
+      cube(0, 0, 0, 0.12, 0.08, leaf);
+      cube(0, 0, 0.08, 0.06, 0.08, color);
+    } else if (shape === 'bulb') {
+      cube(0, 0, 0, 0.1, 0.34 * k, leaf);
+      cube(-0.14, 0.05, 0.08 * k, 0.16 * k, 0.07, leaf);
+      cube(0.14, -0.05, 0.16 * k, 0.16 * k, 0.07, leaf);
+      cube(sway, 0, 0.34 * k, 0.34 * k, 0.3 * k, color);
+      if (ripe) cube(sway, 0, 0.64, 0.14, 0.1, accent);
+    } else if (shape === 'fern') {
+      for (const [dx, dy, h] of [[-0.17, -0.17, 0.5], [-0.17, 0.17, 0.36], [0.17, -0.17, 0.4], [0, 0, 0.66],
+        [0.17, 0.17, 0.3]]) {
+        cube(dx * k, dy * k, 0, 0.1, h * k, leaf);
+        cube(dx * k * 1.25 + sway, dy * k * 1.25, h * k, 0.18 * k, 0.09, ripe && !dx ? accent : color);
+      }
+    } else if (shape === 'stalk') {
+      for (let i = 0; i < 3; i++) cube(i % 2 ? sway : 0, 0, i * 0.24 * k, i % 2 ? 0.2 : 0.13, 0.24 * k, i % 2 ? color : leaf);
+      cube(sway, 0, 0.72 * k, 0.24 * k, 0.2 * k, color);
+      if (ripe) cube(sway, 0, 0.92, 0.12, 0.14, accent);
+    } else if (shape === 'crystal') {
+      r.ctx.globalAlpha = 0.92;
+      for (const [dx, dy, h, w] of [[-0.12, -0.1, 0.85, 0.18], [0.14, -0.08, 0.55, 0.15], [-0.04, 0.16, 0.42, 0.14]]) {
+        cube(dx, dy, 0, w * k, h * k, color);
+        cube(dx, dy, h * k, w * k * 0.6, 0.1 * k, accent);
+      }
+      r.ctx.globalAlpha = 1;
+    } else if (shape === 'cap') {
+      cube(0, 0, 0, 0.15, 0.42 * k, accent);
+      cube(sway, 0, 0.42 * k, 0.6 * k, 0.13 * k, color);
+      cube(sway, 0, 0.55 * k, 0.38 * k, 0.1 * k, color);
+      cube(sway - 0.08, -0.04, 0.65 * k, 0.08, 0.04, accent);
+      cube(sway + 0.1, 0.08, 0.65 * k, 0.08, 0.04, accent);
+    } else {
+      const turns = Math.max(2, Math.round(7 * k));
+      cube(0, 0, 0, 0.07, turns * 0.11, leaf);
+      for (let i = 0; i < turns; i++) {
+        const angle = i * 1.7;
+        cube(Math.cos(angle) * 0.16, Math.sin(angle) * 0.16, i * 0.11, 0.13, 0.1, i % 2 ? color : leaf);
+      }
+      if (ripe) cube(0, 0, turns * 0.11, 0.18, 0.14, accent);
+    }
+    if (ripe) cube(0.22, -0.22, 1.02 + Math.sin(t * 4 + x) * 0.06, 0.07, 0.07, '#f6d37a');
+  }
+
   // Props. Each takes the renderer, a tile position and ground height; t is animation time in seconds.
   const props = {
+    planter(r, x, y, z, t, o) {
+      r.shadow(x + 0.55, y + 0.55, z, 0.85);
+      r.box(x + 0.08, y + 0.12, z, 0.84, 0.76, 0.24, '#d9896f');
+      r.box(x + 0.14, y + 0.18, z + 0.24, 0.72, 0.64, 0.03, '#6b4a3a');
+      if (o.look) flora(r, x, y, z + 0.27, o.look, o.stage, t);
+    },
+    wild(r, x, y, z, t, o) {
+      r.shadow(x + 0.55, y + 0.55, z, 0.75);
+      r.box(x + 0.2, y + 0.62, z, 0.14, 0.14, 0.1, o.theme.rock);
+      flora(r, x, y, z, o.look, o.stage, t);
+      r.box(x + 0.68, y + 0.66, z, 0.12, 0.12, 0.14, o.theme.plant);
+    },
+    debris(r, x, y, z, t, o) {
+      // Flickers shortly before it is gone.
+      if (o.left < 6 && Math.floor(o.left * 6) % 2) r.ctx.globalAlpha = 0.45;
+      if (o.kind === 'meteor') {
+        const fall = Math.max(0, 1.2 - o.age);
+        const h = z + fall * 6;
+        const ox = x - fall * 1.6;
+        r.shadow(x + 0.55, y + 0.55, z, 0.9 / (1 + fall));
+        if (fall > 0) {
+          for (let i = 4; i >= 1; i--) {
+            const size = 0.34 - i * 0.055;
+            r.box(ox + 0.35 - i * 0.22, y + 0.35, h + 0.2 + i * 0.5, size, size, size, i % 2 ? '#f6d37a' : '#f08a5d');
+          }
+        }
+        r.box(ox + 0.24, y + 0.26, h, 0.5, 0.46, 0.34, '#5a4a62');
+        r.box(ox + 0.32, y + 0.34, h + 0.34, 0.28, 0.26, 0.16, '#6f5c76');
+        r.box(ox + 0.56, y + 0.72, h + 0.08, 0.14, 0.03, 0.14, '#f08a5d');
+        r.box(ox + 0.74, y + 0.42, h + 0.1, 0.03, 0.14, 0.12, '#f6d37a');
+      } else {
+        const h = z + 0.55 + Math.sin(t * 1.6) * 0.18;
+        r.shadow(x + 0.55, y + 0.55, z, 0.5);
+        r.box(x + 0.26, y + 0.28, h, 0.48, 0.44, 0.36, '#f4efe6');
+        r.box(x + 0.24, y + 0.26, h + 0.13, 0.52, 0.48, 0.09, '#f2a08b');
+        r.box(x + 0.44, y + 0.46, h + 0.36, 0.1, 0.1, 0.12, Math.floor(t * 4) % 2 ? '#8fd8bd' : '#4b5182');
+      }
+      r.ctx.globalAlpha = 1;
+    },
     console(r, x, y, z) {
       r.box(x + 0.05, y + 0.1, z, 1.9, 0.7, 0.6, '#8d96c4');
       r.box(x + 0.2, y + 0.15, z + 0.6, 0.7, 0.12, 0.55, '#3d4470');
@@ -252,6 +346,27 @@
       r.box(x + 0.45, y + 0.45, z + 0.35, 0.2, 0.2, 0.65 - arm, '#e9d3f7');
       r.box(x + 0.68, y + 0.3, z + 0.35, 0.14, 0.14, 0.3 + arm, '#d9b8ee');
     },
+    'Machine.IceDrill'(r, x, y, z, t) {
+      r.shadow(x + 0.55, y + 0.55, z, 0.95);
+      r.box(x + 0.12, y + 0.12, z, 0.76, 0.76, 0.24, '#8d96c4');
+      r.box(x + 0.24, y + 0.24, z + 0.24, 0.5, 0.5, 0.42, '#dcf0f8');
+      const spin = Math.floor(t * 6) % 2 ? 0.05 : 0;
+      r.box(x + 0.4 - spin, y + 0.4, z + 0.66, 0.2 + spin * 2, 0.2, 0.3, '#6b93b8');
+      r.box(x + 0.44, y + 0.44 - spin, z + 0.96, 0.12, 0.12 + spin * 2, 0.34, '#c3ccdf');
+      r.box(x + 0.72, y + 0.7, z + 0.24, 0.16, 0.16, 0.14, '#bfe9f5');
+    },
+    'Machine.MethanePump'(r, x, y, z, t) {
+      r.shadow(x + 0.55, y + 0.55, z, 0.95);
+      r.box(x + 0.12, y + 0.12, z, 0.76, 0.76, 0.18, '#4b5182');
+      r.box(x + 0.18, y + 0.2, z + 0.18, 0.4, 0.55, 0.6, '#e8a04f');
+      r.box(x + 0.18, y + 0.2, z + 0.78, 0.4, 0.55, 0.1, '#f6d37a');
+      r.box(x + 0.68, y + 0.4, z + 0.18, 0.14, 0.14, 0.85, '#c3ccdf');
+      r.box(x + 0.56, y + 0.43, z + 0.62, 0.16, 0.08, 0.08, '#c3ccdf');
+      const puff = (t * 1.6) % 1;
+      r.ctx.globalAlpha = 0.8 * (1 - puff);
+      r.box(x + 0.66 - puff * 0.1, y + 0.38, z + 1.05 + puff * 0.55, 0.18 + puff * 0.14, 0.18, 0.14, '#cfe9c8');
+      r.ctx.globalAlpha = 1;
+    },
     'Machine.BotanyPod'(r, x, y, z, t) {
       r.shadow(x + 0.55, y + 0.55, z, 0.95);
       r.box(x + 0.12, y + 0.12, z, 0.76, 0.76, 0.25, '#e7e2f2');
@@ -265,5 +380,5 @@
     },
   };
 
-  root.SIB_RENDER = { createRenderer, props, THEMES };
+  root.SIB_RENDER = { createRenderer, props, flora, THEMES };
 })(this);

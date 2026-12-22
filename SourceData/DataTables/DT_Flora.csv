@@ -1,0 +1,9 @@
+---,DisplayName,Shape,Color,Accent,GrowSeconds,BiomassYield,HomeSector
+Flora.ShipSprout,"Ship Sprout",bulb,Mint,Butter,45,20,Sector.Hub
+Flora.DeckFern,"Deck Fern",fern,Sky,Mint,90,45,Sector.Hub
+Flora.MarsTorch,"Mars Torch",stalk,Ember,Butter,180,100,Sector.MarsSurface
+Flora.OrbitBloom,"Orbit Bloom",vine,Lilac,Snow,150,80,Sector.EarthOrbit
+Flora.BeltGlass,"Belt Glass",crystal,Snow,Sky,300,170,Sector.AsteroidBelt
+Flora.CraterCap,"Crater Cap",cap,Butter,Coral,240,135,Sector.LunarCrater
+Flora.EuropaLumen,"Europa Lumen",crystal,Sky,Mint,420,260,Sector.EuropaIce
+Flora.TitanBell,"Titan Bell",cap,Rose,Butter,480,310,Sector.TitanDunes

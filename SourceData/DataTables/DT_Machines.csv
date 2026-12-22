@@ -3,3 +3,5 @@ Machine.ThermalGenerator,"Thermal Generator",/Game/Sectors/Machines/BP_ThermalGe
 Machine.MineralExtractor,"Mineral Extractor",/Game/Sectors/Machines/BP_MineralExtractor.BP_MineralExtractor_C,Res.Mineral.Iron,0.5,"((Res.Energy.Cell, 5))",,12
 Machine.SilicateHarvester,"Silicate Harvester",/Game/Sectors/Machines/BP_SilicateHarvester.BP_SilicateHarvester_C,Res.Mineral.Silicate,0.35,"((Res.Energy.Cell, 8),(Res.Mineral.Iron, 20))",,12
 Machine.BotanyPod,"Botany Pod",/Game/Sectors/Machines/BP_BotanyPod.BP_BotanyPod_C,Res.Organic.Biomass,0.25,"((Res.Mineral.Silicate, 30),(Res.Energy.Cell, 3))",,24
+Machine.IceDrill,"Ice Drill",/Game/Sectors/Machines/BP_IceDrill.BP_IceDrill_C,Res.Mineral.Ice,0.3,"((Res.Mineral.Iron, 150),(Res.Mineral.Silicate, 60))",,12
+Machine.MethanePump,"Methane Pump",/Game/Sectors/Machines/BP_MethanePump.BP_MethanePump_C,Res.Gas.Methane,0.2,"((Res.Mineral.Iron, 200),(Res.Mineral.Ice, 80))",,12

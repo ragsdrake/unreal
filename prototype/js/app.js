@@ -9,7 +9,9 @@
   const hubRow = tuning.hubRow;
   const help = data.help;
   const SAVE_KEY = 'sib.save.v1';
-  const HUB = { cols: 8, rows: 7 };
+  const HUB = { cols: 8, rows: 7, wing: 2 };
+  const events = tuning.events;
+  const BIOMASS = tuning.botany.resource;
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const $ = (id) => document.getElementById(id);
@@ -24,7 +26,11 @@
     { type: 'bed', x: 7, y: 3, w: 1, d: 2 },
     { type: 'pot', x: 7, y: 0, w: 1, d: 1 },
     { type: 'pot', x: 7, y: 6, w: 1, d: 1 },
+    // Button and label only: the planters themselves are separate objects.
+    { id: 'greenhouse', x: 2, y: 6, w: 4, d: 1, label: 'Greenhouse', virtual: true },
   ];
+  // Four planters per row; the second row sits in the wing that research adds.
+  const planterSpot = (index) => ({ x: 2 + (index % 4), y: index < 4 ? 6 : 8 });
   const keys = { w: [0, -1], a: [-1, 0], s: [0, 1], d: [1, 0], arrowup: [0, -1], arrowleft: [-1, 0],
     arrowdown: [0, 1], arrowright: [1, 0] };
 
@@ -42,6 +48,11 @@
   let arrivedAt = 0;
   let pressing = false;
   const held = new Set();
+  let debris = null;
+  let debrisTimer = 0;
+  let selectedSeed = null;
+  let parents = [];
+  let newHybrid = null;
 
   // Input waits while the jump runs or the welcome card is still open.
   const blocked = () => !!jump || openPanel?.name === 'welcome';
@@ -70,6 +81,14 @@
   const hullText = () => '[Hull Integrity: ' + Math.round(state.hull) + '%]';
   const autopilotText = () => '[Autopilot: ' + (state.autopilot ? 'Engaged' : 'Disengaged') + ']';
   const tileOf = () => [Math.floor(player.x), Math.floor(player.y)];
+  const speciesName = (id) => game.speciesOf(state, id).name;
+  const hubRows = () => HUB.rows + (game.planterCount(state) > tuning.botany.planters ? HUB.wing : 0);
+  const timeText = (seconds) => (seconds < 60 ? seconds + ' s'
+    : Math.floor(seconds / 60) + ' min' + (seconds % 60 ? ' ' + (seconds % 60) + ' s' : ''));
+  const lookOf = (id) => {
+    const species = game.speciesOf(state, id);
+    return { shape: species.shape, color: tuning.botany.colors[species.color], accent: tuning.botany.colors[species.accent] };
+  };
   const groundAt = (x, y) => (sector ? sector.tiles.find((t) => t.x === x && t.y === y)?.h || 0 : 0);
 
   function toast(text) {
@@ -131,7 +150,12 @@
       const pad = sector?.pads.find((p, i) => !machineAt(i));
       return pad ? { x: pad.x + 0.5, y: pad.y + 0.5, z: groundAt(pad.x, pad.y) + 0.6 } : null;
     };
-    if (kind === 'station') return { ids: [step.target], spot: pilot };
+    if (kind === 'station') {
+      if (arg === 'greenhouse' && openPanel?.name === 'greenhouse') return { ids: ['plant.all'], spot: null };
+      const station = stations.find((s) => s.id === arg);
+      return { ids: [step.target],
+        spot: { x: station.x + station.w / 2, y: station.y + station.d / 2, z: 2.4 } };
+    }
     if (kind === 'jump') return travel(arg);
     if (kind === 'pad') return { ids: [], spot: freePad() };
     if (kind === 'deploy') {
@@ -170,12 +194,52 @@
     particles = [];
     held.clear();
     arrivedAt = performance.now();
+    scheduleDebris();
     closePanel();
     refresh();
   }
 
+  // ---------- meteorites and supply pods ----------
+  function scheduleDebris() {
+    clearTimeout(debrisTimer);
+    debris = null;
+    if (!sector) return;
+    const wait = events.minSeconds + Math.random() * (events.maxSeconds - events.minSeconds);
+    debrisTimer = setTimeout(spawnDebris, wait * 1000);
+  }
+
+  function spawnDebris() {
+    // Nothing lands during the tutorial or while nobody is looking.
+    if (!sector || jump || document.hidden || tutorial.current(state)) return scheduleDebris();
+    const [px, py] = tileOf();
+    const taken = objects().filter((o) => o.type !== 'decor');
+    const free = sector.tiles.filter((t) => walkable(t.x, t.y) && (t.x !== px || t.y !== py)
+      && !taken.some((o) => o.x === t.x && o.y === t.y));
+    if (!free.length) return scheduleDebris();
+    const tile = free[Math.floor(Math.random() * free.length)];
+    const spot = { x: tile.x, y: tile.y, kind: game.floats(state.location) ? 'pod' : 'meteor', born: performance.now() };
+    debris = spot;
+    toast(spot.kind === 'pod' ? 'A supply pod is drifting by. Grab it!' : 'A meteorite is coming down!');
+    if (spot.kind === 'meteor' && !calm) {
+      setTimeout(() => {
+        if (debris === spot) {
+          burst(spot.x + 0.5, spot.y + 0.5, groundAt(spot.x, spot.y) + 0.2, ['#f6d37a', '#f08a5d', '#5a4a62'], 24);
+        }
+      }, 1200);
+    }
+    debrisTimer = setTimeout(scheduleDebris, events.lifeSeconds * 1000);
+  }
+
   function objects() {
-    if (!sector) return stations;
+    if (!sector) {
+      const list = stations.filter((s) => !s.virtual);
+      for (let i = 0; i < game.planterCount(state); i++) {
+        const planter = state.planters[i];
+        list.push(Object.assign({ type: 'planter', w: 1, d: 1, planter: i, stage: game.growth(state, i, Date.now()),
+          look: planter ? lookOf(planter.species) : null }, planterSpot(i)));
+      }
+      return list;
+    }
     const theme = THEMES[sector.theme];
     const list = [];
     sector.pads.forEach((p, i) => {
@@ -190,13 +254,24 @@
     });
     sector.decor.forEach((d) => list.push(Object.assign({ type: 'decor', w: 1, d: 1, z: groundAt(d.x, d.y), theme,
       walkable: true }, d)));
+    const native = game.nativeOf(state.location);
+    sector.wild.forEach((w, i) => {
+      const resting = Date.now() < (state.wild[state.location + ':' + i] || 0);
+      list.push({ type: 'wild', x: w.x, y: w.y, w: 1, d: 1, z: groundAt(w.x, w.y), wildIndex: i, walkable: true,
+        usable: true, stage: resting ? 0.4 : 1, look: lookOf(native), species: native, theme });
+    });
+    if (debris) {
+      const age = calm ? 2 : (performance.now() - debris.born) / 1000;
+      list.push({ type: 'debris', x: debris.x, y: debris.y, w: 1, d: 1, z: groundAt(debris.x, debris.y), walkable: true,
+        usable: true, kind: debris.kind, age, left: events.lifeSeconds - (performance.now() - debris.born) / 1000, debris });
+    }
     return list;
   }
 
   function walkable(x, y) {
     if (sector) {
       if (!sector.tiles.some((t) => t.x === x && t.y === y)) return false;
-    } else if (x < 0 || y < 0 || x >= HUB.cols || y >= HUB.rows) {
+    } else if (x < 0 || y < 0 || x >= HUB.cols || y >= hubRows()) {
       return false;
     }
     return !objects().some((o) => !o.walkable && o.type !== 'pad'
@@ -237,9 +312,57 @@
     updateGuide();
   }
 
+  function tendPlanter(o) {
+    if (game.growth(state, o.planter, Date.now()) !== 1) return showPanel('greenhouse');
+    harvestAll([o.planter]);
+  }
+
+  function harvestAll(indices) {
+    let total = 0;
+    for (const i of indices) {
+      const amount = game.harvest(state, i, Date.now());
+      if (!amount) continue;
+      total += amount;
+      const spot = planterSpot(i);
+      burst(spot.x + 0.5, spot.y + 0.5, 0.8, ['#8fd8bd', '#f6d37a'], 9);
+    }
+    if (total) toast('Harvested: +' + total + ' ' + resourceName(BIOMASS));
+    refresh();
+  }
+
+  function plantSeeds(indices) {
+    let planted = 0;
+    for (const i of indices) planted += game.plant(state, i, selectedSeed, Date.now()) ? 1 : 0;
+    refresh();
+    if (planted) emit('planted');
+  }
+
+  function takeSample(o) {
+    const result = game.sample(state, state.location, o.wildIndex, Date.now());
+    if (!result) return floatText(o.x + 0.5, o.y + 0.5, 'Regrowing');
+    if (result.found) toast('New seed: ' + speciesName(result.species) + '. Plant it in the Greenhouse.');
+    floatText(o.x + 0.5, o.y + 0.5, result.found ? 'New seed!' : '+' + result.biomass + ' ' + resourceName(BIOMASS));
+    burst(o.x + 0.5, o.y + 0.5, o.z + 0.6, [o.look.color, o.look.accent], 12);
+    refresh();
+  }
+
+  function recoverDebris(o) {
+    if (debris !== o.debris) return floatText(o.x + 0.5, o.y + 0.5, 'Too late');
+    const loot = game.recover(state, Math.random);
+    floatText(o.x + 0.5, o.y + 0.5, '+' + loot.amount + ' ' + resourceName(loot.resource));
+    toast('+' + loot.amount + ' ' + resourceName(loot.resource) + ', +' + loot.points + ' Research Points.'
+      + (loot.species ? ' New seed: ' + speciesName(loot.species) + '!' : ''));
+    burst(o.x + 0.5, o.y + 0.5, o.z + 0.6, ['#f6d37a', '#f4efe6'], 18);
+    scheduleDebris();
+    refresh();
+  }
+
   function use(o) {
     player.workUntil = performance.now() + 700;
+    if (o.planter !== undefined) return tendPlanter(o);
     if (o.id) return showPanel(o.id);
+    if (o.debris) return recoverDebris(o);
+    if (o.wildIndex !== undefined) return takeSample(o);
     if (o.machine) return showPanel('machine', o.machine.id);
     if (o.padIndex !== undefined) return showPanel('pad', o.padIndex);
     if (o.boulderIndex !== undefined) {
@@ -283,6 +406,7 @@
     $('sheet').scrollTop = 0;
     if (name === 'pilot') emit('panel:pilot');
     if (name === 'pad') emit('panel:pad');
+    if (name === 'missions') emit('panel:missions');
     updateGuide();
   }
 
@@ -297,10 +421,30 @@
     if (!openPanel) return;
     const body = $('sheetBody');
     const focused = body.contains(document.activeElement) ? document.activeElement.textContent : null;
+    const scrolled = $('sheet').scrollTop;
     body.textContent = '';
     const build = panels[openPanel.name];
     $('sheetTitle').textContent = build(body, openPanel.arg);
     if (focused) [...body.querySelectorAll('button')].find((b) => b.textContent === focused)?.focus();
+    $('sheet').scrollTop = scrolled;
+  }
+
+  function progressBar(share) {
+    const track = element('div', 'bar');
+    const fill = element('div');
+    fill.style.width = Math.round(share * 100) + '%';
+    track.append(fill);
+    return track;
+  }
+
+  // Toggle chips for choosing species.
+  function speciesChips(isPressed, choose) {
+    const chips = element('div', 'chips');
+    for (const id of state.discovered) {
+      chips.append(button(speciesName(id), () => { choose(id); renderPanel(); updateGuide(); },
+        { className: 'chip', pressed: isPressed(id) }));
+    }
+    return chips;
   }
 
   const panels = {
@@ -308,7 +452,9 @@
       body.append(element('p', null, 'You are the botanist of a small research ship.'));
       const list = element('ul', 'fleet');
       for (const line of ['Build machines on other worlds.', 'They keep working while you are away.',
-        'Use what they gather to grow better plants.']) list.append(element('li', null, line));
+        'Grow and crossbreed alien plants.', 'Earn research and reach new worlds.']) {
+        list.append(element('li', null, line));
+      }
       body.append(list);
       const actions = element('div', 'stack');
       actions.append(button('Start Tutorial', () => { tutorial.start(state); closePanel(); refresh(); }));
@@ -316,6 +462,88 @@
         { className: 'btn ghost' }));
       body.append(actions);
       return 'Welcome aboard';
+    },
+
+    news(body) {
+      const list = element('ul', 'fleet');
+      for (const line of ['Greenhouse: grow, sample and crossbreed plants.', 'Missions: contracts and research.',
+        'Two new worlds: Europa and Titan.', 'Machine upgrades, meteorites and supply pods.']) {
+        list.append(element('li', null, line));
+      }
+      body.append(list, button('Got it', () => { closePanel(); refresh(); }));
+      return "What's New";
+    },
+
+    greenhouse(body) {
+      const now = Date.now();
+      body.append(element('p', 'note', help['station.greenhouse']));
+      if (!state.discovered.includes(selectedSeed)) selectedSeed = state.discovered[0];
+      body.append(element('h3', null, 'Seed Vault'),
+        speciesChips((id) => id === selectedSeed, (id) => { selectedSeed = id; }));
+      const chosen = game.speciesOf(state, selectedSeed);
+      body.append(element('p', 'note', chosen.name + ': ripe in ' + timeText(chosen.grow) + ', gives '
+        + game.harvestAmount(state, selectedSeed) + ' ' + resourceName(BIOMASS) + '.'));
+      const indices = [...Array(game.planterCount(state)).keys()];
+      const empty = indices.filter((i) => !state.planters[i]);
+      const ripe = indices.filter((i) => game.growth(state, i, now) === 1);
+      const actions = element('div', 'stack');
+      actions.append(button('Plant all free planters (' + empty.length + ')', () => plantSeeds(empty),
+        { disabled: !empty.length, guide: 'plant.all' }));
+      actions.append(button('Plant one', () => plantSeeds(empty.slice(0, 1)),
+        { disabled: !empty.length, className: 'btn ghost' }));
+      actions.append(button('Harvest ripe (' + ripe.length + ')', () => harvestAll(ripe),
+        { disabled: !ripe.length, className: 'btn ghost' }));
+      body.append(actions);
+      for (const i of indices) {
+        const planter = state.planters[i];
+        const share = game.growth(state, i, now);
+        body.append(element('p', 'note', 'Planter ' + (i + 1) + ': ' + (planter
+          ? speciesName(planter.species) + (share === 1 ? ' · ripe' : ' · ' + Math.floor(share * 100) + '%') : 'empty')));
+        if (planter) body.append(progressBar(share));
+      }
+      if (game.hasDrone(state)) body.append(element('p', 'note', 'Harvest Drone: active.'));
+      return 'Greenhouse';
+    },
+
+    missions(body) {
+      body.append(element('p', 'note', help['station.missions']));
+      body.append(element('p', null, 'Research Points: ' + state.research.points));
+      body.append(element('h3', null, 'Contracts'));
+      for (const contract of state.contracts.active) {
+        const status = game.contractStatus(state, contract);
+        const card = element('div', 'card');
+        const reward = Object.keys(status.def.reward).length ? ', ' + gainText(status.def.reward) : '';
+        card.append(element('p', null, status.def.text + ' · ' + status.have + '/' + status.amount),
+          progressBar(status.have / status.amount),
+          element('p', 'note', 'Reward: ' + status.def.points + ' Research Points' + reward));
+        card.append(button(status.delivers ? 'Deliver' : 'Claim', () => {
+          const done = game.claim(state, contract.id);
+          if (done) toast('Contract complete: +' + done.points + ' Research Points.');
+          refresh();
+        }, { disabled: !status.ready }));
+        body.append(card);
+      }
+      body.append(element('h3', null, 'Research'));
+      const done = (id) => (state.research.done[id] ? 1 : 0);
+      for (const [id, def] of Object.entries(data.research).sort((a, b) => done(a[0]) - done(b[0]))) {
+        const card = element('div', 'card');
+        if (done(id)) {
+          card.append(element('p', 'note', 'Researched: ' + def.name + '. ' + def.text));
+        } else {
+          const blocker = game.researchBlocker(state, id);
+          const price = def.points + ' points' + (Object.keys(def.costs).length ? ', ' + costText(def.costs) : '');
+          card.append(button('[Research ' + def.name + ']', () => {
+            if (game.research(state, id, Date.now())) {
+              toast(def.name + ' researched.');
+              $('actions').dataset.built = '';
+            }
+            refresh();
+          }, { disabled: !!blocker, className: blocker ? 'btn ghost' : 'btn' }));
+          card.append(element('p', 'note', def.text + ' Costs ' + price + '.' + (blocker ? ' ' + blocker : '')));
+        }
+        body.append(card);
+      }
+      return 'Missions';
     },
 
     help(body) {
@@ -326,8 +554,10 @@
         body.append(list);
       };
       section('Basics', [['Controls', help['topic.controls']], ['Idle production', help['topic.offline']],
+        ['Plants', help['topic.plants']], ['Upgrades', help['topic.upgrades']], ['Meteorites', help['topic.meteors']],
         ['Gravity', help['topic.gravity']], ['Hull', help['topic.hull']]]);
-      section('Ship', stations.filter((s) => s.id).map((s) => [s.label, help['station.' + s.id]]));
+      section('Ship', stations.filter((s) => s.id).map((s) => [s.label, help['station.' + s.id]])
+        .concat([['Missions', help['station.missions']]]));
       section('Machines', Object.entries(data.machines).map(([row, def]) => [def.name, help[row]]));
       section('Resources', Object.entries(data.resources).map(([row, def]) => [def.name, help[row]]));
       body.append(button('Restart Tutorial', () => { tutorial.start(state); closePanel(); refresh(); },
@@ -340,11 +570,13 @@
       const list = element('div', 'stack');
       for (const [row, def] of Object.entries(data.sectors)) {
         if (row === state.location) continue;
-        list.append(button('[Destination: ' + def.name + ']', () => {
-          selectedDestination = row;
-          renderPanel();
-          updateGuide();
-        }, { className: 'btn ghost', pressed: selectedDestination === row, guide: 'dest.' + row }));
+        const lock = game.lockOf(state, row);
+        list.append(button(lock ? def.name + ' · needs ' + data.research[lock].name : '[Destination: ' + def.name + ']',
+          () => {
+            selectedDestination = row;
+            renderPanel();
+            updateGuide();
+          }, { className: 'btn ghost', disabled: !!lock, pressed: selectedDestination === row, guide: 'dest.' + row }));
       }
       body.append(list);
       if (selectedDestination && selectedDestination !== state.location) {
@@ -376,6 +608,32 @@
         }
         refresh();
       }, { disabled: Object.keys(missing).length > 0 || state.spliceLevel >= rules.maxLevel }));
+
+      body.append(element('h3', null, 'Crossbreed'), element('p', 'note', help['topic.plants']));
+      body.append(speciesChips((id) => parents.includes(id), (id) => {
+        parents = parents.includes(id) ? parents.filter((p) => p !== id) : parents.concat(id).slice(-2);
+      }));
+      const [a, b] = parents;
+      const blocker = game.crossBlocker(state, a, b);
+      const price = blocker ? {} : game.crossCost(state, a, b);
+      const short = game.missingFor(state, price);
+      body.append(button('[Crossbreed Species]', () => {
+        newHybrid = game.crossbreed(state, a, b);
+        if (newHybrid) {
+          parents = [];
+          selectedSeed = newHybrid.id;
+          toast('New species: ' + newHybrid.name);
+          burst(5.8, 0.7, 1.6, [tuning.botany.colors[newHybrid.color], tuning.botany.colors[newHybrid.accent]], 26);
+        }
+        refresh();
+      }, { disabled: !!blocker || Object.keys(short).length > 0 }));
+      body.append(element('p', 'note', blocker || 'Cost: ' + costText(price)
+        + (Object.keys(short).length ? '. Still needed: ' + costText(short) : '')));
+      if (newHybrid) {
+        body.append(element('p', null, 'Latest: ' + newHybrid.name + '. Ripe in ' + timeText(newHybrid.grow) + ', gives '
+          + game.harvestAmount(state, newHybrid.id) + ' ' + resourceName(BIOMASS) + '.'
+          + (newHybrid.mutated ? ' Mutation!' : '')));
+      }
       return 'Gene Lab';
     },
 
@@ -439,6 +697,21 @@
         refresh();
         if (amount) emit('collected');
       }));
+      const top = game.maxLevel(state);
+      body.append(element('p', null, 'Level ' + machine.level + ' of ' + top + '.'));
+      if (machine.level < top) {
+        const price = game.upgradeCost(machine);
+        const short = game.missingFor(state, price);
+        body.append(button('[Upgrade to Level ' + (machine.level + 1) + ']', () => {
+          if (game.upgrade(state, machine, Date.now())) {
+            const pad = sector.pads[machine.pad];
+            burst(pad.x + 0.5, pad.y + 0.5, groundAt(pad.x, pad.y) + 1, ['#f6d37a', '#f4efe6'], 20);
+          }
+          refresh();
+        }, { disabled: Object.keys(short).length > 0, className: 'btn ghost' }));
+        body.append(element('p', 'note', 'Cost: ' + costText(price)
+          + (Object.keys(short).length ? '. Still needed: ' + costText(short) : '') + '.'));
+      }
       return def.name;
     },
   };
@@ -468,6 +741,7 @@
   // ---------- jump drive ----------
   function startJump() {
     if (jump || !selectedDestination || selectedDestination === state.location) return;
+    if (game.lockOf(state, selectedDestination)) return;
     jump = { row: selectedDestination, started: performance.now(), seconds: game.jumpSeconds(state) };
     closePanel();
     player.path = [];
@@ -499,6 +773,13 @@
     if (!has('Machine.SilicateHarvester')) return 'Goal: build a Silicate Harvester in the Asteroid Belt.';
     if (!has('Machine.BotanyPod')) return 'Goal: build a Botany Pod to grow Biomass.';
     if (!state.spliceLevel) return 'Goal: use [Splice Genome] in the Gene Lab aboard the ship.';
+    if (state.discovered.length <= tuning.botany.starters.length) return 'Goal: sample wild plants on other worlds.';
+    if (!state.hybrids.length) return 'Goal: crossbreed two species in the Gene Lab.';
+    const route = Object.entries(data.research)
+      .find(([id, def]) => def.effect.startsWith('unlock:') && !state.research.done[id]);
+    if (route) {
+      return 'Goal: research ' + route[1].name + ' to reach ' + data.sectors[route[1].effect.split(':')[1]].name + '.';
+    }
     return 'All systems running. Try [Automated Mineral Export] at the Cargo Terminal.';
   }
 
@@ -511,7 +792,10 @@
     renderLedger();
     pendingLabels = new Map(state.machines.map((m) => [m.id, game.pendingYield(state, m, now)]));
     $('hint').textContent = hint();
+    $('points').textContent = 'Research ' + state.research.points;
     renderActions();
+    const ready = state.contracts.active.filter((c) => game.contractStatus(state, c).ready).length;
+    $('missionsButton').textContent = ready ? 'Missions (' + ready + ')' : 'Missions';
     renderPanel();
     updateGuide();
     save();
@@ -542,15 +826,21 @@
     bar.dataset.built = state.location;
     bar.textContent = '';
     const jumpButton = () => button('Jump', hop, { className: 'btn ghost', guide: 'action.jump' });
+    const missionsButton = () => {
+      const node = button('Missions', () => { if (!blocked()) showPanel('missions'); },
+        { className: 'btn ghost', guide: 'action.missions' });
+      node.id = 'missionsButton';
+      return node;
+    };
     if (!sector) {
       for (const station of stations.filter((s) => s.id)) {
         bar.append(button(station.label, () => approach(station),
           { className: 'btn ghost', guide: 'station.' + station.id }));
       }
-      bar.append(jumpButton());
+      bar.append(missionsButton(), jumpButton());
     } else {
       bar.append(button('Collect All', collectAll, { className: 'btn ghost', guide: 'action.collect' }));
-      bar.append(jumpButton());
+      bar.append(jumpButton(), missionsButton());
       bar.append(button('Navigation', () => showPanel('pilot'), { className: 'btn ghost', guide: 'action.navigation' }));
       bar.append(button('Return to Ship', () => { selectedDestination = hubRow; startJump(); },
         { guide: 'action.return' }));
@@ -576,6 +866,8 @@
     // Rebuilding the panel between press and release would swallow the click.
     if (jump || pressing) return;
     const exported = game.runExport(state, Date.now());
+    const grown = game.runDrone(state, Date.now());
+    if (grown && !sector) floatText(4, 6.5, '+' + grown + ' ' + resourceName(BIOMASS));
     refresh();
     if (Object.keys(exported).length) emit('collected');
   }
@@ -583,18 +875,19 @@
   // ---------- drawing (presentation only, no economy math) ----------
   function drawHubShell(t) {
     const { box, project, polygon, disc, flame, view } = renderer;
+    const rows = hubRows();
     // Thrusters under the deck: the ship is flying.
-    for (const [x, y] of [[0.7, HUB.rows - 0.4], [3, HUB.rows - 0.4], [HUB.cols - 0.4, 0.7], [HUB.cols - 0.4, 3]]) {
+    for (const [x, y] of [[0.7, rows - 0.4], [3, rows - 0.4], [HUB.cols - 0.4, 0.7], [HUB.cols - 0.4, 3]]) {
       box(x - 0.3, y - 0.3, -1.05, 0.6, 0.6, 0.45, '#4b5182');
       flame(x, y, -1.05, Math.floor(t * 14 + x));
       flame(x + 0.18, y + 0.18, -1.1, Math.floor(t * 11 + y));
     }
-    box(-0.25, -0.25, -0.6, HUB.cols + 0.25, HUB.rows + 0.25, 0.55, '#6f7a99');
-    for (let y = 0; y < HUB.rows; y++) {
+    box(-0.25, -0.25, -0.6, HUB.cols + 0.25, rows + 0.25, 0.55, '#6f7a99');
+    for (let y = 0; y < rows; y++) {
       for (let x = 0; x < HUB.cols; x++) box(x, y, -0.05, 1, 1, 0.05, (x + y) % 2 ? '#c9cfe3' : '#d8ddec');
     }
     box(-0.25, -0.25, 0, HUB.cols + 0.25, 0.25, 2.4, '#b7b0d6');
-    box(-0.25, 0, 0, 0.25, HUB.rows, 2.4, '#a9bfd9');
+    box(-0.25, 0, 0, 0.25, rows, 2.4, '#a9bfd9');
     const windowAt = (a, b) => [project(a, 0, 2), project(b, 0, 2), project(b, 0, 1.3), project(a, 0, 1.3)];
     polygon(windowAt(3.1, 4.9), '#161a38');
     for (let k = 0; k < 7; k++) {
@@ -637,7 +930,7 @@
     const { ctx, view } = renderer;
     const t = calm ? 0 : now / 1000;
     const floating = game.floats(state.location);
-    renderer.fit(sector ? sector.size : HUB.cols, sector ? sector.size : HUB.rows, sector ? 3.2 : 5);
+    renderer.fit(sector ? sector.size : HUB.cols, sector ? sector.size : hubRows(), sector ? 3.2 : 5);
     // Free-floating platforms and the flying ship drift gently; arrivals descend into view.
     const arrival = calm ? 1 : Math.min(1, (now - arrivedAt) / 900);
     const sway = calm ? 0 : !sector ? 2.5 : floating ? 6 : 0;
@@ -653,7 +946,13 @@
       const depth = o.x + o.y + (o.walkable || o.type === 'pad' ? 0.05 : 0.3);
       // Loose stones drift above the ground where there is hardly any gravity.
       const lift = floating && o.type === 'decor' && o.kind === 0 ? 0.55 + Math.sin(t * 1.3 + o.x + o.y * 2) * 0.22 : 0;
-      items.push({ depth, draw: () => props[o.type](renderer, o.x, o.y, (o.z || 0) + lift, t, o) });
+      items.push({ depth, draw: () => {
+        props[o.type](renderer, o.x, o.y, (o.z || 0) + lift, t, o);
+        // One gold pip per upgrade level.
+        for (let i = 1; i < (o.machine?.level || 1); i++) {
+          renderer.box(o.x + 0.02 + i * 0.17, o.y + 0.9, o.z, 0.11, 0.11, 0.13, '#f6d37a');
+        }
+      } });
     }
     if (sector) {
       if (sector.theme === 'orbit') drawSolarPanels();
@@ -674,8 +973,16 @@
     for (const p of particles) renderer.box(p.x, p.y, p.z, p.size, p.size, p.size, p.color);
 
     if (!sector) {
-      for (const s of stations.filter((o) => o.id)) renderer.label(s.x + s.w / 2, s.y + s.d / 2, 1.9, s.label);
+      for (const s of stations.filter((o) => o.id)) {
+        renderer.label(s.x + s.w / 2, s.y + s.d / 2, s.virtual ? 1.5 : 1.9, s.label);
+      }
     } else {
+      for (const o of list.filter((c) => c.type === 'wild' && !state.discovered.includes(c.species))) {
+        renderer.label(o.x + 0.5, o.y + 0.5, o.z + 1.5, 'New plant', '#8fd8bd');
+      }
+      for (const o of list.filter((c) => c.debris && c.age > 1.2)) {
+        renderer.label(o.x + 0.5, o.y + 0.5, o.z + 1.7, o.kind === 'pod' ? 'Supply Pod' : 'Meteorite', '#f6d37a');
+      }
       for (const o of list.filter((c) => c.machine)) {
         const waiting = pendingLabels.get(o.machine.id) || 0;
         renderer.label(o.x + 0.5, o.y + 0.5, o.z + 1.8, waiting ? '+' + waiting : '…', waiting ? '#f6d37a' : '#f4efe6');
@@ -708,7 +1015,8 @@
     const gravity = game.gravity(state.location);
     const floating = game.floats(state.location);
     const pace = floating ? 0.65 : 0.6 + 0.4 * Math.min(1, gravity);
-    let budget = tuning.player.tilesPerSecond * pace * seconds;
+    const boost = game.speedFactor(state);
+    let budget = tuning.player.tilesPerSecond * pace * boost * seconds;
     player.moving = player.path.length > 0;
     while (budget > 0 && player.path.length) {
       const next = player.path[0];
@@ -748,12 +1056,12 @@
       air = 0.3 + Math.sin(now / 420) * 0.07;
     } else if (player.path.length && gravity < 1) {
       // Low gravity turns every step into a bounding hop.
-      const height = game.jumpProfile(state.location).height * 0.35 * (1 - gravity);
+      const height = game.jumpProfile(state.location, boost).height * 0.35 * (1 - gravity);
       const phase = player.stride % 1;
       air = height * 4 * phase * (1 - phase);
     }
     if (player.jumpStart) {
-      const profile = game.jumpProfile(state.location);
+      const profile = game.jumpProfile(state.location, boost);
       const phase = (now - player.jumpStart) / (profile.seconds * 1000);
       if (phase >= 1) {
         player.jumpStart = 0;
@@ -789,18 +1097,19 @@
   }
 
   function frame(now) {
+    // Ask for the next frame first: one drawing error must not freeze the game.
+    requestAnimationFrame(frame);
     const seconds = Math.min(0.1, Math.max(0, (now - lastFrame) / 1000));
     lastFrame = now;
     move(now, seconds);
     physics(seconds);
     draw(now);
-    requestAnimationFrame(frame);
   }
 
   // ---------- input ----------
   function pick(sx, sy) {
     const [gx, gy] = renderer.unproject(sx, sy);
-    const usable = objects().filter((o) => !o.walkable && o.type !== 'bed' && o.type !== 'pot');
+    const usable = objects().filter((o) => (!o.walkable || o.usable) && o.type !== 'bed' && o.type !== 'pot');
     // Props are taller than their tile, so also test the ground below the tap.
     for (const lift of [0, 0.7, 1.4]) {
       const [x, y] = renderer.unproject(sx, sy + lift * renderer.view.th);
@@ -844,8 +1153,10 @@
       hop();
     } else if (key === 'e') {
       const [x, y] = tileOf();
-      const near = objects().find((o) => !o.walkable && (o.id || o.padIndex !== undefined || o.boulderIndex !== undefined)
-        && touches(o, x, y));
+      const reach = objects().filter((o) => touches(o, x, y) && (o.usable || o.id || o.planter !== undefined
+        || o.padIndex !== undefined || o.boulderIndex !== undefined));
+      // A find on the ground goes first, since it does not wait.
+      const near = reach.find((o) => o.debris) || reach[0];
       if (near) use(near);
     } else if (key === 'escape') {
       closePanel();
@@ -883,6 +1194,9 @@
     jump = null;
     state = game.newState(Date.now());
     selectedDestination = null;
+    selectedSeed = null;
+    newHybrid = null;
+    parents = [];
     openPanel = null;
     $('actions').dataset.built = '';
     $('ledger').textContent = '';
@@ -898,9 +1212,15 @@
     enterLocation();
     if (!state.tutorial?.seen) {
       showPanel('welcome');
-    } else if (saved && report.awaySeconds > 30 && Object.keys(report.gains).length) {
-      toast('While you were away: ' + gainText(report.gains));
+    } else {
+      // Returning players hear about the new content once.
+      if (!state.news) showPanel('news');
+      if (saved && report.awaySeconds > 30 && Object.keys(report.gains).length) {
+        toast('While you were away: ' + gainText(report.gains));
+      }
     }
+    state.news = 2;
+    save();
     setInterval(heartbeat, data.heartbeatSeconds * 1000);
     window.addEventListener('pagehide', save);
     window.claude?.hot?.snapshot?.(() => ({ state }));

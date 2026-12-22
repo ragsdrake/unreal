@@ -18,6 +18,8 @@ test('every tutorial step can be completed in order on a new save', () => {
     ['built', () => game.deploy(state, 'Sector.MarsSurface', 'Machine.MineralExtractor', 0, T0)],
     ['collected'],
     ['arrived', () => game.arrive(state, 'Sector.Hub', T0)],
+    ['planted', () => game.plant(state, 0, 'Flora.ShipSprout', T0)],
+    ['panel:missions'],
     ['ack'],
   ];
   assert.strictEqual(actions.length, data.tutorial.length);

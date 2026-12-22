@@ -4,7 +4,7 @@
 > Rule: no new C++ or Blueprint logic is generated without this context first.
 
 **Last Updated:** 2026-12-22
-**Phase:** 3 — Logic Implementation + Content Spec (CODE COMPLETE, UE 5.5), plus a browser prototype of the core loop. Next gates: prototype playtest feedback, editor-side verification (Phase 3c) on the user's machine.
+**Phase:** 3 — Logic Implementation + Content Spec (CODE COMPLETE, UE 5.5), plus a browser prototype that now runs ahead of the C++ in content. Next gates: prototype playtest feedback, editor-side verification (Phase 3c) on the user's machine.
 
 ---
 
@@ -21,10 +21,13 @@
 - **Content spec:** `docs/BLUEPRINT_GUIDE.md` §1–10 defines every BP/WBP/IMC/GP/PCG/level asset and its wiring; §11 is the smoke-test script.
 
 - **Browser prototype (`prototype/`):** playable core loop (hub, jumps, deploy, offline yield, splice, export, hull) with tutorial, help texts, per-location gravity (jump, hop, float, debris), live space backdrop and warp effect. Block diorama look is a prototype style choice. Shares CSVs/INI with Unreal via `tools/build_prototype_data.py`. Module map in `docs/PROTOTYPE.md`. Tests: `node --test prototype/tests/*.test.js`.
+- **Prototype content (not in Unreal yet):** Greenhouse with growth by timestamp, wild plants per world, species crossbreeding, machine levels, contracts and research (`DT_Flora`, `DT_Research`, `DT_Contracts`), meteorites and supply pods, two researched worlds (Europa Ice Shelf, Titan Dunes) with Ice Drill and Methane Pump, a ship wing and a harvest drone. Older saves are upgraded on load.
 
 ## 2. Known Bugs & Performance Bottlenecks
 
 - **BUG-001 / 002 / 003 (FIXED in C++, not compiled):** starting inventory from `DT_StartingInventory`; `UResourceYieldComponent::ConsumeYield` keeps fractions; `TryDeployMachine` enforces `AllowedMachineRows`. New watch-list items for the first build: `FStartingInventoryRow`, `ForeachRow` in `SeedStartingInventory`.
+- **PORT-001 (OPEN):** `DT_Flora`, `DT_Research` and `DT_Contracts` have no row structs; no C++ for planters, crossbreeding, machine levels, missions or finds. `DT_Machines`/`DT_Sectors` already list the new rows, so Unreal also needs `BP_IceDrill`, `BP_MethanePump` and the Europa/Titan levels and GP assets before those rows can be used.
+- **BALANCE-001 (OPEN):** contract amounts, research prices, grow times and upgrade costs are first guesses, not playtested by a person.
 - **VERIFY-001 (OPEN, now the critical path):** still no compile — the toolchain lives on the user's machine. Watch-list, in order of likelihood: `Context->GetSeed()` / `bUseSeed` / `CanExecuteOnlyOnMainThread` signatures in the PCG elements, `UPCGComponent::Seed` public access in `APlanetarySector::TriggerGeneration`, `FFloatInterval` inline defaults. Everything else is standard UE API.
 - **VERIFY-002 (OPEN):** DataTable CSV import syntax for `TMap<FName,int64>` (BuildCosts) and `TArray<FName>` should be confirmed on first import; adjust the CSVs, not the structs, if the parser complains.
 - **KNOWN-001 (accepted for now):** record indices into `UIdleEconomySubsystem::DeployedMachines` are stable only because the array is append-only; machine removal/refunding (not yet a feature) must switch to stable IDs (GUID per record) before any delete path is added.
@@ -32,9 +35,9 @@
 
 ## 3. Next Immediate Steps
 
-0. Playtest the browser prototype; adjust balance in `SourceData/`. Grey-box trailer (`tools/trailer/`).
+0. Playtest the new content; adjust balance in `SourceData/`. Then port the content that stays (PORT-001). The grey-box trailer (`tools/trailer/`) shows the version before the content update.
    - After the game is content-complete (user request): sound design, compare own sounds with ElevenLabs.
    - Distribution and revenue options: see `docs/PUBLISHING.md`.
 1. **Phase 3c (user's machine):** generate project files, build `SpaceIdleBotanistEditor`, report compile errors (PCG watch-list first) for immediate fixes.
 2. Import CSVs and build the content per `docs/BLUEPRINT_GUIDE.md`; run the §11 smoke-test script (movement/interaction, jump drive, offline accrual, PCG determinism, `stat pcg`).
-3. **Phase 4 candidates (need user prioritization):** machine upgrade flow (UpgradeCurve consumption), `[Automated Mineral Export]` timer logic, gene-splice yield modifier stack, hull damage events during jumps, machine removal (requires KNOWN-001 stable IDs), placement-preview UX for deployment.
+3. **Phase 4 candidates (need user prioritization):** machine upgrade flow (UpgradeCurve consumption, the prototype has a first rule), `[Automated Mineral Export]` timer logic, gene-splice yield modifier stack, hull damage events during jumps, machine removal (requires KNOWN-001 stable IDs), placement-preview UX for deployment.
