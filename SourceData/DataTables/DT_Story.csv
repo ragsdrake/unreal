@@ -1,5 +1,5 @@
 ---,DisplayName,Trigger,Text
-Story.Drive,"The Seed Vault",jumps:1,"Mission Control here. Good, the drive still works. Earth's seed vault did not survive the storms. Your ship is the backup now. Grow it back."
+Story.Drive,"Off the Ground",jumps:1,"Mission Control here. Good, the drive works. The storms took Earth's seed vault, so your ship is the backup now. Grow it back."
 Story.Machine,"Night Shift",machines:1,"Clever. Those machines work while you sleep. We could learn from you down here."
 Story.Harvest,"First Harvest",harvests:1,"A real harvest in space. Send pictures. Actually, send seeds."
 Story.Species,"Five of a Kind",species:5,"Five species already. The botanists here are crying. Happy crying."
@@ -7,7 +7,7 @@ Story.Hybrid,"Something New",hybrids:1,"That plant has never existed before. Ple
 Story.Europa,"Under the Ice",research:Research.Europa,"The route to Europa is open. Something warm moves under the ice. Probably just geysers."
 Story.Relic,"A Carved Leaf",relics:1,"That relic is older than our solar system. And there is a leaf carved on it."
 Story.Titan,"Orange Skies",research:Research.Titan,"Titan confirmed. Bring a coat. When you are done there, we have a much bigger idea: a new star."
-Story.Expedition,"New Soil",expeditions:1,"New star, new soil. The Star Seeds remember everything you learned."
+Story.Expedition,"New Soil",expeditions:1,"Back to the first garden. The Star Seeds remember everything you learned."
 Story.Sequence,"First Sequence",sequences:1,"You can read their genes by ear. The lab is very jealous."
 Story.Home,"Settling In",decor:1,"Nice to hear the ship feels like home. Just do not forget the way back to ours."
 Story.Bench,Textbook Method,protocols:1,"That method is in every textbook down here. Nobody has done it at 0.38 g before, though."

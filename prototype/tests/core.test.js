@@ -8,7 +8,7 @@ const T0 = 1_800_000_000_000;
 
 test('a new save can afford its first machine', () => {
   const state = game.newState(T0);
-  assert.ok(game.deploy(state, 'Sector.MarsSurface', 'Machine.MineralExtractor', 0, T0));
+  assert.ok(game.deploy(state, data.tuning.startRow, 'Machine.ThermalGenerator', 0, T0));
 });
 
 test('every machine is reachable from a new save without deadlock', () => {
@@ -56,11 +56,12 @@ test('export moves minerals only', () => {
   assert.deepStrictEqual(Object.keys(game.runExport(state, T0 + 100_000)), ['Res.Mineral.Iron']);
 });
 
-test('splicing boosts organic yield from now on, not for past time', () => {
+test('a genome level boosts organic yield from now on, not for past time', () => {
   const state = game.newState(T0);
-  Object.assign(state.ledger, { 'Res.Mineral.Silicate': 30, 'Res.Organic.Biomass': 40 });
+  state.ledger['Res.Mineral.Silicate'] = 30;
   game.deploy(state, 'Sector.MarsSurface', 'Machine.BotanyPod', 0, T0);
-  assert.ok(game.splice(state, T0 + 1000_000));
+  state.gene = { step: data.geneSteps.length - 1, phase: 'result', readyAt: 0 };
+  assert.ok(game.finishGene(state, T0 + 1000_000));
   assert.strictEqual(state.ledger['Res.Organic.Biomass'], 250);
   assert.strictEqual(game.pendingYield(state, state.machines[0], T0 + 2000_000), 287);
 });

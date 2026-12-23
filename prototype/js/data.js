@@ -100,11 +100,25 @@
       "name": "Ship Hub",
       "allowed": []
     },
+    "Sector.Earth": {
+      "name": "Earth Base",
+      "allowed": [
+        "Machine.ThermalGenerator",
+        "Machine.MineralExtractor"
+      ]
+    },
     "Sector.EarthOrbit": {
       "name": "Earth Orbit",
       "allowed": [
         "Machine.ThermalGenerator",
         "Machine.BotanyPod"
+      ]
+    },
+    "Sector.LunarCrater": {
+      "name": "Lunar Crater Alpha",
+      "allowed": [
+        "Machine.MineralExtractor",
+        "Machine.ThermalGenerator"
       ]
     },
     "Sector.MarsSurface": {
@@ -120,13 +134,6 @@
       "allowed": [
         "Machine.MineralExtractor",
         "Machine.SilicateHarvester"
-      ]
-    },
-    "Sector.LunarCrater": {
-      "name": "Lunar Crater Alpha",
-      "allowed": [
-        "Machine.MineralExtractor",
-        "Machine.ThermalGenerator"
       ]
     },
     "Sector.EuropaIce": {
@@ -150,62 +157,315 @@
     "Res.Mineral.Iron": 60,
     "Res.Energy.Cell": 10
   },
+  "routes": {
+    "Sector.Earth": {
+      "costs": {},
+      "summary": "Your start. Rocks give Iron Ore, and Thermal Generators make the first fuel."
+    },
+    "Sector.EarthOrbit": {
+      "costs": {
+        "Res.Energy.Cell": 6
+      },
+      "summary": "Almost weightless. Solar flares make your machines surge."
+    },
+    "Sector.LunarCrater": {
+      "costs": {
+        "Res.Energy.Cell": 10
+      },
+      "summary": "Quiet grey craters. Ancient relics pay Research Points."
+    },
+    "Sector.MarsSurface": {
+      "costs": {
+        "Res.Energy.Cell": 18
+      },
+      "summary": "Red dust and dust devils. Room for Botany Pods."
+    },
+    "Sector.AsteroidBelt": {
+      "costs": {
+        "Res.Energy.Cell": 30
+      },
+      "summary": "The steady source of Silicate, which Botany Pods need."
+    },
+    "Sector.EuropaIce": {
+      "costs": {
+        "Res.Energy.Cell": 45,
+        "Res.Mineral.Silicate": 20
+      },
+      "summary": "An ice shell over an ocean. The place to drill Water Ice."
+    },
+    "Sector.TitanDunes": {
+      "costs": {
+        "Res.Energy.Cell": 60,
+        "Res.Mineral.Ice": 20
+      },
+      "summary": "Orange skies and methane. The farthest stop."
+    }
+  },
+  "geneSteps": [
+    {
+      "id": "GeneStep.Sample",
+      "name": "Collect Leaf Tissue",
+      "kind": "work",
+      "seconds": 4.0,
+      "costs": {
+        "Res.Organic.Biomass": 40
+      },
+      "what": "Snip fresh leaf pieces from your crops.",
+      "why": "The leaf cells hold the plant's DNA, so they are the raw material.",
+      "card": "",
+      "action": "Collect Tissue"
+    },
+    {
+      "id": "GeneStep.Extract",
+      "name": "Extract the DNA",
+      "kind": "work",
+      "seconds": 12.0,
+      "costs": {
+        "Res.Energy.Cell": 1
+      },
+      "what": "Break the cells open and get the DNA out of the green mush.",
+      "why": "Detergent opens the cells. Salt and cold alcohol make the DNA fall out of solution.",
+      "card": "Protocol.DnaExtraction",
+      "action": "Extract DNA"
+    },
+    {
+      "id": "GeneStep.Pcr",
+      "name": "Copy the Gene (PCR)",
+      "kind": "work",
+      "seconds": 18.0,
+      "costs": {
+        "Res.Energy.Cell": 2
+      },
+      "what": "Make many copies of the one gene you want.",
+      "why": "Heat separates the two strands, short primers mark the target and a heat-proof enzyme builds new copies, round after round.",
+      "card": "Protocol.Pcr",
+      "action": "Run PCR"
+    },
+    {
+      "id": "GeneStep.Gel",
+      "name": "Check It on a Gel",
+      "kind": "gel",
+      "seconds": 8.0,
+      "costs": {
+        "Res.Energy.Cell": 1
+      },
+      "what": "Check that you copied the right piece: compare its band with a size ladder.",
+      "why": "An electric field pulls DNA through the gel. Short pieces travel farther than long ones.",
+      "card": "Protocol.Gel",
+      "action": "Run Gel"
+    },
+    {
+      "id": "GeneStep.Splice",
+      "name": "Splice and Grow",
+      "kind": "finish",
+      "seconds": 20.0,
+      "costs": {
+        "Res.Energy.Cell": 2
+      },
+      "what": "Put the copied gene into the plant and grow the new line.",
+      "why": "The game shortens this to seconds and always succeeds. Real gene editing is far slower and less predictable.",
+      "card": "Codex.Crispr",
+      "action": "Splice Genome"
+    }
+  ],
+  "journey": [
+    {
+      "id": "Journey.Iron",
+      "chapter": "Earth Base",
+      "title": "Break 3 rocks for Iron Ore",
+      "doneWhen": "gathered:3",
+      "how": "Walk to a grey rock with a yellow tip and use it. Each break gives Iron Ore; the rock recovers after a moment."
+    },
+    {
+      "id": "Journey.Generator",
+      "chapter": "Earth Base",
+      "title": "Deploy a Thermal Generator",
+      "doneWhen": "machine:Machine.ThermalGenerator",
+      "how": "Click an empty blinking pad. Energy Cells power new machines and fuel your jumps."
+    },
+    {
+      "id": "Journey.Extractor",
+      "chapter": "Earth Base",
+      "title": "Deploy a Mineral Extractor",
+      "doneWhen": "machine:Machine.MineralExtractor",
+      "how": "It drills Iron Ore on its own, also while the game is closed."
+    },
+    {
+      "id": "Journey.Sample",
+      "chapter": "Earth Base",
+      "title": "Take a seed from a wild plant",
+      "doneWhen": "samples:1",
+      "how": "Walk to a plant marked New plant. You get its seed for the Greenhouse."
+    },
+    {
+      "id": "Journey.Harvest",
+      "chapter": "Aboard the Ship",
+      "title": "Harvest a crop in the Greenhouse",
+      "doneWhen": "harvests:1",
+      "how": "Go aboard, open the Greenhouse, plant a seed, wait until it is ripe and harvest it."
+    },
+    {
+      "id": "Journey.Genome",
+      "chapter": "Aboard the Ship",
+      "title": "Finish a Genome Project",
+      "doneWhen": "genome:1",
+      "how": "Open the Gene Lab and follow the five steps. Each one says what it does and what it costs."
+    },
+    {
+      "id": "Journey.Contract",
+      "chapter": "Aboard the Ship",
+      "title": "Complete a contract",
+      "doneWhen": "contracts:1",
+      "how": "Open Missions. Contracts are small jobs that pay Research Points."
+    },
+    {
+      "id": "Journey.Orbit",
+      "chapter": "Aboard the Ship",
+      "title": "Research Launch Thrusters",
+      "doneWhen": "research:Research.Orbit",
+      "how": "Open Missions and look under Flight Routes. You need Research Points and Iron Ore."
+    },
+    {
+      "id": "Journey.VisitOrbit",
+      "chapter": "Earth Orbit",
+      "title": "Jump to Earth Orbit",
+      "doneWhen": "visit:Sector.EarthOrbit",
+      "how": "Open the Pilot Console, pick Earth Orbit and start the jump drive. Jumps cost Energy Cells."
+    },
+    {
+      "id": "Journey.Cross",
+      "chapter": "Earth Orbit",
+      "title": "Crossbreed two species",
+      "doneWhen": "hybrids:1",
+      "how": "In the Gene Lab, open Crossbreed, pick two parents and check the preview first."
+    },
+    {
+      "id": "Journey.Moon",
+      "chapter": "Moon and Mars",
+      "title": "Research Lunar Transfer",
+      "doneWhen": "research:Research.Moon",
+      "how": "Keep completing contracts for Research Points."
+    },
+    {
+      "id": "Journey.VisitMoon",
+      "chapter": "Moon and Mars",
+      "title": "Land on the Moon",
+      "doneWhen": "visit:Sector.LunarCrater",
+      "how": "Lunar Crater Alpha has its own plant and ancient relics."
+    },
+    {
+      "id": "Journey.Mars",
+      "chapter": "Moon and Mars",
+      "title": "Research the Interplanetary Drive",
+      "doneWhen": "research:Research.Mars",
+      "how": "Upgraded machines make the costs come in faster."
+    },
+    {
+      "id": "Journey.VisitMars",
+      "chapter": "Moon and Mars",
+      "title": "Land on Mars",
+      "doneWhen": "visit:Sector.MarsSurface",
+      "how": "Watch for dust devils and jump into one."
+    },
+    {
+      "id": "Journey.Belt",
+      "chapter": "Asteroid Belt",
+      "title": "Research the Debris Radar",
+      "doneWhen": "research:Research.Belt",
+      "how": "The last route before the outer moons."
+    },
+    {
+      "id": "Journey.Silicate",
+      "chapter": "Asteroid Belt",
+      "title": "Deploy a Silicate Harvester",
+      "doneWhen": "machine:Machine.SilicateHarvester",
+      "how": "Silicate is the building material for Botany Pods."
+    },
+    {
+      "id": "Journey.Pod",
+      "chapter": "Asteroid Belt",
+      "title": "Deploy a Botany Pod",
+      "doneWhen": "machine:Machine.BotanyPod",
+      "how": "Botany Pods grow Biomass without you. They fit in Earth Orbit, on Mars, Europa and Titan."
+    },
+    {
+      "id": "Journey.Europa",
+      "chapter": "Outer Moons",
+      "title": "Research Cryo Shielding",
+      "doneWhen": "research:Research.Europa",
+      "how": "Europa lies behind the belt."
+    },
+    {
+      "id": "Journey.VisitEuropa",
+      "chapter": "Outer Moons",
+      "title": "Reach Europa",
+      "doneWhen": "visit:Sector.EuropaIce",
+      "how": "Bring Silicate and plenty of Energy Cells as fuel."
+    },
+    {
+      "id": "Journey.Titan",
+      "chapter": "Outer Moons",
+      "title": "Research Haze Radar",
+      "doneWhen": "research:Research.Titan",
+      "how": "You need Water Ice from Europa."
+    },
+    {
+      "id": "Journey.VisitTitan",
+      "chapter": "Outer Moons",
+      "title": "Reach Titan",
+      "doneWhen": "visit:Sector.TitanDunes",
+      "how": "The fuel tank needs Water Ice as well."
+    },
+    {
+      "id": "Journey.Expedition",
+      "chapter": "A New Star",
+      "title": "Launch a New Expedition",
+      "doneWhen": "expeditions:1",
+      "how": "Open the Logbook. You start over with a permanent yield bonus."
+    }
+  ],
   "tutorial": [
     {
       "id": "Tut.Walk",
-      "where": "Sector.Hub",
+      "where": "Sector.Earth",
       "target": "",
       "doneWhen": "moved",
-      "text": "This is your ship. Click or tap the floor, or use WASD, to walk."
+      "text": "This is Earth Base, your starting point. Click or tap the ground, or use W A S D, to walk."
     },
     {
-      "id": "Tut.Console",
-      "where": "Sector.Hub",
-      "target": "station.pilot",
-      "doneWhen": "panel:pilot",
-      "text": "The Pilot Console flies the ship. Open it."
-    },
-    {
-      "id": "Tut.Jump",
-      "where": "",
-      "target": "jump.Sector.MarsSurface",
-      "doneWhen": "at:Sector.MarsSurface",
-      "text": "Choose [Destination: Mars Surface], then press [Initialize Jump Drive]."
-    },
-    {
-      "id": "Tut.Gravity",
-      "where": "Sector.MarsSurface",
-      "target": "action.jump",
-      "doneWhen": "jumped",
-      "text": "Mars pulls with only 0.38 g. Press Space or Jump and feel how far you fly."
+      "id": "Tut.Rock",
+      "where": "Sector.Earth",
+      "target": "rock",
+      "doneWhen": "gathered",
+      "text": "Grey rocks hold Iron Ore. Walk to one and break it."
     },
     {
       "id": "Tut.Pad",
-      "where": "Sector.MarsSurface",
+      "where": "Sector.Earth",
       "target": "pad",
       "doneWhen": "panel:pad",
       "text": "Machines stand on the blinking pads. Click an empty one."
     },
     {
       "id": "Tut.Deploy",
-      "where": "Sector.MarsSurface",
-      "target": "deploy.Machine.MineralExtractor",
-      "doneWhen": "deployed:Machine.MineralExtractor",
-      "text": "Press [Deploy Mineral Extractor]. It keeps mining even when the game is closed."
+      "where": "Sector.Earth",
+      "target": "deploy.Machine.ThermalGenerator",
+      "doneWhen": "deployed:Machine.ThermalGenerator",
+      "text": "Press [Deploy Thermal Generator]. It makes Energy Cells, your fuel for jumps, even while the game is closed."
     },
     {
-      "id": "Tut.Collect",
-      "where": "Sector.MarsSurface",
-      "target": "action.collect",
-      "doneWhen": "collected",
-      "text": "Give it a few seconds, then press Collect All to bring the ore aboard."
+      "id": "Tut.Sample",
+      "where": "Sector.Earth",
+      "target": "wild",
+      "doneWhen": "sampled",
+      "text": "Walk to a wild plant marked New plant and take its seed."
     },
     {
-      "id": "Tut.Home",
-      "where": "Sector.MarsSurface",
+      "id": "Tut.Board",
+      "where": "Sector.Earth",
       "target": "action.return",
       "doneWhen": "at:Sector.Hub",
-      "text": "Press Return to Ship. Every jump wears the hull a little."
+      "text": "Press Board Ship to go aboard."
     },
     {
       "id": "Tut.Plant",
@@ -215,32 +475,39 @@
       "text": "Open the Greenhouse and plant a seed. Plants keep growing while you are away."
     },
     {
+      "id": "Tut.Lab",
+      "where": "Sector.Hub",
+      "target": "station.lab",
+      "doneWhen": "panel:lab",
+      "text": "Open the Gene Lab. It shows each step of making better plants and what it does."
+    },
+    {
       "id": "Tut.Missions",
       "where": "",
       "target": "action.missions",
       "doneWhen": "panel:missions",
-      "text": "Open Missions. Contracts give Research Points, and research opens new worlds."
+      "text": "Open Missions. Contracts give Research Points, and research opens one world after another."
     },
     {
       "id": "Tut.Done",
       "where": "",
       "target": "",
       "doneWhen": "ack",
-      "text": "That is the loop: build, travel, collect, improve. The goal line under your resources shows what comes next."
+      "text": "The goal line under your resources always shows your next step. Tap it to see the whole journey."
     }
   ],
   "help": {
     "Res.Mineral.Iron": "Builds machines and repairs the hull. Break rocks by hand or use a Mineral Extractor.",
     "Res.Mineral.Silicate": "Glassy mineral from the Asteroid Belt. Needed for the Botany Pod.",
-    "Res.Organic.Biomass": "Grown in Botany Pods. Fuel for gene splicing.",
+    "Res.Organic.Biomass": "Harvest it in the Greenhouse; Botany Pods add more later. Used by the Gene Lab.",
     "Res.Organic.SeedStock": "Seeds for later crops. Not used yet.",
-    "Res.Energy.Cell": "Powers new machines. Made by Thermal Generators.",
+    "Res.Energy.Cell": "Jump fuel and power for new machines. Made by Thermal Generators.",
     "Machine.ThermalGenerator": "Turns heat into Energy Cells.",
     "Machine.MineralExtractor": "Drills Iron Ore out of the ground.",
     "Machine.SilicateHarvester": "Cuts Silicate from asteroid crystals.",
     "Machine.BotanyPod": "A sealed greenhouse that grows Biomass.",
-    "station.pilot": "Pick a destination and jump there.",
-    "station.lab": "Splice plant genomes so Botany Pods yield more.",
+    "station.pilot": "The flight plan. New worlds need research first, and every jump costs fuel.",
+    "station.lab": "Make your plants better: run a Genome Project for more yield, or crossbreed two species into a new one.",
     "station.cargo": "See all machines and switch on automatic mineral export.",
     "station.workshop": "Repair the hull with Iron Ore.",
     "topic.offline": "Machines keep producing while you are away, until their storage is full.",
@@ -253,7 +520,7 @@
     "Machine.MethanePump": "Draws Methane from Titan's dunes.",
     "station.greenhouse": "Plant seeds and harvest Biomass. Plants keep growing while you are away.",
     "station.missions": "Contracts earn Research Points. Research unlocks upgrades and new worlds.",
-    "topic.plants": "Sample wild plants on other worlds to get seeds. Splice two species in the Gene Lab to create a new one.",
+    "topic.plants": "Sample wild plants to get seeds. Crossbreed two species in the Gene Lab to create a new one.",
     "topic.meteors": "Now and then a meteorite lands, or a supply pod drifts by in low gravity. Grab it before it is gone.",
     "topic.upgrades": "Open a machine to raise its level. Higher levels produce more.",
     "station.logbook": "Your plant collection, achievements, messages and the next expedition.",
@@ -268,7 +535,9 @@
     "topic.stardust": "Stars drift past while the jump drive charges. Tap them, or press E or Space.",
     "topic.sound": "Two sound sets: Synth is generated by the game, Recorded was made with ElevenLabs. Compare them here.",
     "station.science": "Science: the codex explains the real biology and geology behind the game, the lab bench lets you practice real lab methods, and the mineral kit teaches rock identification. Tap Science at the bottom.",
-    "topic.science": "Every codex entry shows how well it is checked: Checked means the source page was read, Reported means we saw it in search results only, Proposed is a hypothesis, Simplified and Fiction mark where the game differs from reality. Entries unlock as you play."
+    "topic.science": "Every codex entry shows how well it is checked: Checked means the source page was read, Reported means we saw it in search results only, Proposed is a hypothesis, Simplified and Fiction mark where the game differs from reality. Entries unlock as you play.",
+    "topic.travel": "Returning to the ship and flying home to Earth Base are free. Every other jump costs the fuel shown in the flight plan and wears the hull.",
+    "topic.genome": "A Genome Project has five steps: tissue, DNA, PCR, gel check and splicing. Each finished project raises all Biomass yields."
   },
   "flora": {
     "Flora.ShipSprout": {
@@ -288,6 +557,15 @@
       "grow": 90.0,
       "yield": 45,
       "home": "Sector.Hub"
+    },
+    "Flora.MeadowDaisy": {
+      "name": "Meadow Daisy",
+      "shape": "star",
+      "color": "Snow",
+      "accent": "Butter",
+      "grow": 60.0,
+      "yield": 30,
+      "home": "Sector.Earth"
     },
     "Flora.MarsTorch": {
       "name": "Mars Torch",
@@ -363,6 +641,47 @@
     }
   },
   "research": {
+    "Research.Orbit": {
+      "name": "Launch Thrusters",
+      "text": "Opens the jump route to Earth Orbit.",
+      "points": 10,
+      "costs": {
+        "Res.Mineral.Iron": 80
+      },
+      "requires": "",
+      "effect": "unlock:Sector.EarthOrbit"
+    },
+    "Research.Moon": {
+      "name": "Lunar Transfer",
+      "text": "Opens the jump route to the Moon.",
+      "points": 20,
+      "costs": {
+        "Res.Energy.Cell": 20
+      },
+      "requires": "Research.Orbit",
+      "effect": "unlock:Sector.LunarCrater"
+    },
+    "Research.Mars": {
+      "name": "Interplanetary Drive",
+      "text": "Opens the jump route to Mars.",
+      "points": 35,
+      "costs": {
+        "Res.Mineral.Iron": 150
+      },
+      "requires": "Research.Moon",
+      "effect": "unlock:Sector.MarsSurface"
+    },
+    "Research.Belt": {
+      "name": "Debris Radar",
+      "text": "Opens the jump route to the Asteroid Belt.",
+      "points": 45,
+      "costs": {
+        "Res.Mineral.Iron": 200,
+        "Res.Energy.Cell": 30
+      },
+      "requires": "Research.Mars",
+      "effect": "unlock:Sector.AsteroidBelt"
+    },
     "Research.Thrusters": {
       "name": "Jetpack Thrusters",
       "text": "Walk faster and jump higher.",
@@ -400,7 +719,7 @@
       "text": "Opens the jump route to Europa.",
       "points": 60,
       "costs": {},
-      "requires": "",
+      "requires": "Research.Belt",
       "effect": "unlock:Sector.EuropaIce"
     },
     "Research.Drone": {
@@ -469,6 +788,17 @@
       "requires": ""
     },
     {
+      "id": "Contract.Genome",
+      "text": "Finish a Genome Project in the Gene Lab",
+      "goal": "genome",
+      "amount": 1,
+      "points": 20,
+      "reward": {
+        "Res.Energy.Cell": 12
+      },
+      "requires": ""
+    },
+    {
       "id": "Contract.Meteor",
       "text": "Recover meteorites or supply pods",
       "goal": "meteor",
@@ -532,7 +862,7 @@
       "reward": {
         "Res.Mineral.Iron": 30
       },
-      "requires": ""
+      "requires": "Research.Mars"
     },
     {
       "id": "Contract.Silicate",
@@ -543,7 +873,7 @@
       "reward": {
         "Res.Energy.Cell": 10
       },
-      "requires": ""
+      "requires": "Research.Belt"
     },
     {
       "id": "Contract.Garden",
@@ -598,7 +928,7 @@
       "reward": {
         "Res.Mineral.Iron": 60
       },
-      "requires": ""
+      "requires": "Research.Orbit"
     },
     {
       "id": "Contract.Stardust",
@@ -609,7 +939,7 @@
       "reward": {
         "Res.Mineral.Iron": 50
       },
-      "requires": ""
+      "requires": "Research.Orbit"
     },
     {
       "id": "Contract.Sequence",
@@ -620,7 +950,7 @@
       "reward": {
         "Res.Energy.Cell": 10
       },
-      "requires": ""
+      "requires": "genome:1"
     }
   ],
   "achievements": [
@@ -878,6 +1208,16 @@
     }
   ],
   "worldEvents": {
+    "Sector.Earth": {
+      "id": "Event.Rain",
+      "name": "Warm Rain",
+      "kind": "rain",
+      "resource": "Res.Organic.Biomass",
+      "amount": 6,
+      "count": 5,
+      "message": "A warm rain shower! Scoop up the puddles.",
+      "look": "rainpool"
+    },
     "Sector.MarsSurface": {
       "id": "Event.DustDevil",
       "name": "Dust Devil",
@@ -942,9 +1282,9 @@
   "story": [
     {
       "id": "Story.Drive",
-      "title": "The Seed Vault",
+      "title": "Off the Ground",
       "trigger": "jumps:1",
-      "text": "Mission Control here. Good, the drive still works. Earth's seed vault did not survive the storms. Your ship is the backup now. Grow it back."
+      "text": "Mission Control here. Good, the drive works. The storms took Earth's seed vault, so your ship is the backup now. Grow it back."
     },
     {
       "id": "Story.Machine",
@@ -992,7 +1332,7 @@
       "id": "Story.Expedition",
       "title": "New Soil",
       "trigger": "expeditions:1",
-      "text": "New star, new soil. The Star Seeds remember everything you learned."
+      "text": "Back to the first garden. The Star Seeds remember everything you learned."
     },
     {
       "id": "Story.Sequence",
@@ -2820,6 +3160,7 @@
   "jumpChargeSeconds": 3.0,
   "tuning": {
     "hubRow": "Sector.Hub",
+    "startRow": "Sector.Earth",
     "hull": {
       "start": 85,
       "max": 100,
@@ -2835,9 +3176,6 @@
     "geneSplice": {
       "yieldMultiplier": 1.15,
       "maxLevel": 10,
-      "costs": {
-        "Res.Organic.Biomass": 40
-      },
       "affectsPrefix": "Res.Organic."
     },
     "handGather": {
@@ -2852,6 +3190,7 @@
       "decorCount": 14
     },
     "sectorThemes": {
+      "Sector.Earth": "earth",
       "Sector.EarthOrbit": "orbit",
       "Sector.MarsSurface": "mars",
       "Sector.AsteroidBelt": "belt",
@@ -2864,6 +3203,7 @@
     },
     "gravity": {
       "Sector.Hub": 1.0,
+      "Sector.Earth": 1.0,
       "Sector.EarthOrbit": 0.05,
       "Sector.MarsSurface": 0.38,
       "Sector.AsteroidBelt": 0.03,
@@ -2969,7 +3309,8 @@
     "trader": {
       "periodSeconds": 300,
       "staySeconds": 150,
-      "offers": 3
+      "offers": 3,
+      "requires": "Research.Orbit"
     },
     "expedition": {
       "requires": "Research.Titan",
@@ -3061,6 +3402,7 @@
     },
     "ambienceBySector": {
       "Sector.Hub": "ambience",
+      "Sector.Earth": "wind",
       "Sector.EarthOrbit": "ambience",
       "Sector.MarsSurface": "wind",
       "Sector.AsteroidBelt": "ambience",
@@ -3083,7 +3425,32 @@
         "acid",
         "color"
       ]
-    }
+    },
+    "genomeProject": {
+      "ladder": [
+        100,
+        200,
+        300,
+        500,
+        700,
+        1000
+      ],
+      "lanes": 3
+    },
+    "travel": {
+      "shuttleSeconds": 1.2,
+      "refuelCost": {
+        "Res.Mineral.Iron": 20
+      },
+      "refuelAmount": 5,
+      "refuelResource": "Res.Energy.Cell"
+    },
+    "openBeforeRoutes": [
+      "Research.Orbit",
+      "Research.Moon",
+      "Research.Mars",
+      "Research.Belt"
+    ]
   }
 };
   if (typeof module !== 'undefined') module.exports = data; else root.SIB_DATA = data;

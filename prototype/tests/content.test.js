@@ -24,7 +24,9 @@ test('a save from the first version gains the new fields and keeps its progress'
   const state = game.newState(T0);
   game.deploy(state, 'Sector.MarsSurface', 'Machine.MineralExtractor', 0, T0);
   for (const key of ['planters', 'discovered', 'hybrids', 'wild', 'research', 'contracts', 'news', 'stats',
-    'achievements', 'radiantFound', 'trade', 'story', 'starSeeds', 'decor', 'sequencer', 'daily', 'cat']) delete state[key];
+    'achievements', 'radiantFound', 'trade', 'story', 'starSeeds', 'decor', 'sequencer', 'daily', 'cat', 'granted',
+    'gene']) delete state[key];
+  state.version = 1;
   delete state.machines[0].level;
   const report = game.resume(state, T0 + 100_000);
   assert.strictEqual(report.gains['Res.Mineral.Iron'], 50);
@@ -112,7 +114,8 @@ test('contracts count actions, pay research points and rotate', () => {
 test('every contract goal can be tracked and every research effect is known', () => {
   for (const c of data.contracts) {
     const [kind, arg] = c.goal.split(':');
-    assert.ok(['sample', 'harvest', 'meteor', 'splice', 'upgrade', 'deliver', 'visit', 'event', 'trade', 'stardust', 'sequence'].includes(kind),
+    assert.ok(['sample', 'harvest', 'meteor', 'splice', 'genome', 'upgrade', 'deliver', 'visit', 'event', 'trade', 'stardust',
+      'sequence'].includes(kind),
       c.id);
     if (kind === 'deliver') assert.ok(data.resources[arg], c.id);
     if (kind === 'visit') assert.ok(data.sectors[arg], c.id);
@@ -145,7 +148,8 @@ test('playing contracts unlocks every research without a dead end', () => {
 test('new worlds start locked', () => {
   const state = game.newState(T0);
   assert.strictEqual(game.lockOf(state, 'Sector.EuropaIce'), 'Research.Europa');
-  assert.strictEqual(game.lockOf(state, 'Sector.MarsSurface'), null);
+  assert.strictEqual(game.lockOf(state, 'Sector.MarsSurface'), 'Research.Mars');
+  assert.strictEqual(game.lockOf(state, data.tuning.startRow), null, 'the start world is open');
 });
 
 test('storage research does not hand out time that already passed', () => {
@@ -213,6 +217,8 @@ test('the trader keeps the same offers for a visit and each works once', () => {
   const start = Math.ceil(T0 / 1000 / periodSeconds) * periodSeconds * 1000;
   assert.strictEqual(game.traderVisit(state, start + staySeconds * 1000), null);
   for (const row of Object.keys(data.resources)) state.ledger[row] = 100000;
+  assert.strictEqual(game.traderVisit(state, start), null, 'no trader before the ship has left Earth');
+  state.research.done[data.tuning.trader.requires] = true;
   const first = game.traderVisit(state, start);
   assert.strictEqual(first.offers.length, offers);
   const offer = first.offers[0];
@@ -235,7 +241,7 @@ test('every world has an event that pays', () => {
     const loot = game.takeEventLoot(state, row, true, T0);
     assert.ok(loot.points > 0 || Object.values(loot.gains).some((n) => n > 0), row);
   }
-  assert.strictEqual(state.stats.events, 6);
+  assert.strictEqual(state.stats.events, 7);
   assert.strictEqual(state.stats.relics, 1);
   // A flare gives five minutes of the machine's production.
   assert.strictEqual(game.takeEventLoot(state, 'Sector.EarthOrbit', false, T0).gains['Res.Energy.Cell'], 60);

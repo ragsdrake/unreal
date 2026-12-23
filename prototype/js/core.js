@@ -3,6 +3,8 @@
   'use strict';
 
   const HOUR_SECONDS = 3600;
+  // Raised when a save needs converting; upgradeSave brings older ones up to date.
+  const SAVE_VERSION = 2;
 
   // USIBRandomLibrary: content-hashed seeds and a deterministic stream.
   function hashString(text) {
@@ -28,11 +30,13 @@
   function createGame(data) {
     const tuning = data.tuning;
     const hubRow = tuning.hubRow;
+    const startRow = tuning.startRow;
 
     // USIBSaveGame
     function newState(now) {
       return prepare({
-        version: 1,
+        version: SAVE_VERSION,
+        granted: {},
         ledger: Object.assign({}, data.startingInventory),
         machines: [],
         nextId: 1,
@@ -42,10 +46,10 @@
         autopilot: false,
         spliceLevel: 0,
         automatedExport: false,
-        location: hubRow,
+        location: startRow,
         boulders: {},
         lastSessionAt: now,
-        news: 5,
+        news: 6,
       });
     }
 
@@ -61,7 +65,10 @@
       const completed = Object.values(state.contracts.completed).reduce((sum, n) => sum + n, 0);
       state.stats = Object.assign({ harvests: 0, jumps: 0, machines: state.machines.length, finds: 0, radiant: 0,
         events: 0, trades: 0, contracts: completed, relics: 0, planted: 0, expeditions: 0, stardust: 0, sequences: 0,
-        decor: 0, dailies: 0, pets: 0, protocols: 0, codex: 0 }, state.stats);
+        decor: 0, dailies: 0, pets: 0, protocols: 0, codex: 0, gathered: 0, samples: 0, genomes: 0 }, state.stats);
+      state.granted = state.granted || {};
+      state.gene = state.gene || { step: 0, phase: 'idle', readyAt: 0 };
+      if ((state.version || 1) < 2) upgradeSave(state);
       state.achievements = state.achievements || {};
       state.radiantFound = state.radiantFound || {};
       state.trade = state.trade || { visit: -1, offers: [], used: [] };
@@ -74,8 +81,36 @@
       state.visited = state.visited || {};
       if (state.location) state.visited[state.location] = true;
       state.science = state.science || { read: {}, protocols: {}, minerals: { found: {}, round: 0, readyAt: 0 } };
+      if (state.location && state.location !== hubRow && state.seeds[state.location] === undefined) {
+        state.seeds[state.location] = hashString(state.entropy + ':' + state.lastSessionAt + ':' + state.location);
+      }
       fillContracts(state);
       return state;
+    }
+
+    // Saves from before the start planet keep the worlds that were open then, and count what was already done.
+    function upgradeSave(state) {
+      for (const id of tuning.openBeforeRoutes) state.granted[id] = true;
+      if (state.machines.length) state.stats.gathered = Math.max(state.stats.gathered, 3);
+      if ((state.discovered || []).length > tuning.botany.starters.length) state.stats.samples = 1;
+      // The tutorial starts at Earth Base, so a running game hears about the changes through What's New instead.
+      state.tutorial = { seen: true, active: false, step: 0 };
+      state.version = SAVE_VERSION;
+    }
+
+    // A stored save of this or an earlier version, or null if there is none that can be read.
+    function readSave(text) {
+      try {
+        const saved = JSON.parse(text);
+        return saved && saved.version >= 1 && saved.version <= SAVE_VERSION ? saved : null;
+      } catch (error) {
+        return null;
+      }
+    }
+
+    // Researched, or open from before the flight plan existed.
+    function has(state, id) {
+      return !!(state.research.done[id] || state.granted[id]);
     }
 
     // Unlocks and bonuses granted by finished research (DT_Research, Effect column).
@@ -108,7 +143,7 @@
     // The research that still keeps a destination closed, or null.
     function lockOf(state, sectorRow) {
       return Object.keys(data.research).find((id) =>
-        data.research[id].effect === 'unlock:' + sectorRow && !state.research.done[id]) || null;
+        data.research[id].effect === 'unlock:' + sectorRow && !has(state, id)) || null;
     }
 
     // UIdleEconomySubsystem
@@ -193,15 +228,83 @@
       return machine;
     }
 
-    // AGeneLab
-    function splice(state, now) {
-      if (state.spliceLevel >= tuning.geneSplice.maxLevel) return false;
-      if (Object.keys(missingFor(state, tuning.geneSplice.costs)).length) return false;
+    // AGeneLab: a Genome Project runs through the steps of DT_GeneSteps, one after the other, by timestamp.
+    function geneStatus(state, now) {
+      const run = state.gene;
+      const def = data.geneSteps[run.step];
+      return { index: run.step, def, phase: run.phase, done: state.spliceLevel >= tuning.geneSplice.maxLevel,
+        wait: run.phase === 'running' ? Math.max(0, Math.ceil((run.readyAt - now) / 1000)) : 0,
+        share: run.phase === 'running' && def.seconds
+          ? Math.min(1, Math.max(0, 1 - (run.readyAt - now) / (def.seconds * 1000))) : 0,
+        missing: missingFor(state, def.costs) };
+    }
+
+    // Moves a finished step on. Returns it, or null while nothing has changed.
+    function tickGene(state, now) {
+      const run = state.gene;
+      if (run.phase !== 'running' || now < run.readyAt) return null;
+      const def = data.geneSteps[run.step];
+      if (def.kind === 'work') {
+        run.step += 1;
+        run.phase = 'idle';
+      } else {
+        // The gel waits to be read, the new line waits to be planted.
+        run.phase = 'result';
+      }
+      return def;
+    }
+
+    function runGene(state, now) {
+      const run = state.gene;
+      if (run.phase !== 'idle' || state.spliceLevel >= tuning.geneSplice.maxLevel) return false;
+      const def = data.geneSteps[run.step];
+      if (!trySpend(state, def.costs)) return false;
+      if (def.seconds) {
+        run.phase = 'running';
+        run.readyAt = now + def.seconds * 1000;
+      } else if (def.kind === 'work') {
+        run.step += 1;
+      } else {
+        run.phase = 'result';
+      }
+      return true;
+    }
+
+    // Which band sits in which lane. Fixed per project, so closing the panel cannot re-roll it.
+    function gelCase(state) {
+      const { ladder, lanes } = tuning.genomeProject;
+      const rand = makeStream(hashString(state.entropy + ':gel:' + state.spliceLevel + ':' + state.stats.expeditions));
+      const target = ladder[1 + Math.floor(rand() * (ladder.length - 2))];
+      const others = ladder.filter((size) => size !== target);
+      const sizes = [target];
+      while (sizes.length < lanes) sizes.push(others.splice(Math.floor(rand() * others.length), 1)[0]);
+      for (let i = sizes.length - 1; i > 0; i--) {
+        const j = Math.floor(rand() * (i + 1));
+        [sizes[i], sizes[j]] = [sizes[j], sizes[i]];
+      }
+      return { target, lanes: sizes };
+    }
+
+    function pickLane(state, lane) {
+      const run = state.gene;
+      if (data.geneSteps[run.step].kind !== 'gel' || run.phase !== 'result') return null;
+      const { target, lanes } = gelCase(state);
+      if (lanes[lane] !== target) return { correct: false, longer: lanes[lane] > target };
+      run.step += 1;
+      run.phase = 'idle';
+      return { correct: true };
+    }
+
+    function finishGene(state, now) {
+      const run = state.gene;
+      if (data.geneSteps[run.step].kind !== 'finish' || run.phase !== 'result') return false;
       // Settle at the old rate first so the new multiplier is not applied to past time.
       collectWhere(state, now, (m) =>
         data.machines[m.machineRow].resource.startsWith(tuning.geneSplice.affectsPrefix));
-      trySpend(state, tuning.geneSplice.costs);
       state.spliceLevel += 1;
+      state.gene = { step: 0, phase: 'idle', readyAt: 0 };
+      state.stats.genomes += 1;
+      track(state, 'genome', 1);
       return true;
     }
 
@@ -307,6 +410,7 @@
       if (!id || now < (state.wild[key] || 0)) return null;
       state.wild[key] = now + tuning.botany.sampleCooldownSeconds * 1000;
       const found = discover(state, id);
+      state.stats.samples += 1;
       const biomass = found ? 0 : Math.round(harvestAmount(state, id) * tuning.botany.sampleShare);
       if (biomass) addResource(state, tuning.botany.resource, biomass);
       track(state, 'sample', 1);
@@ -323,6 +427,22 @@
       if (state.hybrids.length >= tuning.botany.maxHybrids) return 'The seed vault is full.';
       const generation = Math.max(speciesOf(state, a).generation || 0, speciesOf(state, b).generation || 0);
       return generation >= tuning.botany.maxGeneration ? 'These genes are too unstable to cross again.' : '';
+    }
+
+    // What a cross of these two could look like, before paying for it.
+    function crossPreview(state, a, b) {
+      if (crossBlocker(state, a, b)) return null;
+      const rules = tuning.botany;
+      const first = speciesOf(state, a);
+      const second = speciesOf(state, b);
+      const factor = multiplier(state, rules.resource) * yieldFactor(state);
+      const range = (value, [low, high]) => [Math.round(value * low), Math.round(value * high)];
+      return { yield: range((first.yield + second.yield) / 2, rules.vigour).map((v) => Math.round(v * factor)),
+        grow: range((first.grow + second.grow) / 2, rules.growthBlend),
+        shapes: [...new Set([first.shape, second.shape])],
+        color: first.color, accent: second.accent === first.color ? second.color : second.accent,
+        mutationChance: rules.mutationChance,
+        generation: Math.max(first.generation || 0, second.generation || 0) + 1 };
     }
 
     // Every hybrid comes from its own seed, so no two are identical.
@@ -363,7 +483,8 @@
       const active = state.contracts.active;
       const done = (c) => state.contracts.completed[c.id] || 0;
       while (active.length < tuning.missions.activeContracts) {
-        const open = data.contracts.filter((c) => (!c.requires || state.research.done[c.requires])
+        const met = (rule) => !rule || (data.research[rule] ? has(state, rule) : unlockMet(state, rule));
+        const open = data.contracts.filter((c) => met(c.requires)
           && c.id !== skip && !active.some((a) => a.id === c.id));
         if (!open.length) break;
         // The least often completed comes first; ties follow the table order.
@@ -405,8 +526,8 @@
 
     function researchBlocker(state, id) {
       const def = data.research[id];
-      if (state.research.done[id]) return 'Done.';
-      if (def.requires && !state.research.done[def.requires]) return 'Needs ' + data.research[def.requires].name + '.';
+      if (has(state, id)) return 'Done.';
+      if (def.requires && !has(state, def.requires)) return 'Needs ' + data.research[def.requires].name + ' first.';
       if (state.research.points < def.points) return (def.points - state.research.points) + ' more points needed.';
       return Object.keys(missingFor(state, def.costs)).length ? 'Resources missing.' : '';
     }
@@ -475,14 +596,15 @@
     // ---------- travelling trader ----------
     // Docks on a fixed rhythm; the offers are fixed for the whole visit, so reloading cannot re-roll them.
     function traderVisit(state, now) {
-      const { periodSeconds, staySeconds, offers } = tuning.trader;
+      const { periodSeconds, staySeconds, offers, requires } = tuning.trader;
+      if (requires && !has(state, requires)) return null;
       const seconds = now / 1000;
       const into = seconds % periodSeconds;
       if (into >= staySeconds) return null;
       const visit = Math.floor(seconds / periodSeconds);
       if (state.trade.visit !== visit) {
         const rand = makeStream(hashString(state.entropy + ':trade:' + visit));
-        const pool = data.trades.filter((t) => (!t.requires || state.research.done[t.requires])
+        const pool = data.trades.filter((t) => (!t.requires || has(state, t.requires))
           && !(t.species && state.discovered.includes(t.species)));
         const chosen = [];
         while (chosen.length < offers && pool.length) {
@@ -546,10 +668,22 @@
     function unlockMet(state, rule) {
       if (!rule || rule === 'none') return true;
       const [kind, arg] = rule.split(':');
-      if (kind === 'research') return !!state.research.done[arg];
+      if (kind === 'research') return has(state, arg);
       if (kind === 'visit') return !!state.visited[arg];
+      if (kind === 'machine') return state.machines.some((m) => m.machineRow === arg);
+      if (kind === 'genome') return state.spliceLevel >= Number(arg);
       return statValue(state, kind) >= Number(arg);
     }
+
+    // ---------- journey (DT_Journey): the next step is the first goal that is not done ----------
+    const withProgress = (state, goal) => {
+      const [kind, amount] = goal.doneWhen.split(':');
+      const counted = Number(amount) > 1 && kind !== 'genome';
+      return { ...goal, done: unlockMet(state, goal.doneWhen),
+        progress: counted ? Math.min(statValue(state, kind), Number(amount)) + '/' + amount : '' };
+    };
+    const journey = (state) => data.journey.map((goal) => withProgress(state, goal));
+    const nextGoal = (state) => journey(state).find((goal) => !goal.done) || null;
 
     // ---------- story ----------
     function nextMessage(state) {
@@ -582,6 +716,8 @@
       return Array.from({ length }, () => Math.floor(rand() * 4));
     }
 
+    // The sequencer opens after the first Genome Project.
+    const sequencerOpen = (state) => state.spliceLevel > 0 || state.stats.sequences > 0;
     const sequencerWait = (state, now) => Math.max(0, Math.ceil((state.sequencer.readyAt - now) / 1000));
 
     function finishSequence(state, success, now) {
@@ -758,7 +894,7 @@
     }
 
     // ---------- new expedition (prestige) ----------
-    const canExpedition = (state) => !!state.research.done[tuning.expedition.requires];
+    const canExpedition = (state) => has(state, tuning.expedition.requires);
     const starSeedsFor = (state) => Object.keys(state.research.done).length
       + Math.floor(Object.values(state.contracts.completed).reduce((sum, n) => sum + n, 0)
         / tuning.expedition.contractsPerStarSeed);
@@ -778,18 +914,44 @@
     }
 
     // USectorTravelSubsystem
-    function jumpSeconds(state) {
+    // Between the ship and the start world a shuttle flies: no fuel, no hull wear, no jump.
+    const isShuttle = (from, to) => from !== to && [from, to].every((row) => row === hubRow || row === startRow);
+    // Flying to the ship or home is always free, so nobody can get stranded.
+    const tripCost = (sectorRow) => (sectorRow === hubRow || sectorRow === startRow ? {}
+      : data.routes[sectorRow].costs);
+
+    function jumpBlocker(state, sectorRow) {
+      if (sectorRow === state.location) return 'You are already here.';
+      const lock = lockOf(state, sectorRow);
+      if (lock) return 'Needs research: ' + data.research[lock].name + '.';
+      return Object.keys(missingFor(state, tripCost(sectorRow))).length ? 'Not enough fuel.' : '';
+    }
+
+    // Iron Ore turned into fuel by hand, for when no generator is running yet.
+    function refuel(state) {
+      const rules = tuning.travel;
+      if (!trySpend(state, rules.refuelCost)) return false;
+      addResource(state, rules.refuelResource, rules.refuelAmount);
+      return true;
+    }
+
+    function jumpSeconds(state, sectorRow) {
+      if (sectorRow && isShuttle(state.location, sectorRow)) return tuning.travel.shuttleSeconds;
       const slow = state.hull < tuning.hull.lowThreshold ? tuning.hull.lowHullChargeFactor : 1;
       return data.jumpChargeSeconds * slow;
     }
 
     function arrive(state, sectorRow, now) {
-      const factor = state.autopilot ? tuning.hull.autopilotDamageFactor : 1;
-      state.hull = Math.max(0, state.hull - tuning.hull.damagePerJump * factor);
+      const shuttle = isShuttle(state.location, sectorRow);
+      if (!shuttle) {
+        trySpend(state, tripCost(sectorRow));
+        const factor = state.autopilot ? tuning.hull.autopilotDamageFactor : 1;
+        state.hull = Math.max(0, state.hull - tuning.hull.damagePerJump * factor);
+        state.stats.jumps += 1;
+        track(state, 'visit:' + sectorRow, 1);
+      }
       state.location = sectorRow;
       state.visited[sectorRow] = true;
-      state.stats.jumps += 1;
-      track(state, 'visit:' + sectorRow, 1);
       if (sectorRow !== hubRow && state.seeds[sectorRow] === undefined) {
         // First visit: unique per save, then stored and never re-rolled.
         state.seeds[sectorRow] = hashString(state.entropy + ':' + now + ':' + sectorRow);
@@ -805,6 +967,7 @@
     // RecalculateOfflineProgress
     function resume(state, now) {
       prepare(state);
+      tickGene(state, now);
       const awaySeconds = Math.max(0, (now - state.lastSessionAt) / 1000);
       const gains = collectWhere(state, now, () => true);
       const grown = runDrone(state, now);
@@ -817,6 +980,7 @@
       const key = sectorRow + ':' + index;
       if (now < (state.boulders[key] || 0)) return 0;
       state.boulders[key] = now + tuning.handGather.cooldownSeconds * 1000;
+      state.stats.gathered += 1;
       addResource(state, tuning.handGather.resource, tuning.handGather.amount);
       return tuning.handGather.amount;
     }
@@ -828,6 +992,7 @@
       for (const key of Object.keys(state.wild)) state.wild[key] -= seconds * 1000;
       for (const planter of Object.values(state.planters)) planter.plantedAt -= seconds * 1000;
       state.sequencer.readyAt -= seconds * 1000;
+      state.gene.readyAt -= seconds * 1000;
       state.science.minerals.readyAt -= seconds * 1000;
       state.cat.readyAt -= seconds * 1000;
       if (state.daily.last) state.daily.last -= seconds * 1000;
@@ -855,7 +1020,7 @@
       const mid = (size - 1) / 2;
       const theme = tuning.sectorThemes[sectorRow];
       const phase = rand() * Math.PI * 2;
-      const ragged = { belt: 0.55, orbit: 0.12, mars: 0.2, lunar: 0.15, europa: 0.25, titan: 0.18 }[theme];
+      const ragged = { earth: 0.16, belt: 0.55, orbit: 0.12, mars: 0.2, lunar: 0.15, europa: 0.25, titan: 0.18 }[theme];
       const tiles = [];
       for (let y = 0; y < size; y++) {
         for (let x = 0; x < size; x++) {
@@ -864,6 +1029,7 @@
           if (edge && (rand() < ragged || (corner && theme !== 'orbit'))) continue;
           const radius = Math.hypot(x - mid, y - mid);
           let height = 0;
+          if (theme === 'earth') height = Math.max(0, Math.sin(x * 0.7 + phase) * Math.cos(y * 0.6 + phase)) * 0.22;
           if (theme === 'mars') height = 0.18 * (Math.sin(x * 0.9 + phase) + Math.cos(y * 0.7 + phase) + 2) * rand();
           if (theme === 'lunar') height = Math.max(0, 0.55 - Math.abs(radius - 4) * 0.4) + rand() * 0.08;
           if (theme === 'belt') height = rand() * 0.35;
@@ -916,8 +1082,9 @@
       return { size, theme, tiles, pads, boulders, decor, floaters, wild };
     }
 
-    return { newState, prepare, multiplier, rateOf, pendingYield, collect, collectWhere, missingFor, trySpend,
-      deploy, splice, repair, jumpSeconds, arrive, runExport, resume, gather, skip, gravity, floats, jumpProfile,
+    return { newState, readSave, prepare, multiplier, rateOf, pendingYield, collect, collectWhere, missingFor, trySpend,
+      deploy, repair, jumpSeconds, arrive, isShuttle, tripCost, jumpBlocker, refuel, has, geneStatus, tickGene,
+      runGene, gelCase, pickLane, finishGene, crossPreview, journey, nextGoal, sequencerOpen, runExport, resume, gather, skip, gravity, floats, jumpProfile,
       layout, speedFactor, storageFactor, maxLevel, planterCount, hasDrone, lockOf, upgradeCost, upgrade, speciesOf,
       nativeOf, harvestAmount, growth, plant, harvest, runDrone, sample, crossCost, crossBlocker, crossbreed,
       contractStatus, claim, researchBlocker, research, recover, hasCompanion, yieldFactor, statValue,

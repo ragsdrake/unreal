@@ -38,7 +38,11 @@ footer { border-top: 2px solid var(--line); }
   color: var(--paper); font: 13px/1.45 var(--body); cursor: pointer;
 }
 .ledger b { color: var(--butter); font-variant-numeric: tabular-nums; }
-.hint { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+.hint {
+  display: block; margin: 6px 0 0; padding: 0; border: 0; background: none; color: var(--muted); font: 13px var(--body);
+  text-align: left; cursor: pointer;
+}
+.hint:hover { color: var(--paper); }
 .tutorial {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px;
   margin-top: 8px; padding: 6px 10px; border: 2px solid var(--butter); border-radius: 8px;
@@ -97,6 +101,27 @@ button:focus-visible { outline: 3px solid var(--butter); outline-offset: 2px; }
 .portrait { width: 56px; height: 56px; margin: 0 auto; cursor: default; }
 .portrait.unknown { filter: grayscale(1) brightness(0.45); }
 .help dt.earned { color: var(--butter); }
+.pipeline { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; padding: 0; list-style: none; font-size: 11px; }
+.pipeline li { padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); }
+.pipeline li.done { color: var(--mint); border-color: var(--mint); }
+.pipeline li.current { color: var(--butter); border-color: var(--butter); font-weight: 700; }
+.journey { margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.journey li { margin: 3px 0; }
+.journey li span { display: block; }
+.journey li.done { color: var(--mint); }
+.journey li.current { color: var(--butter); font-weight: 700; }
+.journey li.current .note { color: var(--paper); font-weight: 400; }
+.journey li.todo { color: var(--muted); }
+.gel { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 8px 0; padding: 6px; background: #0d1024; border: 1px solid var(--line); border-radius: 8px; }
+.lane { position: relative; height: 190px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: #151a38; color: var(--paper); font: 700 11px var(--display); }
+button.lane { cursor: pointer; }
+button.lane:hover { border-color: var(--butter); }
+.lane i { position: absolute; left: 18%; right: 18%; height: 4px; border-radius: 2px; background: var(--mint); box-shadow: 0 0 6px var(--mint); }
+.lane.ladder i { left: 46%; right: 10%; background: var(--sky); box-shadow: none; }
+.lane.ladder em { position: absolute; right: 118%; top: -6px; font-style: normal; color: var(--muted); }
+.lane b { position: absolute; left: 0; right: 0; bottom: 3px; text-align: center; }
+.pair { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.pair .portrait { margin: 0; }
 .compare { display: grid; grid-template-columns: 1fr auto auto; gap: 5px 6px; align-items: center; font-size: 13px; }
 .compare .chip { justify-content: center; }
 .bases { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 8px 0; }

@@ -12,13 +12,14 @@ test('every tutorial step can be completed in order on a new save', () => {
   const tutorial = createTutorial(data.tutorial);
   tutorial.start(state);
   const actions = [
-    ['moved'], ['panel:pilot'],
-    ['arrived', () => game.arrive(state, 'Sector.MarsSurface', T0)],
-    ['jumped'], ['panel:pad'],
-    ['built', () => game.deploy(state, 'Sector.MarsSurface', 'Machine.MineralExtractor', 0, T0)],
-    ['collected'],
+    ['moved'],
+    ['gathered', () => game.gather(state, 'Sector.Earth', 0, T0)],
+    ['panel:pad'],
+    ['built', () => assert.ok(game.deploy(state, 'Sector.Earth', 'Machine.ThermalGenerator', 0, T0))],
+    ['sampled', () => game.sample(state, 'Sector.Earth', 0, T0)],
     ['arrived', () => game.arrive(state, 'Sector.Hub', T0)],
-    ['planted', () => game.plant(state, 0, 'Flora.ShipSprout', T0)],
+    ['planted', () => game.plant(state, 0, 'Flora.MeadowDaisy', T0)],
+    ['panel:lab'],
     ['panel:missions'],
     ['ack'],
   ];
@@ -36,10 +37,9 @@ test('steps the player already fulfilled are skipped, and skipping ends it', () 
   const tutorial = createTutorial(data.tutorial);
   tutorial.start(state);
   state.tutorial.step = data.tutorial.findIndex((s) => s.id === 'Tut.Deploy');
-  state.location = 'Sector.MarsSurface';
-  game.deploy(state, 'Sector.MarsSurface', 'Machine.MineralExtractor', 0, T0);
+  game.deploy(state, 'Sector.Earth', 'Machine.ThermalGenerator', 0, T0);
   tutorial.notify(state, 'anything');
-  assert.strictEqual(tutorial.current(state).id, 'Tut.Collect');
+  assert.strictEqual(tutorial.current(state).id, 'Tut.Sample');
   tutorial.skip(state);
   assert.strictEqual(tutorial.current(state), null);
 });
@@ -64,4 +64,13 @@ test('jumps are higher and longer where gravity is lower', () => {
 test('every location has a gravity value and every help key exists', () => {
   for (const row of Object.keys(data.sectors)) assert.strictEqual(typeof data.tuning.gravity[row], 'number', row);
   for (const row of [...Object.keys(data.resources), ...Object.keys(data.machines)]) assert.ok(data.help[row], row);
+});
+
+test('the app sends every event the tutorial waits for', () => {
+  const app = require('node:fs').readFileSync(require('node:path').join(__dirname, '../js/app.js'), 'utf8');
+  for (const step of data.tutorial) {
+    // 'at:' and 'deployed:' are read from the world itself.
+    if (/^(at|deployed):/.test(step.doneWhen)) continue;
+    assert.ok(app.includes("emit('" + step.doneWhen + "')"), step.id + ' ' + step.doneWhen);
+  }
 });

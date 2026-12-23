@@ -70,6 +70,20 @@ def build():
             for key, row in rows("DT_Sectors.csv")
         },
         "startingInventory": {key: int(row["Amount"]) for key, row in rows("DT_StartingInventory.csv")},
+        "routes": {
+            key: {"costs": cost_map(row["FuelCosts"]), "summary": row["Summary"]}
+            for key, row in rows("DT_Routes.csv")
+        },
+        "geneSteps": [
+            {"id": key, "name": row["DisplayName"], "kind": row["Kind"], "seconds": float(row["Seconds"]),
+             "costs": cost_map(row["Costs"]), "what": row["What"], "why": row["Why"], "card": row["Card"], "action": row["Action"]}
+            for key, row in rows("DT_GeneSteps.csv")
+        ],
+        "journey": [
+            {"id": key, "chapter": row["Chapter"], "title": row["Title"], "doneWhen": row["DoneWhen"],
+             "how": row["How"]}
+            for key, row in rows("DT_Journey.csv")
+        ],
         "tutorial": [
             {"id": key, "where": row["Where"], "target": row["Target"], "doneWhen": row["DoneWhen"], "text": row["Text"]}
             for key, row in rows("DT_Tutorial.csv")

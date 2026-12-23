@@ -107,7 +107,7 @@ Asteroid Belt params live mostly on the PCG node instead).
 
 - `L_ShipHub` (Content/Hub/): modular interior, `BP_ShipCore`, `BP_PilotConsole`, `BP_GeneLab`,
   Player Start. World Settings → GameMode Override → `SIBGameModeHub` (or a BP child).
-- Sector levels (`L_EarthOrbit`, `L_MarsSurface`, `L_AsteroidBelt`, `L_LunarCrater`): GameMode
+- Sector levels (`L_EarthBase`, `L_EarthOrbit`, `L_MarsSurface`, `L_AsteroidBelt`, `L_LunarCrater`): GameMode
   Override → `SIBGameModeSector`; place one **PlanetarySector** actor with **Sector Row Name**
   set to its DT_Sectors row (e.g. `Sector.MarsSurface`) and **Managed PCG Actors** pointing at
   the level's PCG volume actors; place a PCG volume per graph; Player Start.

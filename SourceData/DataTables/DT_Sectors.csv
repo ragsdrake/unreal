@@ -1,8 +1,9 @@
 ---,DisplayName,LevelRef,GenParams,BaseSeed,AllowedMachineRows
 Sector.Hub,"Ship Hub",/Game/Hub/L_ShipHub.L_ShipHub,,0,
+Sector.Earth,"Earth Base",/Game/Sectors/Earth/L_EarthBase.L_EarthBase,/Game/Sectors/Earth/GP_EarthBase.GP_EarthBase,100,"(Machine.ThermalGenerator,Machine.MineralExtractor)"
 Sector.EarthOrbit,"Earth Orbit",/Game/Sectors/EarthOrbit/L_EarthOrbit.L_EarthOrbit,/Game/Sectors/EarthOrbit/GP_EarthOrbit.GP_EarthOrbit,101,"(Machine.ThermalGenerator,Machine.BotanyPod)"
+Sector.LunarCrater,"Lunar Crater Alpha",/Game/Sectors/LunarCrater/L_LunarCrater.L_LunarCrater,/Game/Sectors/LunarCrater/GP_LunarCrater.GP_LunarCrater,404,"(Machine.MineralExtractor,Machine.ThermalGenerator)"
 Sector.MarsSurface,"Mars Surface",/Game/Sectors/MarsSurface/L_MarsSurface.L_MarsSurface,/Game/Sectors/MarsSurface/GP_MarsSurface.GP_MarsSurface,202,"(Machine.MineralExtractor,Machine.BotanyPod,Machine.ThermalGenerator)"
 Sector.AsteroidBelt,"Asteroid Belt",/Game/Sectors/AsteroidBelt/L_AsteroidBelt.L_AsteroidBelt,/Game/Sectors/AsteroidBelt/GP_AsteroidBelt.GP_AsteroidBelt,303,"(Machine.MineralExtractor,Machine.SilicateHarvester)"
-Sector.LunarCrater,"Lunar Crater Alpha",/Game/Sectors/LunarCrater/L_LunarCrater.L_LunarCrater,/Game/Sectors/LunarCrater/GP_LunarCrater.GP_LunarCrater,404,"(Machine.MineralExtractor,Machine.ThermalGenerator)"
 Sector.EuropaIce,"Europa Ice Shelf",/Game/Sectors/EuropaIce/L_EuropaIce.L_EuropaIce,/Game/Sectors/EuropaIce/GP_EuropaIce.GP_EuropaIce,505,"(Machine.IceDrill,Machine.ThermalGenerator,Machine.BotanyPod)"
 Sector.TitanDunes,"Titan Dunes",/Game/Sectors/TitanDunes/L_TitanDunes.L_TitanDunes,/Game/Sectors/TitanDunes/GP_TitanDunes.GP_TitanDunes,606,"(Machine.MethanePump,Machine.MineralExtractor,Machine.BotanyPod)"

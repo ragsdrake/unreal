@@ -1,0 +1,8 @@
+---,FuelCosts,Summary
+Sector.Earth,,"Your start. Rocks give Iron Ore, and Thermal Generators make the first fuel."
+Sector.EarthOrbit,"((Res.Energy.Cell, 6))","Almost weightless. Solar flares make your machines surge."
+Sector.LunarCrater,"((Res.Energy.Cell, 10))","Quiet grey craters. Ancient relics pay Research Points."
+Sector.MarsSurface,"((Res.Energy.Cell, 18))","Red dust and dust devils. Room for Botany Pods."
+Sector.AsteroidBelt,"((Res.Energy.Cell, 30))","The steady source of Silicate, which Botany Pods need."
+Sector.EuropaIce,"((Res.Energy.Cell, 45),(Res.Mineral.Silicate, 20))","An ice shell over an ocean. The place to drill Water Ice."
+Sector.TitanDunes,"((Res.Energy.Cell, 60),(Res.Mineral.Ice, 20))","Orange skies and methane. The farthest stop."

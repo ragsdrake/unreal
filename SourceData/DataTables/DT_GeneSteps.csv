@@ -1,0 +1,6 @@
+---,DisplayName,Kind,Seconds,Costs,What,Why,Card,Action
+GeneStep.Sample,"Collect Leaf Tissue",work,4,"((Res.Organic.Biomass, 40))","Snip fresh leaf pieces from your crops.","The leaf cells hold the plant's DNA, so they are the raw material.",,Collect Tissue
+GeneStep.Extract,"Extract the DNA",work,12,"((Res.Energy.Cell, 1))","Break the cells open and get the DNA out of the green mush.","Detergent opens the cells. Salt and cold alcohol make the DNA fall out of solution.",Protocol.DnaExtraction,Extract DNA
+GeneStep.Pcr,"Copy the Gene (PCR)",work,18,"((Res.Energy.Cell, 2))","Make many copies of the one gene you want.","Heat separates the two strands, short primers mark the target and a heat-proof enzyme builds new copies, round after round.",Protocol.Pcr,Run PCR
+GeneStep.Gel,"Check It on a Gel",gel,8,"((Res.Energy.Cell, 1))","Check that you copied the right piece: compare its band with a size ladder.","An electric field pulls DNA through the gel. Short pieces travel farther than long ones.",Protocol.Gel,Run Gel
+GeneStep.Splice,"Splice and Grow",finish,20,"((Res.Energy.Cell, 2))","Put the copied gene into the plant and grow the new line.","The game shortens this to seconds and always succeeds. Real gene editing is far slower and less predictable.",Codex.Crispr,Splice Genome

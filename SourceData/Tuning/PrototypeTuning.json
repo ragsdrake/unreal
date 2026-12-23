@@ -1,5 +1,6 @@
 {
   "hubRow": "Sector.Hub",
+  "startRow": "Sector.Earth",
   "hull": {
     "start": 85,
     "max": 100,
@@ -15,9 +16,6 @@
   "geneSplice": {
     "yieldMultiplier": 1.15,
     "maxLevel": 10,
-    "costs": {
-      "Res.Organic.Biomass": 40
-    },
     "affectsPrefix": "Res.Organic."
   },
   "handGather": {
@@ -32,6 +30,7 @@
     "decorCount": 14
   },
   "sectorThemes": {
+    "Sector.Earth": "earth",
     "Sector.EarthOrbit": "orbit",
     "Sector.MarsSurface": "mars",
     "Sector.AsteroidBelt": "belt",
@@ -44,6 +43,7 @@
   },
   "gravity": {
     "Sector.Hub": 1.0,
+    "Sector.Earth": 1.0,
     "Sector.EarthOrbit": 0.05,
     "Sector.MarsSurface": 0.38,
     "Sector.AsteroidBelt": 0.03,
@@ -149,7 +149,8 @@
   "trader": {
     "periodSeconds": 300,
     "staySeconds": 150,
-    "offers": 3
+    "offers": 3,
+    "requires": "Research.Orbit"
   },
   "expedition": {
     "requires": "Research.Titan",
@@ -241,6 +242,7 @@
   },
   "ambienceBySector": {
     "Sector.Hub": "ambience",
+    "Sector.Earth": "wind",
     "Sector.EarthOrbit": "ambience",
     "Sector.MarsSurface": "wind",
     "Sector.AsteroidBelt": "ambience",
@@ -263,5 +265,30 @@
       "acid",
       "color"
     ]
-  }
+  },
+  "genomeProject": {
+    "ladder": [
+      100,
+      200,
+      300,
+      500,
+      700,
+      1000
+    ],
+    "lanes": 3
+  },
+  "travel": {
+    "shuttleSeconds": 1.2,
+    "refuelCost": {
+      "Res.Mineral.Iron": 20
+    },
+    "refuelAmount": 5,
+    "refuelResource": "Res.Energy.Cell"
+  },
+  "openBeforeRoutes": [
+    "Research.Orbit",
+    "Research.Moon",
+    "Research.Mars",
+    "Research.Belt"
+  ]
 }

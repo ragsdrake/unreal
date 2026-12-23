@@ -1,6 +1,7 @@
 ---,DisplayName,Shape,Color,Accent,GrowSeconds,BiomassYield,HomeSector
 Flora.ShipSprout,"Ship Sprout",bulb,Mint,Butter,45,20,Sector.Hub
 Flora.DeckFern,"Deck Fern",fern,Sky,Mint,90,45,Sector.Hub
+Flora.MeadowDaisy,"Meadow Daisy",star,Snow,Butter,60,30,Sector.Earth
 Flora.MarsTorch,"Mars Torch",stalk,Ember,Butter,180,100,Sector.MarsSurface
 Flora.OrbitBloom,"Orbit Bloom",vine,Lilac,Snow,150,80,Sector.EarthOrbit
 Flora.BeltGlass,"Belt Glass",crystal,Snow,Sky,300,170,Sector.AsteroidBelt

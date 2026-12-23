@@ -25,12 +25,28 @@ node --test prototype/tests/*.test.js     # game rules, content and tutorial
 | Plants, research, contracts | `SourceData/DataTables/DT_{Flora,Research,Contracts}.csv` | No, needs row structs |
 | Achievements, trader offers, world events, story messages | `SourceData/DataTables/DT_{Achievements,Trades,WorldEvents,Story}.csv` | No, needs row structs |
 | Furnishings, sound list | `SourceData/DataTables/DT_{Decor,Sounds}.csv` | No, needs row structs |
+| Flight routes, Genome Project steps, journey goals | `SourceData/DataTables/DT_{Routes,GeneSteps,Journey}.csv` | No, needs row structs |
 | Science codex, lab protocols, mineral kit | `SourceData/DataTables/DT_{Codex,Protocols,Minerals}.csv` | No, needs row structs. Each row carries an evidence status and a source, see `docs/SCIENCE_SOURCES.md` |
 | Synth sound recipes | `SourceData/Audio/SynthRecipes.json` | No, Unreal would use the recorded files or MetaSounds |
 | Recorded sounds | `SourceData/Audio/ElevenLabs/*.mp3` | No, import as `USoundWave` (convert to WAV first) |
-| Hull, gene splice, hand gathering, sector layout, gravity, botany, upgrades, finds, events, trader, story pacing, expedition, stardust, sequencer, daily delivery, ship cat, ambience per sector | `SourceData/Tuning/PrototypeTuning.json` | No, becomes DataTables once the values feel right |
+| Start planet, hull, Genome Project ladder, travel (shuttle, refuel), hand gathering, sector layout, gravity, botany, upgrades, finds, events, trader, story pacing, expedition, stardust, sequencer, daily delivery, ship cat, ambience per sector | `SourceData/Tuning/PrototypeTuning.json` | No, becomes DataTables once the values feel right |
 
 `prototype/js/data.js` and `prototype/js/samples.js` are generated. Do not edit them.
+
+## Progression
+
+A new game starts at `startRow` (Earth Base). The hub is one free shuttle away. Every other world needs the research
+whose effect is `unlock:SECTOR` and pays the fuel in `DT_Routes` on each jump; the research rows form one chain.
+
+Nothing may become a dead end: jumping to the ship or to the start planet is free, a Thermal Generator can be built
+there from hand-gathered Iron Ore, and the Pilot Console turns Iron Ore into Energy Cells (`travel.refuelCost`). Keep
+this true when changing prices; `tests/progression.test.js` checks it and walks every journey goal in order.
+
+A Genome Project runs the rows of `DT_GeneSteps` in order. `work` steps wait by timestamp, the `gel` step is read
+against a size ladder (`genomeProject` in the tuning file), and `finish` raises the genome level.
+
+The stored save keeps the key `sib.save.v1`; its `version` field is converted in `upgradeSave`. Saves of version 1
+get the routes in `openBeforeRoutes` through `state.granted`, which does not count as research for Star Seeds.
 
 ## Backdrop
 
@@ -72,14 +88,16 @@ loudness again. `ambience` and `wind` are loops; all other sounds play once.
 | `newState` | `USIBSaveGame`, `USIBGameInstance` | Exists, including starting inventory |
 | `pendingYield`, `collect`, `resume`, `trySpend` | `UIdleEconomySubsystem`, `UResourceYieldComponent` | Exists, same accrual rule |
 | `deploy` | `APlanetarySector::TryDeployMachine` | Exists, same sector check |
-| `splice`, `multiplier` | `AGeneLab` | Spends costs, multiplier not applied |
+| `geneStatus`, `runGene`, `tickGene`, `pickLane`, `finishGene`, `multiplier` | `AGeneLab` | Single splice that spends costs, no steps, multiplier not applied |
 | `jumpSeconds`, `arrive` | `USectorTravelSubsystem` | Jump exists, jumps cause no hull wear yet |
+| `isShuttle`, `tripCost`, `jumpBlocker`, `refuel` | `USectorTravelSubsystem` | No fuel cost, no research gate |
+| `journey`, `nextGoal` | new subsystem and widget | Does not exist |
 | `repair`, hull wear | `UShipStatusComponent` | `ApplyHullDamage` exists, costs and repair rule do not |
 | `runExport` | `USectorOverviewWidget` | Toggle exists, no export logic |
 | `layout` | `UPCGFloraScatterSettings`, `UPCGAsteroidClusterSettings` | Flora and asteroid nodes exist, no terrain or pad layout |
 | `gather` | none | New mechanic, prototype only |
 | `plant`, `harvest`, `growth`, `runDrone`, `sample` | new planter component | Does not exist |
-| `crossbreed`, `speciesOf` | `AGeneLab` | Does not exist |
+| `crossbreed`, `crossPreview`, `speciesOf` | `AGeneLab` | Does not exist |
 | `upgrade`, `upgradeCost` | `AIdleMachineBase`, `UIdleEconomySubsystem` | Does not exist, `UpgradeCurve` is unused |
 | `claim`, `research`, `lockOf` | new mission subsystem | Does not exist |
 | `recover` | none | New mechanic, prototype only |

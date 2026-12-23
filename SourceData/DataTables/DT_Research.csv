@@ -1,9 +1,13 @@
 ---,DisplayName,Description,CostPoints,CostResources,Requires,Effect
+Research.Orbit,"Launch Thrusters","Opens the jump route to Earth Orbit.",10,"((Res.Mineral.Iron, 80))",,unlock:Sector.EarthOrbit
+Research.Moon,"Lunar Transfer","Opens the jump route to the Moon.",20,"((Res.Energy.Cell, 20))",Research.Orbit,unlock:Sector.LunarCrater
+Research.Mars,"Interplanetary Drive","Opens the jump route to Mars.",35,"((Res.Mineral.Iron, 150))",Research.Moon,unlock:Sector.MarsSurface
+Research.Belt,"Debris Radar","Opens the jump route to the Asteroid Belt.",45,"((Res.Mineral.Iron, 200),(Res.Energy.Cell, 30))",Research.Mars,unlock:Sector.AsteroidBelt
 Research.Thrusters,"Jetpack Thrusters","Walk faster and jump higher.",25,,,speed:1.25
 Research.Greenhouse,"Greenhouse Wing","Four more planters aboard.",30,,,planters:4
 Research.Storage,"Deep Storage","Machines hold 50% more while you are away.",40,,,storage:1.5
 Research.Overclock,"Overclock Manuals","Machines can reach level 5.",50,,,maxlevel:5
-Research.Europa,"Cryo Shielding","Opens the jump route to Europa.",60,,,unlock:Sector.EuropaIce
+Research.Europa,"Cryo Shielding","Opens the jump route to Europa.",60,,Research.Belt,unlock:Sector.EuropaIce
 Research.Drone,"Harvest Drone","Ripe plants are harvested and replanted on their own.",90,"((Res.Mineral.Silicate, 150))",Research.Greenhouse,drone:1
 Research.Titan,"Haze Radar","Opens the jump route to Titan.",120,"((Res.Mineral.Ice, 120))",Research.Europa,unlock:Sector.TitanDunes
 Research.Companion,"Sprig Robot","A small helper follows you and fetches finds.",45,"((Res.Energy.Cell, 30))",,companion:1

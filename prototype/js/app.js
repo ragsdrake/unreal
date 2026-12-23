@@ -7,6 +7,7 @@
   const { createRenderer, props, flora, THEMES } = window.SIB_RENDER;
   const tuning = data.tuning;
   const hubRow = tuning.hubRow;
+  const startRow = tuning.startRow;
   const help = data.help;
   const SAVE_KEY = 'sib.save.v1';
   const HUB = { cols: 8, rows: 7, wing: 2 };
@@ -59,14 +60,18 @@
   let announcedVisit = -1;
   let lastMessageAt = -Infinity;
   let expeditionArmed = false;
+  let restartArmed = false;
   const companion = { x: 3.5, y: 3.5, fetching: null };
   const portraits = new Map();
   let selectedSeed = null;
-  let parents = [];
+  let cross = { a: null, b: null };
   let newHybrid = null;
+  const LAB_TABS = ['Genome', 'Crossbreed', 'Sequencer'];
+  let labTab = LAB_TABS[0];
+  let gelNote = '';
   let seq = null;
   // The version the player last saw, kept for the What's New card because the save moves on at once.
-  let newsSince = 5;
+  let newsSince = 6;
   let announcedDaily = false;
   const catHome = data.decor.find((d) => d.look === 'cat');
   const cat = {};
@@ -80,10 +85,10 @@
   // ---------- persistence ----------
   function load() {
     try {
-      const saved = JSON.parse(localStorage.getItem(SAVE_KEY));
-      if (saved && saved.version === 1) return saved;
-    } catch (error) { /* storage unavailable: start fresh */ }
-    return null;
+      return game.readSave(localStorage.getItem(SAVE_KEY));
+    } catch (error) {
+      return null; // storage unavailable: start fresh
+    }
   }
 
   function save() {
@@ -177,6 +182,11 @@
         spot: { x: station.x + station.w / 2, y: station.y + station.d / 2, z: 2.4 } };
     }
     if (kind === 'jump') return travel(arg);
+    if (kind === 'rock' || kind === 'wild') {
+      const thing = kind === 'rock' ? sector?.boulders[0] : sector?.wild[0];
+      return { ids: [], spot: thing
+        ? { x: thing.x + 0.5, y: thing.y + 0.5, z: groundAt(thing.x, thing.y) + 1.2 } : null };
+    }
     if (kind === 'pad') return { ids: [], spot: freePad() };
     if (kind === 'deploy') {
       return openPanel?.name === 'pad' ? { ids: [step.target], spot: null } : { ids: [], spot: freePad() };
@@ -450,6 +460,7 @@
     if (!result) { sound('deny'); return floatText(o.x + 0.5, o.y + 0.5, 'Regrowing'); }
     sound('harvest');
     if (result.found) toast('New seed: ' + speciesName(result.species) + '. Plant it in the Greenhouse.');
+    emit('sampled');
     floatText(o.x + 0.5, o.y + 0.5, result.found ? 'New seed!' : '+' + result.biomass + ' ' + resourceName(BIOMASS));
     burst(o.x + 0.5, o.y + 0.5, o.z + 0.6, [o.look.color, o.look.accent], 12);
     refresh();
@@ -472,6 +483,7 @@
         amount ? '+' + amount + ' ' + resourceName(tuning.handGather.resource) : 'Recovering');
       if (amount) burst(o.x + 0.5, o.y + 0.5, o.z + 0.5, [o.theme.rock, o.theme.rock, '#f6d37a'], 14);
       refresh();
+      if (amount) emit('gathered');
     }
   }
 
@@ -513,6 +525,7 @@
     if (name === 'pilot') emit('panel:pilot');
     if (name === 'pad') emit('panel:pad');
     if (name === 'missions') emit('panel:missions');
+    if (name === 'lab') emit('panel:lab');
     updateGuide();
   }
 
@@ -830,6 +843,198 @@
     body.append(list);
   }
 
+  // ---------- gene lab ----------
+  function advanceGene() {
+    const def = game.tickGene(state, Date.now());
+    if (!def) return;
+    sound('success');
+    toast('Gene Lab: ' + def.name + ' is done.' + (def.kind === 'gel' ? ' Now read the gel.'
+      : def.kind === 'finish' ? ' The new line is ready.' : ' The next step is waiting.'));
+  }
+
+  function openCard(card) {
+    if (data.protocols.some((p) => p.id === card)) scienceTab = 'Lab Bench';
+    else {
+      scienceTab = 'Codex';
+      codexSelected = card;
+    }
+    showPanel('science');
+  }
+
+  // A drawn gel: short DNA pieces run farther down than long ones.
+  function gelPicture(sample) {
+    const ladder = tuning.genomeProject.ladder;
+    const [low, high] = [Math.log(ladder[0]), Math.log(ladder[ladder.length - 1])];
+    const band = (size) => {
+      const node = element('i');
+      node.style.top = 6 + 84 * ((high - Math.log(size)) / (high - low)) + '%';
+      return node;
+    };
+    const gel = element('div', 'gel');
+    const rule = element('div', 'lane ladder');
+    for (const size of ladder) {
+      const mark = band(size);
+      mark.append(element('em', null, String(size)));
+      rule.append(mark);
+    }
+    rule.append(element('b', null, 'Ladder'));
+    gel.append(rule);
+    sample.lanes.forEach((size, i) => {
+      const lane = button('', () => {
+        const result = game.pickLane(state, i);
+        if (!result) return;
+        sound(result.correct ? 'success' : 'deny');
+        gelNote = result.correct ? '' : 'Lane ' + (i + 1) + ' is not it. Its band ' + (result.longer
+          ? 'stayed higher up, so that piece is longer than ' : 'ran farther down, so that piece is shorter than ')
+          + sample.target + ' bp.';
+        refresh();
+      }, { className: 'lane', silent: true });
+      lane.setAttribute('aria-label', 'Lane ' + (i + 1) + ', band at ' + size + ' base pairs');
+      lane.append(band(size), element('b', null, 'Lane ' + (i + 1)));
+      gel.append(lane);
+    });
+    return gel;
+  }
+
+  function genomeTab(body) {
+    advanceGene();
+    const rules = tuning.geneSplice;
+    const status = game.geneStatus(state, Date.now());
+    const factor = game.multiplier(state, rules.affectsPrefix);
+    body.append(element('p', null, 'Genome level ' + state.spliceLevel + ' of ' + rules.maxLevel
+      + ' · Biomass yield x' + factor.toFixed(2)));
+    if (status.done) return body.append(element('p', 'note', 'The genome is fully improved.'));
+    body.append(element('p', 'note', 'Finish all ' + data.geneSteps.length + ' steps to reach level '
+      + (state.spliceLevel + 1) + ' (x' + (factor * rules.yieldMultiplier).toFixed(2) + ').'));
+    const list = element('ol', 'pipeline');
+    data.geneSteps.forEach((step, i) => {
+      const li = element('li', i < status.index ? 'done' : i === status.index ? 'current' : null,
+        (i < status.index ? '✓ ' : '') + step.name);
+      list.append(li);
+    });
+    body.append(list);
+
+    const { def, phase } = status;
+    body.append(element('h3', null, 'Step ' + (status.index + 1) + ' of ' + data.geneSteps.length + ': ' + def.name),
+      element('p', null, def.what));
+    // What to do comes first; the explanation sits below it.
+    if (phase === 'idle') {
+      const short = Object.keys(status.missing);
+      body.append(button('[' + def.action + ']', () => {
+        gelNote = '';
+        if (game.runGene(state, Date.now())) sound('splice');
+        refresh();
+      }, { disabled: short.length > 0, silent: true }));
+      body.append(element('p', 'note', 'Costs ' + costText(def.costs) + ' · takes ' + def.seconds + ' s'
+        + (short.length ? '. Still needed: ' + costText(status.missing) + '.' : '.')));
+      for (const row of short) body.append(element('p', 'note', resourceName(row) + ': ' + help[row]));
+    } else if (phase === 'running') {
+      body.append(progressBar(status.share), element('p', 'note', 'Working… ' + timeText(status.wait) + ' left. '
+        + 'It carries on while you do something else.'));
+    } else if (def.kind === 'gel') {
+      const sample = game.gelCase(state);
+      body.append(element('p', null, 'Your gene is ' + sample.target + ' bp long (bp = base pairs). '
+        + 'Tap the lane whose band sits level with ' + sample.target + ' on the ladder.'), gelPicture(sample));
+      if (gelNote) body.append(element('p', 'note', gelNote));
+    } else {
+      body.append(button('[Plant the New Line]', () => {
+        if (game.finishGene(state, Date.now())) {
+          sound('upgrade');
+          toast('Genome level ' + state.spliceLevel + '! Biomass yield increased.');
+          burst(5.8, 0.7, 1.6, ['#a5e6b4', '#d9b8ee'], 22);
+        }
+        refresh();
+      }, { silent: true }));
+    }
+    body.append(element('p', 'note', 'What happens: ' + def.why));
+    if (def.card) {
+      body.append(button('How it works for real', () => openCard(def.card), { className: 'btn ghost small' }));
+    }
+  }
+
+  function crossTab(body) {
+    body.append(element('p', 'note', 'Mix two of your species. The child takes traits from both, and no two hybrids '
+      + 'are alike.'));
+    const known = state.discovered.includes(cross.a) && state.discovered.includes(cross.b);
+    if (!known) cross = { a: state.discovered.includes(cross.a) ? cross.a : null, b: null };
+    body.append(element('h3', null, '1. Choose the first parent'),
+      speciesChips((id) => id === cross.a, (id) => { cross = { a: id, b: cross.b === id ? null : cross.b }; }));
+    body.append(element('h3', null, '2. Choose the second parent'),
+      speciesChips((id) => id === cross.b, (id) => { cross = { a: cross.a === id ? null : cross.a, b: id }; }));
+    body.append(element('h3', null, '3. Check the preview'));
+    const preview = game.crossPreview(state, cross.a, cross.b);
+    const blocker = game.crossBlocker(state, cross.a, cross.b);
+    if (!preview) body.append(element('p', 'note', blocker));
+    else {
+      const pair = element('div', 'pair');
+      pair.append(portrait(cross.a, true), element('span', null, '×'), portrait(cross.b, true));
+      const facts = element('ul', 'fleet');
+      for (const line of [
+        'Gives ' + preview.yield[0] + ' to ' + preview.yield[1] + ' ' + resourceName(BIOMASS) + ' per harvest',
+        'Ripe after ' + timeText(preview.grow[0]) + ' to ' + timeText(preview.grow[1]),
+        'Shape: ' + preview.shapes.join(' or ') + ' · colors ' + preview.color + ' and ' + preview.accent,
+        Math.round(preview.mutationChance * 100) + '% chance of a mutation with a new shape or color',
+        'Generation ' + preview.generation + ' of ' + tuning.botany.maxGeneration,
+      ]) facts.append(element('li', null, line));
+      body.append(pair, facts);
+    }
+    body.append(element('h3', null, '4. Cross them'));
+    const price = preview ? game.crossCost(state, cross.a, cross.b) : {};
+    const short = game.missingFor(state, price);
+    body.append(button('[Crossbreed Species]', () => {
+      newHybrid = game.crossbreed(state, cross.a, cross.b);
+      if (newHybrid) {
+        cross = { a: null, b: null };
+        selectedSeed = newHybrid.id;
+        sound('splice');
+        toast('New species: ' + newHybrid.name);
+        burst(5.8, 0.7, 1.6, [tuning.botany.colors[newHybrid.color], tuning.botany.colors[newHybrid.accent]], 26);
+      }
+      refresh();
+    }, { disabled: !preview || Object.keys(short).length > 0, silent: true }));
+    if (preview) {
+      body.append(element('p', 'note', 'Costs ' + costText(price)
+        + (Object.keys(short).length ? '. Still needed: ' + costText(short) : '') + '.'));
+    }
+    if (newHybrid) {
+      const card = element('div', 'card');
+      card.append(portrait(newHybrid.id, true), element('p', null, 'New: ' + newHybrid.name
+        + (newHybrid.mutated ? ' · Mutation!' : '')), element('p', 'note', 'Ripe in ' + timeText(newHybrid.grow)
+        + ', gives ' + game.harvestAmount(state, newHybrid.id) + ' ' + resourceName(BIOMASS) + '.'),
+      button('Plant it in the Greenhouse', () => showPanel('greenhouse'), { className: 'btn ghost' }));
+      body.append(card);
+    }
+  }
+
+  function sequencerTab(body) {
+    body.append(element('p', 'note', 'Sequencing means reading the order of the four bases A, C, G and T. '
+      + 'Repeat the sequence to earn Research Points and speed up growing plants.'));
+    const open = game.sequencerOpen(state);
+    if (!open) body.append(element('p', null, 'Locked. Finish one Genome Project first.'));
+    body.append(button('Open Sequencer', () => showPanel('sequencer'), { disabled: !open }));
+    body.append(element('h3', null, 'Lab Bench'), element('p', 'note', 'Practice real lab methods such as DNA '
+      + 'extraction and PCR.'), button('Open Lab Bench', () => { scienceTab = 'Lab Bench'; showPanel('science'); },
+      { className: 'btn ghost' }));
+  }
+
+  // ---------- missions ----------
+  function researchCard(id) {
+    const def = data.research[id];
+    const card = element('div', 'card');
+    const blocker = game.researchBlocker(state, id);
+    const price = def.points + ' points' + (Object.keys(def.costs).length ? ', ' + costText(def.costs) : '');
+    card.append(button('[Research ' + def.name + ']', () => {
+      if (game.research(state, id, Date.now())) {
+        sound('success');
+        toast(def.name + ' researched.');
+        $('actions').dataset.built = '';
+      }
+      refresh();
+    }, { disabled: !!blocker, className: blocker ? 'btn ghost' : 'btn' }));
+    card.append(element('p', 'note', def.text + ' Costs ' + price + '.' + (blocker ? ' ' + blocker : '')));
+    return card;
+  }
+
   const panels = {
     science(body) {
       const tabs = element('div', 'chips');
@@ -882,7 +1087,12 @@
     },
 
     sequencer(body) {
+      body.append(button('Back to Gene Lab', () => showPanel('lab'), { className: 'btn ghost small' }));
       body.append(element('p', 'note', help['station.sequencer']));
+      if (!game.sequencerOpen(state)) {
+        body.append(element('p', null, 'Locked. Finish one Genome Project first.'));
+        return 'Gene Sequencer';
+      }
       const run = state.sequencer;
       const wait = game.sequencerWait(state, Date.now());
       body.append(element('p', null, 'Level ' + (run.level + 1) + ' · ' + game.sequenceFor(state).length + ' bases'));
@@ -1015,10 +1225,12 @@
     },
 
     welcome(body) {
-      body.append(element('p', null, 'You are the botanist of a small research ship.'));
+      body.append(element('p', null, 'You are the botanist of a small research ship, still parked on Earth.'));
       const list = element('ul', 'fleet');
-      for (const line of ['Build machines on other worlds.', 'They keep working while you are away.',
-        'Grow and crossbreed alien plants.', 'Earn research and reach new worlds.']) {
+      for (const line of ['Start at Earth Base: gather ore, build machines, take seeds.',
+        'Aboard the ship you grow plants and improve their genes.',
+        'Research opens one world after another, and every jump costs fuel.',
+        'Machines keep working while you are away.']) {
         list.append(element('li', null, line));
       }
       body.append(list);
@@ -1032,16 +1244,53 @@
 
     news(body) {
       const list = element('ul', 'fleet');
-      const lines = ['Science: a codex of real biology and geology, each entry marked by how well we checked it.',
-        'Lab Bench: put the steps of real methods in order, from DNA extraction to dating rocks.',
-        'Mineral kit: identify minerals by streak, hardness, magnet and more.'];
+      const lines = ['A start planet: new games begin at Earth Base.',
+        'Flight plan: worlds open one after another through research, and jumps cost Energy Cells.',
+        'The Gene Lab now explains every step: a five-step Genome Project and a preview before crossbreeding.',
+        'Tap the goal line at the top to see your whole journey.'];
       if (!(newsSince >= 4)) {
-        lines.push('Also new: sound in two sets (see Sound), stardust to catch while you jump, the Gene Sequencer, '
-          + 'furnishings with a ship cat, and a daily delivery.');
+        lines.push('Also new: the Science panel, sound, stardust, the Gene Sequencer, furnishings and a daily delivery.');
       }
       for (const line of lines) list.append(element('li', null, line));
-      body.append(list, button('Got it', () => { closePanel(); refresh(); }));
+      body.append(list, element('p', 'note', 'Your save keeps the worlds you could already reach. To play the new '
+        + 'beginning, start over from the button below; that erases this save.'));
+      const actions = element('div', 'stack');
+      actions.append(button('Keep playing', () => { closePanel(); refresh(); }));
+      actions.append(button(restartArmed ? 'Click again to erase this save' : 'Start over at Earth Base', () => {
+        if (!restartArmed) {
+          restartArmed = true;
+          return renderPanel();
+        }
+        restartArmed = false;
+        newGame();
+      }, { className: 'btn ghost' }));
+      body.append(actions);
       return "What's New";
+    },
+
+    journey(body) {
+      body.append(element('p', 'note', 'Your way from Earth Base to a new star, one step at a time.'));
+      const goals = game.journey(state);
+      const current = goals.find((goal) => !goal.done);
+      const chapters = [...new Set(goals.map((goal) => goal.chapter))];
+      const now = current ? chapters.indexOf(current.chapter) : chapters.length;
+      chapters.forEach((chapter, i) => {
+        const part = goals.filter((goal) => goal.chapter === chapter);
+        const done = part.filter((goal) => goal.done).length;
+        body.append(element('h3', null, (i + 1) + ' · ' + chapter + (done === part.length ? ' ✓' : '')));
+        if (i > now && !done) return body.append(element('p', 'note', part.length + ' steps · opens later'));
+        const list = element('ul', 'journey');
+        for (const goal of part) {
+          const active = goal === current;
+          const li = element('li', goal.done ? 'done' : active ? 'current' : 'todo');
+          li.append(element('span', null, (goal.done ? '✓ ' : active ? '▶ ' : '○ ') + goal.title
+            + (active && goal.progress ? ' (' + goal.progress + ')' : '')));
+          if (active) li.append(element('span', 'note', goal.how));
+          list.append(li);
+        }
+        body.append(list);
+      });
+      return 'Journey';
     },
 
     greenhouse(body) {
@@ -1096,26 +1345,23 @@
         }, { disabled: !status.ready }));
         body.append(card);
       }
-      body.append(element('h3', null, 'Research'));
-      const done = (id) => (state.research.done[id] ? 1 : 0);
-      for (const [id, def] of Object.entries(data.research).sort((a, b) => done(a[0]) - done(b[0]))) {
-        const card = element('div', 'card');
-        if (done(id)) {
-          card.append(element('p', 'note', 'Researched: ' + def.name + '. ' + def.text));
-        } else {
-          const blocker = game.researchBlocker(state, id);
-          const price = def.points + ' points' + (Object.keys(def.costs).length ? ', ' + costText(def.costs) : '');
-          card.append(button('[Research ' + def.name + ']', () => {
-            if (game.research(state, id, Date.now())) {
-              sound('success');
-              toast(def.name + ' researched.');
-              $('actions').dataset.built = '';
-            }
-            refresh();
-          }, { disabled: !!blocker, className: blocker ? 'btn ghost' : 'btn' }));
-          card.append(element('p', 'note', def.text + ' Costs ' + price + '.' + (blocker ? ' ' + blocker : '')));
-        }
-        body.append(card);
+      const ids = Object.keys(data.research);
+      const isRoute = (id) => data.research[id].effect.startsWith('unlock:');
+      body.append(element('h3', null, 'Flight Routes'));
+      let shownNext = false;
+      for (const id of ids.filter(isRoute)) {
+        const def = data.research[id];
+        const world = data.sectors[def.effect.split(':')[1]].name;
+        if (game.has(state, id)) body.append(element('p', 'note', '✓ ' + def.name + ': ' + world + ' is open.'));
+        else if (!shownNext) { body.append(researchCard(id)); shownNext = true; }
+        else body.append(element('p', 'note', 'Later: ' + world + ' (' + def.name + ')'));
+      }
+      body.append(element('h3', null, 'Ship Upgrades'));
+      const done = (id) => (game.has(state, id) ? 1 : 0);
+      for (const id of ids.filter((key) => !isRoute(key)).sort((a, b) => done(a) - done(b))) {
+        const def = data.research[id];
+        if (done(id)) body.append(element('p', 'note', '✓ ' + def.name + ': ' + def.text));
+        else body.append(researchCard(id));
       }
       return 'Missions';
     },
@@ -1131,7 +1377,7 @@
         ['Plants', help['topic.plants']], ['Upgrades', help['topic.upgrades']], ['Meteorites', help['topic.meteors']],
         ['Gravity', help['topic.gravity']], ['Hull', help['topic.hull']], ['World events', help['topic.events']],
         ['Radiant plants', help['topic.radiant']], ['New expedition', help['topic.expedition']],
-        ['Stardust', help['topic.stardust']], ['Sound', help['topic.sound']], ['Science', help['topic.science']]]);
+        ['Stardust', help['topic.stardust']], ['Travel', help['topic.travel']], ['Genome Project', help['topic.genome']], ['Sound', help['topic.sound']], ['Science', help['topic.science']]]);
       section('Ship', stations.filter((s) => s.id).map((s) => [s.label, help['station.' + s.id]])
         .concat([['Missions', help['station.missions']], ['Logbook', help['station.logbook']],
           ['Trader', help['station.trader']], ['Gene Sequencer', help['station.sequencer']],
@@ -1145,25 +1391,68 @@
 
     pilot(body) {
       body.append(element('p', 'note', help['station.pilot']));
-      const list = element('div', 'stack');
-      for (const [row, def] of Object.entries(data.sectors)) {
-        if (row === state.location) continue;
-        const lock = game.lockOf(state, row);
-        list.append(button(lock ? def.name + ' · needs ' + data.research[lock].name : '[Destination: ' + def.name + ']',
-          () => {
-            selectedDestination = row;
-            renderPanel();
-            updateGuide();
-          }, { className: 'btn ghost', disabled: !!lock, pressed: selectedDestination === row, guide: 'dest.' + row }));
-      }
-      body.append(list);
-      if (selectedDestination && selectedDestination !== state.location) {
-        const machines = data.sectors[selectedDestination].allowed.map((row) => data.machines[row].name);
-        body.append(element('p', 'note', 'Gravity ' + game.gravity(selectedDestination).toFixed(2) + ' g.'
-          + (machines.length ? ' Allowed here: ' + machines.join(', ') + '.' : '')));
+      const fuel = tuning.travel.refuelResource;
+      if (selectedDestination === state.location) selectedDestination = null;
+      const blocker = selectedDestination ? game.jumpBlocker(state, selectedDestination) : '';
+      body.append(element('p', null, 'Fuel: ' + (state.ledger[fuel] || 0) + ' ' + resourceName(fuel)));
+      if (selectedDestination) {
+        const price = game.tripCost(selectedDestination);
+        body.append(element('p', 'note', data.sectors[selectedDestination].name + ' · gravity '
+          + game.gravity(selectedDestination).toFixed(2) + ' g · '
+          + (Object.keys(price).length ? 'fuel ' + costText(price) : 'free flight')
+          + (blocker ? ' · ' + blocker : '')));
       }
       body.append(button('[Initialize Jump Drive]', startJump,
-        { disabled: !selectedDestination || selectedDestination === state.location, guide: 'jump.start' }));
+        { disabled: !selectedDestination || !!blocker, guide: 'jump.start' }));
+      const choose = (row) => button('[Destination: ' + data.sectors[row].name + ']', () => {
+        selectedDestination = row;
+        renderPanel();
+        updateGuide();
+        $('sheet').scrollTop = 0;
+      }, { className: 'btn ghost', pressed: selectedDestination === row, guide: 'dest.' + row });
+      if (state.location !== hubRow) body.append(choose(hubRow));
+
+      body.append(element('h3', null, 'Flight Plan'));
+      let shownLock = false;
+      for (const row of Object.keys(data.sectors).filter((r) => r !== hubRow)) {
+        const def = data.sectors[row];
+        const lock = game.lockOf(state, row);
+        // Only the next closed world is described; the ones behind it stay a single line.
+        if (lock && shownLock) {
+          body.append(element('p', 'note card', '🔒 ' + def.name));
+          continue;
+        }
+        const card = element('div', 'card');
+        const here = state.location === row;
+        card.append(element('p', null, (lock ? '🔒 ' : '') + def.name + (here ? ' · you are here' : '')),
+          element('p', 'note', data.routes[row].summary));
+        const native = game.nativeOf(row);
+        const price = game.tripCost(row);
+        card.append(element('p', 'note', 'Gravity ' + game.gravity(row).toFixed(2) + ' g · Machines: '
+          + def.allowed.map((id) => data.machines[id].name).join(', ') + ' · Wild plant: '
+          + (state.discovered.includes(native) ? data.flora[native].name : 'unknown') + ' · Fuel: '
+          + (Object.keys(price).length ? costText(price) : 'free')));
+        if (lock) {
+          shownLock = true;
+          const need = data.research[lock];
+          card.append(element('p', 'note', 'Locked. Research ' + need.name + ' first: ' + need.points
+            + ' Research Points' + (Object.keys(need.costs).length ? ', ' + costText(need.costs) : '') + '.'),
+          button('Open Research', () => showPanel('missions'), { className: 'btn ghost' }));
+        } else if (!here) {
+          card.append(choose(row));
+        }
+        body.append(card);
+      }
+
+      const rules = tuning.travel;
+      body.append(element('h3', null, 'Fuel by Hand'), element('p', 'note', 'Thermal Generators are the steady '
+        + 'source. In a pinch, turn Iron Ore into fuel.'));
+      body.append(button('Refuel: ' + costText(rules.refuelCost) + ' → ' + rules.refuelAmount + ' ' + resourceName(fuel),
+        () => {
+          if (game.refuel(state)) sound('collect');
+          refresh();
+        }, { className: 'btn ghost', disabled: Object.keys(game.missingFor(state, rules.refuelCost)).length > 0,
+          silent: true }));
       body.append(button(autopilotText(), () => { state.autopilot = !state.autopilot; refresh(); },
         { className: 'btn ghost', pressed: state.autopilot }));
       body.append(element('p', 'note', 'Autopilot reduces hull wear per jump.'));
@@ -1171,53 +1460,14 @@
     },
 
     lab(body) {
-      const rules = tuning.geneSplice;
-      const missing = game.missingFor(state, rules.costs);
-      const factor = game.multiplier(state, rules.affectsPrefix);
       body.append(element('p', 'note', help['station.lab']));
-      body.append(element('p', null, 'Genome level ' + state.spliceLevel + ' of ' + rules.maxLevel
-        + '. Organic yield x' + factor.toFixed(2) + '.'));
-      body.append(element('p', 'note', 'Cost: ' + costText(rules.costs)
-        + (Object.keys(missing).length ? '. Still needed: ' + costText(missing) : '')));
-      body.append(button('[Splice Genome]', () => {
-        if (game.splice(state, Date.now())) {
-          sound('splice');
-          toast('Genome spliced. Organic yield increased.');
-          burst(5.8, 0.7, 1.6, ['#a5e6b4', '#d9b8ee'], 22);
-        }
-        refresh();
-      }, { disabled: Object.keys(missing).length > 0 || state.spliceLevel >= rules.maxLevel }));
-
-      body.append(element('h3', null, 'Crossbreed'), element('p', 'note', help['topic.plants']));
-      body.append(speciesChips((id) => parents.includes(id), (id) => {
-        parents = parents.includes(id) ? parents.filter((p) => p !== id) : parents.concat(id).slice(-2);
-      }));
-      const [a, b] = parents;
-      const blocker = game.crossBlocker(state, a, b);
-      const price = blocker ? {} : game.crossCost(state, a, b);
-      const short = game.missingFor(state, price);
-      body.append(button('[Crossbreed Species]', () => {
-        newHybrid = game.crossbreed(state, a, b);
-        if (newHybrid) {
-          parents = [];
-          selectedSeed = newHybrid.id;
-          sound('splice');
-          toast('New species: ' + newHybrid.name);
-          burst(5.8, 0.7, 1.6, [tuning.botany.colors[newHybrid.color], tuning.botany.colors[newHybrid.accent]], 26);
-        }
-        refresh();
-      }, { disabled: !!blocker || Object.keys(short).length > 0 }));
-      body.append(element('p', 'note', blocker || 'Cost: ' + costText(price)
-        + (Object.keys(short).length ? '. Still needed: ' + costText(short) : '')));
-      if (newHybrid) {
-        body.append(element('p', null, 'Latest: ' + newHybrid.name + '. Ripe in ' + timeText(newHybrid.grow) + ', gives '
-          + game.harvestAmount(state, newHybrid.id) + ' ' + resourceName(BIOMASS) + '.'
-          + (newHybrid.mutated ? ' Mutation!' : '')));
+      const tabs = element('div', 'chips');
+      for (const tab of LAB_TABS) {
+        tabs.append(button(tab, () => { labTab = tab; renderPanel(); $('sheet').scrollTop = 0; },
+          { className: 'chip', pressed: labTab === tab }));
       }
-      body.append(element('h3', null, 'Gene Sequencer'), element('p', 'note', help['station.sequencer']),
-        button('Open Sequencer', () => showPanel('sequencer'), { className: 'btn ghost' }));
-      body.append(element('h3', null, 'Lab Bench'), element('p', 'note', 'Practice real lab methods such as DNA extraction and PCR.'),
-        button('Open Lab Bench', () => { scienceTab = 'Lab Bench'; showPanel('science'); }, { className: 'btn ghost' }));
+      body.append(tabs);
+      ({ Genome: genomeTab, Crossbreed: crossTab, Sequencer: sequencerTab })[labTab](body);
       return 'Gene Lab';
     },
 
@@ -1344,11 +1594,22 @@
   // ---------- jump drive ----------
   function startJump() {
     if (jump || !selectedDestination || selectedDestination === state.location) return;
-    if (game.lockOf(state, selectedDestination)) return;
-    jump = { row: selectedDestination, started: performance.now(), seconds: game.jumpSeconds(state), caught: 0 };
+    const blocker = game.jumpBlocker(state, selectedDestination);
+    if (blocker) { sound('deny'); return toast(blocker); }
+    // The hop between the ship and Earth Base is a short shuttle ride, not a jump.
+    const shuttle = game.isShuttle(state.location, selectedDestination);
+    jump = { row: selectedDestination, shuttle, started: performance.now(),
+      seconds: game.jumpSeconds(state, selectedDestination), caught: 0 };
     closePanel();
-    sound('jump');
-    scatterMotes(jump.seconds);
+    sound(shuttle ? 'launch' : 'jump');
+    $('jumpTitle').textContent = !shuttle ? 'Jump drive charging'
+      : jump.row === hubRow ? 'Shuttle to the ship' : 'Shuttle to the surface';
+    if (shuttle) {
+      $('motes').textContent = '';
+      $('moteCount').textContent = '';
+    } else {
+      scatterMotes(jump.seconds);
+    }
     player.path = [];
     player.then = null;
     held.clear();
@@ -1518,21 +1779,14 @@
 
   // ---------- HUD (event driven plus the heartbeat) ----------
   function hint() {
-    const has = (row) => state.machines.some((m) => m.machineRow === row);
-    if (!has('Machine.MineralExtractor')) return 'Goal: build a Mineral Extractor on Mars Surface.';
-    if (!has('Machine.ThermalGenerator')) return 'Goal: build a Thermal Generator for Energy Cells (Earth Orbit).';
-    if (!has('Machine.SilicateHarvester')) return 'Goal: build a Silicate Harvester in the Asteroid Belt.';
-    if (!has('Machine.BotanyPod')) return 'Goal: build a Botany Pod to grow Biomass.';
-    if (!state.spliceLevel) return 'Goal: use [Splice Genome] in the Gene Lab aboard the ship.';
-    if (state.discovered.length <= tuning.botany.starters.length) return 'Goal: sample wild plants on other worlds.';
-    if (!state.hybrids.length) return 'Goal: crossbreed two species in the Gene Lab.';
-    const route = Object.entries(data.research)
-      .find(([id, def]) => def.effect.startsWith('unlock:') && !state.research.done[id]);
-    if (route) {
-      return 'Goal: research ' + route[1].name + ' to reach ' + data.sectors[route[1].effect.split(':')[1]].name + '.';
-    }
-    if (game.canExpedition(state)) return 'Goal: start a New Expedition from the Logbook when you are ready.';
-    return 'All systems running. Try [Automated Mineral Export] at the Cargo Terminal.';
+    const goal = game.nextGoal(state);
+    return goal ? 'Next step: ' + goal.title + (goal.progress ? ' (' + goal.progress + ')' : '') + ' ›' : 'All steps done. Enjoy your garden. ›';
+  }
+
+  function newGame() {
+    state = game.newState(Date.now());
+    resetScene();
+    showPanel('welcome');
   }
 
   // Everything on screen is rebuilt from a fresh state.
@@ -1541,7 +1795,10 @@
     selectedDestination = null;
     selectedSeed = null;
     newHybrid = null;
-    parents = [];
+    cross = { a: null, b: null };
+    labTab = LAB_TABS[0];
+    gelNote = '';
+    restartArmed = false;
     openPanel = null;
     abortSequence();
     announcedDaily = false;
@@ -1578,6 +1835,8 @@
     renderActions();
     const ready = state.contracts.active.filter((c) => game.contractStatus(state, c).ready).length;
     $('missionsButton').textContent = ready ? 'Missions (' + ready + ')' : 'Missions';
+    const labButton = document.querySelector('[data-guide="station.lab"]');
+    if (labButton) labButton.textContent = state.gene.phase === 'result' ? 'Gene Lab (1)' : 'Gene Lab';
     const unread = game.codexNew(state).length;
     $('scienceButton').textContent = unread ? 'Science (' + unread + ')' : 'Science';
     renderPanel();
@@ -1628,8 +1887,8 @@
       bar.append(button('Collect All', collectAll, { className: 'btn ghost', guide: 'action.collect' }));
       bar.append(jumpButton(), missionsButton(), logbookButton());
       bar.append(button('Navigation', () => showPanel('pilot'), { className: 'btn ghost', guide: 'action.navigation' }));
-      bar.append(button('Return to Ship', () => { selectedDestination = hubRow; startJump(); },
-        { guide: 'action.return' }));
+      bar.append(button(state.location === startRow ? 'Board Ship' : 'Return to Ship',
+        () => { selectedDestination = hubRow; startJump(); }, { guide: 'action.return' }));
     }
   }
 
@@ -1652,6 +1911,7 @@
   function heartbeat() {
     // Rebuilding the panel between press and release would swallow the click.
     if (jump || pressing) return;
+    advanceGene();
     const exported = game.runExport(state, Date.now());
     const grown = game.runDrone(state, Date.now());
     if (grown && !sector) floatText(4, 6.5, '+' + grown + ' ' + resourceName(BIOMASS));
@@ -1742,6 +2002,17 @@
     }
   }
 
+  // Trees behind the field and the parked ship beside it. They stand outside the walkable tiles.
+  function homeScenery(t) {
+    const size = sector.size;
+    const trees = [[-1.4, 0.6, 1.1], [-1.5, 3.1, 0.85], [-1.3, 5.4, 1.2], [-1.5, 7.6, 0.9], [1.2, -1.4, 0.9],
+      [3.6, -1.5, 1.15], [6.1, -1.3, 0.8]];
+    const items = trees.map(([x, y, scale]) => ({ depth: x + y,
+      draw: () => props.tree(renderer, x, y, 0, t, { scale }) }));
+    items.push({ depth: size + 3, draw: () => props.lander(renderer, size + 0.4, 1.4, 0, t) });
+    return items;
+  }
+
   function draw(now) {
     const { ctx, view } = renderer;
     const t = calm ? 0 : now / 1000;
@@ -1774,6 +2045,7 @@
     }
     if (sector) {
       if (sector.theme === 'orbit') drawSolarPanels();
+      if (sector.theme === 'earth') items.push(...homeScenery(t));
       for (const tile of sector.tiles) items.push({ depth: tile.x + tile.y - 0.001, draw: () => drawTile(tile, t) });
     } else {
       drawHubShell(t);
@@ -1806,6 +2078,7 @@
       const crate = list.find((o) => o.type === 'crate');
       if (crate) renderer.label(crate.x + 0.5, crate.y + 0.5, 1.3, 'Delivery', '#8fd8bd');
     } else {
+      if (sector.theme === 'earth') renderer.label(sector.size + 1, 2.3, 1.9, 'Your Ship');
       for (const o of list.filter((c) => c.type === 'wild' && !state.discovered.includes(c.species))) {
         renderer.label(o.x + 0.5, o.y + 0.5, o.z + 1.5, 'New plant', '#8fd8bd');
       }
@@ -1831,7 +2104,7 @@
     const { spot } = guideTargets();
     if (spot && !openPanel && !jump) renderer.marker(spot.x, spot.y, spot.z, t);
 
-    if (jump && !calm) space.warp(ctx, view, Math.min(1, (now - jump.started) / (jump.seconds * 1000)), now / 1000);
+    if (jump && !jump.shuttle && !calm) space.warp(ctx, view, Math.min(1, (now - jump.started) / (jump.seconds * 1000)), now / 1000);
   }
 
   // ---------- movement and physics ----------
@@ -2041,6 +2314,7 @@
   $('tutorialSkip').addEventListener('click', () => { tutorial.skip(state); refresh(); });
   $('tutorialNext').addEventListener('click', () => { emit('ack'); refresh(); });
   $('help').addEventListener('click', () => showPanel('help'));
+  $('hint').addEventListener('click', () => { if (!blocked()) showPanel('journey'); });
   $('soundButton').addEventListener('click', () => showPanel('sound'));
   $('scienceButton').addEventListener('click', () => showPanel('science'));
   $('skip').addEventListener('click', () => {
@@ -2060,9 +2334,7 @@
     }
     node.dataset.armed = '';
     node.textContent = 'Reset save';
-    state = game.newState(Date.now());
-    resetScene();
-    showPanel('welcome');
+    newGame();
   });
 
   // ---------- boot ----------
@@ -2076,12 +2348,12 @@
     } else {
       // Returning players hear about the new content once.
       newsSince = state.news;
-      if (!(state.news >= 5)) showPanel('news');
+      if (!(state.news >= 6)) showPanel('news');
       if (saved && report.awaySeconds > 30 && Object.keys(report.gains).length) {
         toast('While you were away: ' + gainText(report.gains));
       }
     }
-    state.news = 5;
+    state.news = 6;
     save();
     setInterval(heartbeat, data.heartbeatSeconds * 1000);
     window.addEventListener('pagehide', save);

@@ -1,4 +1,5 @@
 ---,DisplayName,Sector,Kind,Resource,Amount,Count,Message,Look
+Event.Rain,"Warm Rain",Sector.Earth,rain,Res.Organic.Biomass,6,5,"A warm rain shower! Scoop up the puddles.",rainpool
 Event.DustDevil,"Dust Devil",Sector.MarsSurface,launch,Res.Mineral.Iron,60,1,"A dust devil! Run into it.",devil
 Event.Geyser,"Ice Geyser",Sector.EuropaIce,launch,Res.Mineral.Ice,45,1,"A geyser is erupting! Ride it.",geyser
 Event.Crystals,"Crystal Shower",Sector.AsteroidBelt,rain,Res.Mineral.Silicate,12,5,"Crystals are drifting in!",crystal

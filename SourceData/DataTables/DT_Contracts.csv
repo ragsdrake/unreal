@@ -2,17 +2,18 @@
 Contract.Sample,"Take samples of wild plants",sample,2,15,Res.Mineral.Iron,30,
 Contract.Harvest,"Harvest plants in the Greenhouse",harvest,3,15,Res.Energy.Cell,8,
 Contract.Iron,"Deliver Iron Ore",deliver:Res.Mineral.Iron,120,12,Res.Energy.Cell,6,
+Contract.Genome,"Finish a Genome Project in the Gene Lab",genome,1,20,Res.Energy.Cell,12,
 Contract.Meteor,"Recover meteorites or supply pods",meteor,2,18,Res.Mineral.Silicate,30,
 Contract.Splice,"Splice a new species",splice,1,25,Res.Energy.Cell,10,
 Contract.Upgrade,"Upgrade a machine",upgrade,1,15,Res.Mineral.Iron,60,
 Contract.Energy,"Deliver Energy Cells",deliver:Res.Energy.Cell,40,15,Res.Mineral.Iron,80,
 Contract.Biomass,"Deliver Biomass",deliver:Res.Organic.Biomass,150,18,Res.Mineral.Silicate,40,
-Contract.Mars,"Jump to Mars Surface",visit:Sector.MarsSurface,2,10,Res.Mineral.Iron,30,
-Contract.Silicate,"Deliver Silicate",deliver:Res.Mineral.Silicate,100,18,Res.Energy.Cell,10,
+Contract.Mars,"Jump to Mars Surface",visit:Sector.MarsSurface,2,10,Res.Mineral.Iron,30,Research.Mars
+Contract.Silicate,"Deliver Silicate",deliver:Res.Mineral.Silicate,100,18,Res.Energy.Cell,10,Research.Belt
 Contract.Garden,"Harvest a full garden",harvest,8,30,Res.Mineral.Silicate,60,
 Contract.Ice,"Deliver Water Ice",deliver:Res.Mineral.Ice,80,30,Res.Energy.Cell,25,Research.Europa
 Contract.Methane,"Deliver Methane",deliver:Res.Gas.Methane,60,35,Res.Mineral.Iron,200,Research.Titan
 Contract.Events,"Take part in world events",event,2,25,Res.Energy.Cell,12,
-Contract.Trade,"Trade with the travelling merchant",trade,2,20,Res.Mineral.Iron,60,
-Contract.Stardust,"Catch Stardust during jumps",stardust,8,20,Res.Mineral.Iron,50,
-Contract.Sequence,"Solve a gene sequence",sequence,1,20,Res.Energy.Cell,10,
+Contract.Trade,"Trade with the travelling merchant",trade,2,20,Res.Mineral.Iron,60,Research.Orbit
+Contract.Stardust,"Catch Stardust during jumps",stardust,8,20,Res.Mineral.Iron,50,Research.Orbit
+Contract.Sequence,"Solve a gene sequence",sequence,1,20,Res.Energy.Cell,10,genome:1

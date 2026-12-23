@@ -209,6 +209,7 @@
   };
 
   const SCENES = {
+    earth: { top: '#6fb3e8', bottom: '#d9f0f7', nebula: ['#ffffff', '#ffffff'], drift: 0, day: true },
     hub: { top: '#0f1230', bottom: '#232850', nebula: ['#5a3f8c', '#2f6c8c'], drift: 26 },
     orbit: { top: '#070b1f', bottom: '#152650', nebula: ['#2b4a8c', '#4b3a7a'], drift: 6 },
     mars: { top: '#1c1228', bottom: '#8a4a45', nebula: ['#7a3b4f', '#a5603f'], drift: 3 },
@@ -394,6 +395,34 @@
     // Blocks of about the given size in pixels, within a range that keeps coastlines readable and cheap.
     const blocks = (radius, pixel) => Math.max(34, Math.min(160, Math.round((radius * 2) / pixel)));
 
+    // Daylight on the home world: sun, block clouds and two rows of hills instead of stars.
+    function daySky(ctx, w, h, t) {
+      glow(ctx, w * 0.84, h * 0.16, Math.min(w, h) * 0.28, '#fff0b8', 0.95);
+      const sun = Math.min(w, h) * 0.07;
+      ctx.fillStyle = '#fff6cf';
+      ctx.fillRect(w * 0.84 - sun / 2, h * 0.16 - sun / 2, sun, sun);
+      const block = Math.max(6, Math.min(w, h) / 46);
+      for (let k = 0; k < 6; k++) {
+        const span = w + block * 16;
+        const x = ((hash(k, 21, 0) * span + t * (4 + 5 * hash(k, 22, 0))) % span) - block * 16;
+        const y = h * (0.06 + 0.3 * hash(k, 23, 0));
+        ctx.fillStyle = 'rgba(255,255,255,0.86)';
+        ctx.fillRect(x + block * 3, y, block * 6, block * 1.5);
+        ctx.fillRect(x, y + block * 1.5, block * 13, block * 2);
+        ctx.fillStyle = 'rgba(210,230,245,0.9)';
+        ctx.fillRect(x + block, y + block * 3.5, block * 11, block * 0.8);
+      }
+      for (const [base, rise, color] of [[0.66, 0.16, '#9cc6a8'], [0.76, 0.12, '#7fb487']]) {
+        const step = block * 3;
+        ctx.fillStyle = color;
+        for (let i = 0; i * step < w + step; i++) {
+          const height = (Math.sin(i * 0.33 + base * 9) + Math.sin(i * 0.11 + 2)) * 0.5 * h * rise;
+          const top = Math.round((h * base - height) / block) * block;
+          ctx.fillRect(i * step, top, step + 1, h - top);
+        }
+      }
+    }
+
     function draw(ctx, view, scene, t) {
       const look = SCENES[scene];
       const { width: w, height: h } = view;
@@ -402,6 +431,7 @@
       sky.addColorStop(1, look.bottom);
       ctx.fillStyle = sky;
       ctx.fillRect(0, 0, w, h);
+      if (look.day) return daySky(ctx, w, h, t);
       glow(ctx, w * (0.25 + 0.05 * Math.sin(t / 17)), h * 0.3, w * 0.45, look.nebula[0], 0.4);
       glow(ctx, w * (0.8 + 0.05 * Math.cos(t / 23)), h * 0.65, w * 0.4, look.nebula[1], 0.35);
 

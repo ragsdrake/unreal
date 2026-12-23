@@ -3,6 +3,7 @@
   'use strict';
 
   const THEMES = {
+    earth: { top: ['#9fcf7c', '#93c572', '#abd888'], side: '#8a6a4a', rock: '#a9a8b4', plant: '#4f9e63', sky: '#8fc7ee' },
     mars: { top: ['#dd9c7b', '#d39172', '#e3a684'], side: '#9d6253', rock: '#b4705d', plant: '#9cc68f', sky: '#3a2436' },
     orbit: { top: ['#b9c3d8', '#aeb8cf', '#c3ccdf'], side: '#6f7a99', rock: '#8d96b0', plant: '#8fd8bd', sky: '#121a36' },
     belt: { top: ['#9b8f9f', '#8f8394', '#a79baa'], side: '#5d5268', rock: '#7b6f86', plant: '#d9b8ee', sky: '#171329' },
@@ -306,6 +307,14 @@
       const fall = (t * 1.4 + x * 0.37 + y * 0.61) % 1;
       r.box(x + 0.46, y + 0.46, z + (1 - fall) * 2.2, 0.08, 0.08, 0.18, '#a9e8d4');
     },
+    rainpool(r, x, y, z, t, o) {
+      const grow = Math.min(1, o.age / 0.8);
+      const size = 0.72 * grow;
+      r.box(x + 0.5 - size / 2, y + 0.5 - size / 2, z, size, size, 0.05, '#4f97cc');
+      r.box(x + 0.5 - size / 4, y + 0.5 - size / 4, z + 0.05, size / 2, size / 2, 0.01, '#a9dcf5');
+      const fall = (t * 1.4 + x * 0.37 + y * 0.61) % 1;
+      r.box(x + 0.46, y + 0.46, z + (1 - fall) * 2.2, 0.07, 0.07, 0.18, '#cdeaff');
+    },
     relic(r, x, y, z, t) {
       r.shadow(x + 0.55, y + 0.55, z, 0.8);
       r.box(x + 0.2, y + 0.3, z, 0.6, 0.4, 0.1, '#7c7d8d');
@@ -318,6 +327,25 @@
 
   // Props. Each takes the renderer, a tile position and ground height; t is animation time in seconds.
   const props = {
+    tree(r, x, y, z, t, o) {
+      const s = o.scale;
+      const sway = Math.floor(t * 0.8 + x + y) % 2 ? 0.03 : 0;
+      r.box(x + 0.4, y + 0.4, z - 0.9, 0.2, 0.2, 0.9 + 0.55 * s, '#8a6a4a');
+      r.box(x + 0.12 + sway, y + 0.12, z + 0.5 * s, 0.76, 0.76, 0.5 * s, '#5fae6e');
+      r.box(x + 0.24 + sway, y + 0.24, z + 1 * s, 0.52, 0.52, 0.36 * s, '#7cc486');
+    },
+    // The research ship parked beside Earth Base.
+    lander(r, x, y, z, t) {
+      for (const [dx, dy] of [[0.15, 0.2], [0.95, 0.2], [0.15, 1.5], [0.95, 1.5]]) {
+        r.box(x + dx, y + dy, z - 0.9, 0.12, 0.12, 1.15, '#4b5182');
+      }
+      r.box(x, y, z + 0.25, 1.25, 1.8, 0.6, '#c3ccdf');
+      r.box(x + 0.15, y + 0.2, z + 0.85, 0.95, 1.2, 0.42, '#f4efe6');
+      r.box(x + 0.35, y + 1.4, z + 0.85, 0.55, 0.4, 0.3, '#6fc3e8');
+      r.box(x + 0.2, y + 1.8, z + 0.42, 0.85, 0.04, 0.22, '#f2a08b');
+      r.box(x + 0.55, y + 0.45, z + 1.27, 0.1, 0.1, 0.45, '#8d96c4');
+      r.box(x + 0.52, y + 0.42, z + 1.72, 0.16, 0.16, 0.14, Math.floor(t * 2) % 2 ? '#f6d37a' : '#f08a5d');
+    },
     planter(r, x, y, z, t, o) {
       r.shadow(x + 0.55, y + 0.55, z, 0.85);
       r.box(x + 0.08, y + 0.12, z, 0.84, 0.76, 0.24, '#d9896f');
