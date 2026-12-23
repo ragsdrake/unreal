@@ -1,0 +1,7 @@
+---,DisplayName,Sector,Kind,Resource,Amount,Count,Message,Look
+Event.DustDevil,"Dust Devil",Sector.MarsSurface,launch,Res.Mineral.Iron,60,1,"A dust devil! Run into it.",devil
+Event.Geyser,"Ice Geyser",Sector.EuropaIce,launch,Res.Mineral.Ice,45,1,"A geyser is erupting! Ride it.",geyser
+Event.Crystals,"Crystal Shower",Sector.AsteroidBelt,rain,Res.Mineral.Silicate,12,5,"Crystals are drifting in!",crystal
+Event.Methane,"Methane Rain",Sector.TitanDunes,rain,Res.Gas.Methane,8,5,"Methane rain! Scoop up the pools.",puddle
+Event.Flare,"Solar Flare",Sector.EarthOrbit,flare,Res.Energy.Cell,5,1,"Solar flare! Your machines surge.",
+Event.Relic,"Ancient Relic",Sector.LunarCrater,relic,,8,1,"Something glints in the crater.",relic

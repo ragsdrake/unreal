@@ -3,7 +3,7 @@
 > Durable project memory. Updated and re-output at the start of every working session.
 > Rule: no new C++ or Blueprint logic is generated without this context first.
 
-**Last Updated:** 2026-12-22
+**Last Updated:** 2026-12-23
 **Phase:** 3 — Logic Implementation + Content Spec (CODE COMPLETE, UE 5.5), plus a browser prototype that now runs ahead of the C++ in content. Next gates: prototype playtest feedback, editor-side verification (Phase 3c) on the user's machine.
 
 ---
@@ -22,12 +22,13 @@
 
 - **Browser prototype (`prototype/`):** playable core loop (hub, jumps, deploy, offline yield, splice, export, hull) with tutorial, help texts, per-location gravity (jump, hop, float, debris), live space backdrop and warp effect. Block diorama look is a prototype style choice. Shares CSVs/INI with Unreal via `tools/build_prototype_data.py`. Module map in `docs/PROTOTYPE.md`. Tests: `node --test prototype/tests/*.test.js`.
 - **Prototype content (not in Unreal yet):** Greenhouse with growth by timestamp, wild plants per world, species crossbreeding, machine levels, contracts and research (`DT_Flora`, `DT_Research`, `DT_Contracts`), meteorites and supply pods, two researched worlds (Europa Ice Shelf, Titan Dunes) with Ice Drill and Methane Pump, a ship wing and a harvest drone. Older saves are upgraded on load.
+- **Second content wave (prototype only):** Logbook (herbarium, 12 achievements, suit colors, read messages), radiant plants, a trader who docks on a timetable, one event per world (dust devil, geyser, crystals, methane rain, solar flare once per visit, lunar relic), 9 story messages, a robot helper, and New Expedition (restart that keeps the collection and pays Star Seeds as a permanent yield bonus). Tables: `DT_Achievements`, `DT_Trades`, `DT_WorldEvents`, `DT_Story`.
 
 ## 2. Known Bugs & Performance Bottlenecks
 
 - **BUG-001 / 002 / 003 (FIXED in C++, not compiled):** starting inventory from `DT_StartingInventory`; `UResourceYieldComponent::ConsumeYield` keeps fractions; `TryDeployMachine` enforces `AllowedMachineRows`. New watch-list items for the first build: `FStartingInventoryRow`, `ForeachRow` in `SeedStartingInventory`.
-- **PORT-001 (OPEN):** `DT_Flora`, `DT_Research` and `DT_Contracts` have no row structs; no C++ for planters, crossbreeding, machine levels, missions or finds. `DT_Machines`/`DT_Sectors` already list the new rows, so Unreal also needs `BP_IceDrill`, `BP_MethanePump` and the Europa/Titan levels and GP assets before those rows can be used.
-- **BALANCE-001 (OPEN):** contract amounts, research prices, grow times and upgrade costs are first guesses, not playtested by a person.
+- **PORT-001 (OPEN):** `DT_Flora`, `DT_Research`, `DT_Contracts`, `DT_Achievements`, `DT_Trades`, `DT_WorldEvents` and `DT_Story` have no row structs; no C++ for planters, crossbreeding, machine levels, missions, finds, events, trading, achievements or the expedition restart. `DT_Machines`/`DT_Sectors` already list the new rows, so Unreal also needs `BP_IceDrill`, `BP_MethanePump` and the Europa/Titan levels and GP assets before those rows can be used.
+- **BALANCE-001 (OPEN):** contract amounts, research prices, grow times, upgrade costs, trade offers, event rewards, achievement bonuses and the Star Seed rate are first guesses, not playtested by a person. Watch: the harvest drone plus the test button *skip 1 hour* earns harvest achievements very quickly.
 - **VERIFY-001 (OPEN, now the critical path):** still no compile — the toolchain lives on the user's machine. Watch-list, in order of likelihood: `Context->GetSeed()` / `bUseSeed` / `CanExecuteOnlyOnMainThread` signatures in the PCG elements, `UPCGComponent::Seed` public access in `APlanetarySector::TriggerGeneration`, `FFloatInterval` inline defaults. Everything else is standard UE API.
 - **VERIFY-002 (OPEN):** DataTable CSV import syntax for `TMap<FName,int64>` (BuildCosts) and `TArray<FName>` should be confirmed on first import; adjust the CSVs, not the structs, if the parser complains.
 - **KNOWN-001 (accepted for now):** record indices into `UIdleEconomySubsystem::DeployedMachines` are stable only because the array is append-only; machine removal/refunding (not yet a feature) must switch to stable IDs (GUID per record) before any delete path is added.
@@ -35,7 +36,7 @@
 
 ## 3. Next Immediate Steps
 
-0. Playtest the new content; adjust balance in `SourceData/`. Then port the content that stays (PORT-001). The grey-box trailer (`tools/trailer/`) shows the version before the content update.
+0. Playtest the new content; adjust balance in `SourceData/`. Then port the content that stays (PORT-001). The grey-box trailer (`tools/trailer/`) shows the version before both content updates.
    - After the game is content-complete (user request): sound design, compare own sounds with ElevenLabs.
    - Distribution and revenue options: see `docs/PUBLISHING.md`.
 1. **Phase 3c (user's machine):** generate project files, build `SpaceIdleBotanistEditor`, report compile errors (PCG watch-list first) for immediate fixes.

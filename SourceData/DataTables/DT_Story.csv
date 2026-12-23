@@ -1,0 +1,10 @@
+---,DisplayName,Trigger,Text
+Story.Drive,"The Seed Vault",jumps:1,"Mission Control here. Good, the drive still works. Earth's seed vault did not survive the storms. Your ship is the backup now. Grow it back."
+Story.Machine,"Night Shift",machines:1,"Clever. Those machines work while you sleep. We could learn from you down here."
+Story.Harvest,"First Harvest",harvests:1,"A real harvest in space. Send pictures. Actually, send seeds."
+Story.Species,"Five of a Kind",species:5,"Five species already. The botanists here are crying. Happy crying."
+Story.Hybrid,"Something New",hybrids:1,"That plant has never existed before. Please do not let it eat the crew."
+Story.Europa,"Under the Ice",research:Research.Europa,"The route to Europa is open. Something warm moves under the ice. Probably just geysers."
+Story.Relic,"A Carved Leaf",relics:1,"That relic is older than our solar system. And there is a leaf carved on it."
+Story.Titan,"Orange Skies",research:Research.Titan,"Titan confirmed. Bring a coat. When you are done there, we have a much bigger idea: a new star."
+Story.Expedition,"New Soil",expeditions:1,"New star, new soil. The Star Seeds remember everything you learned."

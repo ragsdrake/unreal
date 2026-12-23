@@ -1,0 +1,10 @@
+---,GiveResource,GiveAmount,GetResource,GetAmount,GetPoints,GetSpecies,Requires
+Trade.Silicate,Res.Mineral.Iron,200,Res.Mineral.Silicate,80,0,,
+Trade.Energy,Res.Mineral.Silicate,60,Res.Energy.Cell,25,0,,
+Trade.Iron,Res.Energy.Cell,20,Res.Mineral.Iron,150,0,,
+Trade.BioStudy,Res.Organic.Biomass,300,,0,12,,
+Trade.OreStudy,Res.Mineral.Iron,500,,0,10,,
+Trade.Lily,Res.Organic.Biomass,600,,0,0,Flora.CometLily,
+Trade.Orchid,Res.Mineral.Silicate,400,,0,0,Flora.NebulaOrchid,
+Trade.IceDeal,Res.Mineral.Ice,80,Res.Mineral.Silicate,200,0,,Research.Europa
+Trade.GasStudy,Res.Gas.Methane,50,,0,40,,Research.Titan

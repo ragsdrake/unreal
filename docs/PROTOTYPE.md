@@ -22,7 +22,8 @@ node --test prototype/tests/*.test.js     # game rules, content and tutorial
 | Starting inventory | `SourceData/DataTables/DT_StartingInventory.csv` | Yes (`FStartingInventoryRow`) |
 | Tutorial steps, help texts | `SourceData/DataTables/DT_{Tutorial,HelpTexts}.csv` | No, needs row structs and widgets |
 | Plants, research, contracts | `SourceData/DataTables/DT_{Flora,Research,Contracts}.csv` | No, needs row structs |
-| Hull, gene splice, hand gathering, sector layout, gravity, botany, upgrades, finds | `SourceData/Tuning/PrototypeTuning.json` | No, becomes DataTables once the values feel right |
+| Achievements, trader offers, world events, story messages | `SourceData/DataTables/DT_{Achievements,Trades,WorldEvents,Story}.csv` | No, needs row structs |
+| Hull, gene splice, hand gathering, sector layout, gravity, botany, upgrades, finds, events, trader, story pacing, expedition | `SourceData/Tuning/PrototypeTuning.json` | No, becomes DataTables once the values feel right |
 
 `prototype/js/data.js` is generated. Do not edit it.
 
@@ -45,6 +46,11 @@ node --test prototype/tests/*.test.js     # game rules, content and tutorial
 | `upgrade`, `upgradeCost` | `AIdleMachineBase`, `UIdleEconomySubsystem` | Does not exist, `UpgradeCurve` is unused |
 | `claim`, `research`, `lockOf` | new mission subsystem | Does not exist |
 | `recover` | none | New mechanic, prototype only |
+| `checkAchievements`, `statValue`, `yieldFactor` | new achievement subsystem | Does not exist |
+| `traderVisit`, `trade` | new trader actor or subsystem | Does not exist |
+| `eventOf`, `takeEventLoot` | new world event actor per sector | Does not exist |
+| `nextMessage`, `readMessage` | new story subsystem and widget | Does not exist |
+| `starSeedsFor`, `newExpedition` | `USIBSaveGame` reset with carried fields | Does not exist |
 | `gravity`, `jumpProfile`, `floats` | `UCharacterMovementComponent::GravityScale` on `ASIBCharacter` | Needs a `GravityScale` column in `FSectorDef` |
 | `js/tutorial.js` | new subsystem or widget | Does not exist |
 

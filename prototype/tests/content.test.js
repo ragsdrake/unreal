@@ -5,6 +5,8 @@ const { createGame, makeStream } = require('../js/core.js');
 const { props, THEMES } = require('../js/render.js').SIB_RENDER;
 
 const game = createGame(data);
+// Radiant plants are random; they get their own test.
+data.tuning.botany.radiantChance = 0;
 const T0 = 1_800_000_000_000;
 const BIOMASS = 'Res.Organic.Biomass';
 const rich = () => {
@@ -21,7 +23,8 @@ test('every machine can be drawn and every destination has a look', () => {
 test('a save from the first version gains the new fields and keeps its progress', () => {
   const state = game.newState(T0);
   game.deploy(state, 'Sector.MarsSurface', 'Machine.MineralExtractor', 0, T0);
-  for (const key of ['planters', 'discovered', 'hybrids', 'wild', 'research', 'contracts', 'news']) delete state[key];
+  for (const key of ['planters', 'discovered', 'hybrids', 'wild', 'research', 'contracts', 'news', 'stats',
+    'achievements', 'radiantFound', 'trade', 'story', 'starSeeds']) delete state[key];
   delete state.machines[0].level;
   const report = game.resume(state, T0 + 100_000);
   assert.strictEqual(report.gains['Res.Mineral.Iron'], 50);
@@ -109,13 +112,14 @@ test('contracts count actions, pay research points and rotate', () => {
 test('every contract goal can be tracked and every research effect is known', () => {
   for (const c of data.contracts) {
     const [kind, arg] = c.goal.split(':');
-    assert.ok(['sample', 'harvest', 'meteor', 'splice', 'upgrade', 'deliver', 'visit'].includes(kind), c.id);
+    assert.ok(['sample', 'harvest', 'meteor', 'splice', 'upgrade', 'deliver', 'visit', 'event', 'trade'].includes(kind),
+      c.id);
     if (kind === 'deliver') assert.ok(data.resources[arg], c.id);
     if (kind === 'visit') assert.ok(data.sectors[arg], c.id);
   }
   for (const [id, r] of Object.entries(data.research)) {
     const [kind, arg] = r.effect.split(':');
-    assert.ok(['speed', 'planters', 'storage', 'maxlevel', 'unlock', 'drone'].includes(kind), id);
+    assert.ok(['speed', 'planters', 'storage', 'maxlevel', 'unlock', 'drone', 'companion'].includes(kind), id);
     if (kind === 'unlock') assert.ok(data.sectors[arg], id);
     if (r.requires) assert.ok(data.research[r.requires], id);
   }
@@ -171,5 +175,102 @@ test('finds pay loot and research points', () => {
   const rand = makeStream(5);
   for (let i = 0; i < 60; i++) game.recover(state, rand);
   assert.strictEqual(state.research.points, 60 * data.tuning.events.researchPoints);
-  assert.strictEqual(state.discovered.length, Object.keys(data.flora).length, 'seeds turn up over time');
+  const findable = Object.values(data.flora).filter((f) => f.home !== 'Trader').length;
+  assert.strictEqual(state.discovered.length, findable, 'seeds turn up over time, trader species do not');
+});
+
+test('radiant plants pay more and are remembered', () => {
+  const state = game.newState(T0);
+  data.tuning.botany.radiantChance = 1;
+  game.plant(state, 0, 'Flora.ShipSprout', T0);
+  data.tuning.botany.radiantChance = 0;
+  const plain = data.flora['Flora.ShipSprout'].yield;
+  assert.strictEqual(game.harvest(state, 0, T0 + 45_000), plain * data.tuning.botany.radiantMultiplier);
+  assert.ok(state.radiantFound['Flora.ShipSprout']);
+  assert.deepStrictEqual(game.checkAchievements(state, T0).map((a) => a.id), ['Ach.FirstHarvest', 'Ach.Golden']);
+  assert.deepStrictEqual(game.unlockedSuits(state), ['Butter']);
+});
+
+test('achievements unlock once, pay from now on and use known stats', () => {
+  const state = game.newState(T0);
+  const machine = game.deploy(state, 'Sector.MarsSurface', 'Machine.MineralExtractor', 0, T0);
+  const iron = state.ledger['Res.Mineral.Iron'];
+  state.stats.harvests = 1;
+  assert.strictEqual(game.checkAchievements(state, T0 + 100_000).length, 1);
+  assert.strictEqual(state.ledger['Res.Mineral.Iron'] - iron, 50, 'the past is paid at the old rate');
+  assert.ok(Math.abs(game.rateOf(state, machine) - 0.5 * 1.02) < 1e-9);
+  assert.strictEqual(game.checkAchievements(state, T0 + 100_000).length, 0);
+  for (const a of data.achievements) {
+    assert.strictEqual(typeof game.statValue(state, a.stat), 'number', a.id);
+    const [kind, value] = a.bonus.split(':');
+    assert.ok(kind === 'yield' ? Number(value) > 0 : kind === 'suit' && data.tuning.botany.colors[value], a.id);
+  }
+});
+
+test('the trader keeps the same offers for a visit and each works once', () => {
+  const state = game.newState(T0);
+  const { periodSeconds, staySeconds, offers } = data.tuning.trader;
+  const start = Math.ceil(T0 / 1000 / periodSeconds) * periodSeconds * 1000;
+  assert.strictEqual(game.traderVisit(state, start + staySeconds * 1000), null);
+  for (const row of Object.keys(data.resources)) state.ledger[row] = 100000;
+  const first = game.traderVisit(state, start);
+  assert.strictEqual(first.offers.length, offers);
+  const offer = first.offers[0];
+  assert.ok(game.trade(state, offer.id, start + 1000));
+  assert.ok(!game.trade(state, offer.id, start + 2000));
+  assert.deepStrictEqual(game.traderVisit(state, start + 3000).offers.map((o) => o.id), first.offers.map((o) => o.id));
+  assert.strictEqual(state.stats.trades, 1);
+  assert.ok(!game.trade(state, offer.id, start + staySeconds * 1000 + 1), 'gone');
+  for (const t of data.trades) {
+    if (t.species) assert.strictEqual(data.flora[t.species].home, 'Trader', t.id);
+    if (t.requires) assert.ok(data.research[t.requires], t.id);
+  }
+});
+
+test('every world has an event that pays', () => {
+  const state = game.newState(T0);
+  game.deploy(state, 'Sector.EarthOrbit', 'Machine.ThermalGenerator', 0, T0);
+  for (const row of Object.keys(data.sectors).filter((r) => r !== data.tuning.hubRow)) {
+    assert.ok(game.eventOf(row), row);
+    const loot = game.takeEventLoot(state, row, true, T0);
+    assert.ok(loot.points > 0 || Object.values(loot.gains).some((n) => n > 0), row);
+  }
+  assert.strictEqual(state.stats.events, 6);
+  assert.strictEqual(state.stats.relics, 1);
+  // A flare gives five minutes of the machine's production.
+  assert.strictEqual(game.takeEventLoot(state, 'Sector.EarthOrbit', false, T0).gains['Res.Energy.Cell'], 60);
+});
+
+test('messages arrive one at a time as things happen', () => {
+  const state = game.newState(T0);
+  assert.strictEqual(game.nextMessage(state), null);
+  game.arrive(state, 'Sector.MarsSurface', T0);
+  game.deploy(state, 'Sector.MarsSurface', 'Machine.MineralExtractor', 0, T0);
+  assert.strictEqual(game.nextMessage(state).id, 'Story.Drive');
+  game.readMessage(state, 'Story.Drive');
+  assert.strictEqual(game.nextMessage(state).id, 'Story.Machine');
+  for (const m of data.story) {
+    const [kind, arg] = m.trigger.split(':');
+    assert.ok(kind === 'research' ? data.research[arg] : Number(arg) > 0, m.id);
+  }
+});
+
+test('a new expedition starts over, keeps the collection and pays Star Seeds', () => {
+  const state = rich();
+  assert.strictEqual(game.newExpedition(state, T0), 0);
+  for (const id of Object.keys(data.research)) state.research.done[id] = true;
+  state.contracts.completed = { 'Contract.Iron': 10 };
+  state.achievements['Ach.FirstHarvest'] = true;
+  const hybrid = game.crossbreed(state, 'Flora.ShipSprout', 'Flora.DeckFern');
+  game.deploy(state, 'Sector.MarsSurface', 'Machine.MineralExtractor', 0, T0);
+  const expected = Object.keys(data.research).length + 2;
+  assert.strictEqual(game.newExpedition(state, T0 + 1000), expected);
+  assert.strictEqual(state.starSeeds, expected);
+  assert.deepStrictEqual(state.machines, []);
+  assert.deepStrictEqual(state.research.done, {});
+  assert.deepStrictEqual(state.ledger, data.startingInventory);
+  assert.ok(state.discovered.includes(hybrid.id) && game.speciesOf(state, hybrid.id));
+  assert.ok(state.achievements['Ach.FirstHarvest']);
+  assert.strictEqual(state.stats.expeditions, 1);
+  assert.ok(Math.abs(game.yieldFactor(state) - (1.02 + expected * 0.1)) < 1e-9);
 });

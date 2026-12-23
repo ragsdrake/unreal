@@ -73,6 +73,26 @@ def build():
              "requires": row["Requires"]}
             for key, row in rows("DT_Contracts.csv")
         ],
+        "achievements": [
+            {"id": key, "name": row["DisplayName"], "text": row["Description"], "stat": row["Stat"],
+             "target": int(row["Target"]), "bonus": row["Bonus"]}
+            for key, row in rows("DT_Achievements.csv")
+        ],
+        "trades": [
+            {"id": key, "give": {row["GiveResource"]: int(row["GiveAmount"])},
+             "get": {row["GetResource"]: int(row["GetAmount"])} if row["GetResource"] else {},
+             "points": int(row["GetPoints"]), "species": row["GetSpecies"], "requires": row["Requires"]}
+            for key, row in rows("DT_Trades.csv")
+        ],
+        "worldEvents": {
+            row["Sector"]: {"id": key, "name": row["DisplayName"], "kind": row["Kind"], "resource": row["Resource"],
+                            "amount": int(row["Amount"]), "count": int(row["Count"]), "message": row["Message"], "look": row["Look"]}
+            for key, row in rows("DT_WorldEvents.csv")
+        },
+        "story": [
+            {"id": key, "title": row["DisplayName"], "trigger": row["Trigger"], "text": row["Text"]}
+            for key, row in rows("DT_Story.csv")
+        ],
         "heartbeatSeconds": ini_value("/Script/SpaceIdleBotanist.IdleEconomySubsystem", "HeartbeatIntervalSeconds"),
         "jumpChargeSeconds": ini_value("/Script/SpaceIdleBotanist.SectorTravelSubsystem", "JumpChargeSeconds"),
         "tuning": tuning,

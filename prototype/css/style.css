@@ -83,6 +83,13 @@ button:focus-visible { outline: 3px solid var(--butter); outline-offset: 2px; }
 .bar { height: 7px; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
 .bar div { height: 100%; background: var(--mint); }
 .btn.guide + .note { color: var(--paper); }
+.herbarium { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }
+.herbarium figure { margin: 0; padding: 4px; text-align: center; border: 1px solid var(--line); border-radius: 8px; }
+.herbarium figure.golden { border: 2px solid var(--butter); }
+.herbarium figcaption { font-size: 11px; line-height: 1.25; color: var(--muted); }
+.portrait { width: 56px; height: 56px; margin: 0 auto; cursor: default; }
+.portrait.unknown { filter: grayscale(1) brightness(0.45); }
+.help dt.earned { color: var(--butter); }
 .test { margin-top: 8px; color: var(--muted); font-size: 12px; }
 .link { background: none; border: 0; padding: 4px 6px; color: var(--muted); font: inherit; text-decoration: underline; cursor: pointer; }
 

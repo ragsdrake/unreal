@@ -6,3 +6,4 @@ Research.Overclock,"Overclock Manuals","Machines can reach level 5.",50,,,maxlev
 Research.Europa,"Cryo Shielding","Opens the jump route to Europa.",60,,,unlock:Sector.EuropaIce
 Research.Drone,"Harvest Drone","Ripe plants are harvested and replanted on their own.",90,"((Res.Mineral.Silicate, 150))",Research.Greenhouse,drone:1
 Research.Titan,"Haze Radar","Opens the jump route to Titan.",120,"((Res.Mineral.Ice, 120))",Research.Europa,unlock:Sector.TitanDunes
+Research.Companion,"Sprig Robot","A small helper follows you and fetches finds.",45,"((Res.Energy.Cell, 30))",,companion:1

@@ -7,3 +7,5 @@ Flora.BeltGlass,"Belt Glass",crystal,Snow,Sky,300,170,Sector.AsteroidBelt
 Flora.CraterCap,"Crater Cap",cap,Butter,Coral,240,135,Sector.LunarCrater
 Flora.EuropaLumen,"Europa Lumen",crystal,Sky,Mint,420,260,Sector.EuropaIce
 Flora.TitanBell,"Titan Bell",cap,Rose,Butter,480,310,Sector.TitanDunes
+Flora.CometLily,"Comet Lily",star,Snow,Coral,360,280,Trader
+Flora.NebulaOrchid,"Nebula Orchid",star,Lilac,Butter,540,460,Trader

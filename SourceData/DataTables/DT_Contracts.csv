@@ -12,3 +12,5 @@ Contract.Silicate,"Deliver Silicate",deliver:Res.Mineral.Silicate,100,18,Res.Ene
 Contract.Garden,"Harvest a full garden",harvest,8,30,Res.Mineral.Silicate,60,
 Contract.Ice,"Deliver Water Ice",deliver:Res.Mineral.Ice,80,30,Res.Energy.Cell,25,Research.Europa
 Contract.Methane,"Deliver Methane",deliver:Res.Gas.Methane,60,35,Res.Mineral.Iron,200,Research.Titan
+Contract.Events,"Take part in world events",event,2,25,Res.Energy.Cell,12,
+Contract.Trade,"Trade with the travelling merchant",trade,2,20,Res.Mineral.Iron,60,

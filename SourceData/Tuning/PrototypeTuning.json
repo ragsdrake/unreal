@@ -76,7 +76,8 @@
       "stalk",
       "crystal",
       "cap",
-      "vine"
+      "vine",
+      "star"
     ],
     "spliceBiomass": 30,
     "vigour": [
@@ -112,7 +113,9 @@
     "droneMaxCycles": 20,
     "maxGeneration": 4,
     "maxHybrids": 24,
-    "sampleShare": 0.5
+    "sampleShare": 0.5,
+    "radiantChance": 0.06,
+    "radiantMultiplier": 5
   },
   "upgrades": {
     "maxLevel": 3,
@@ -134,10 +137,26 @@
         8,
         18
       ]
-    }
+    },
+    "worldChance": 0.45,
+    "companionFetchSeconds": 6,
+    "launchBoost": 2
   },
   "missions": {
     "activeContracts": 3,
     "amountGrowth": 0.5
+  },
+  "trader": {
+    "periodSeconds": 300,
+    "staySeconds": 150,
+    "offers": 3
+  },
+  "expedition": {
+    "requires": "Research.Titan",
+    "yieldPerStarSeed": 0.1,
+    "contractsPerStarSeed": 5
+  },
+  "story": {
+    "gapSeconds": 60
   }
 }

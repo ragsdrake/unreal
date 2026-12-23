@@ -1,0 +1,13 @@
+---,DisplayName,Description,Stat,Target,Bonus
+Ach.FirstHarvest,"First Harvest","Harvest your first plant.",harvests,1,yield:0.02
+Ach.GreenThumb,"Green Thumb","Harvest 50 plants.",harvests,50,yield:0.05
+Ach.Collector,"Collector","Own 8 plant species.",species,8,yield:0.05
+Ach.Archive,"Living Archive","Own 16 plant species.",species,16,yield:0.1
+Ach.GeneSmith,"Gene Smith","Crossbreed 5 hybrids.",hybrids,5,yield:0.05
+Ach.Engineer,"Engineer","Build 8 machines.",machines,8,yield:0.05
+Ach.Reliable,"Reliable","Complete 15 contracts.",contracts,15,yield:0.05
+Ach.Flyer,"Frequent Flyer","Jump 25 times.",jumps,25,suit:Sky
+Ach.RockHound,"Rock Hound","Recover 10 finds.",finds,10,suit:Ember
+Ach.Storm,"Storm Chaser","Take part in 5 world events.",events,5,suit:Mint
+Ach.Merchant,"Good Business","Trade 10 times.",trades,10,suit:Rose
+Ach.Golden,"Golden Find","Harvest a radiant plant.",radiant,1,suit:Butter

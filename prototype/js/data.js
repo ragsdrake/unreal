@@ -251,7 +251,12 @@
     "station.missions": "Contracts earn Research Points. Research unlocks upgrades and new worlds.",
     "topic.plants": "Sample wild plants on other worlds to get seeds. Splice two species in the Gene Lab to create a new one.",
     "topic.meteors": "Now and then a meteorite lands, or a supply pod drifts by in low gravity. Grab it before it is gone.",
-    "topic.upgrades": "Open a machine to raise its level. Higher levels produce more."
+    "topic.upgrades": "Open a machine to raise its level. Higher levels produce more.",
+    "station.logbook": "Your plant collection, achievements, messages and the next expedition.",
+    "station.trader": "A travelling trader docks now and then. Each offer works once per visit.",
+    "topic.events": "Every world has its own event. Watch for the message and move quickly.",
+    "topic.radiant": "A few plants glow gold. They give five times the Biomass.",
+    "topic.expedition": "After unlocking Titan you can start over around a new star. You keep your plants and achievements, and Star Seeds raise every yield for good."
   },
   "flora": {
     "Flora.ShipSprout": {
@@ -325,6 +330,24 @@
       "grow": 480.0,
       "yield": 310,
       "home": "Sector.TitanDunes"
+    },
+    "Flora.CometLily": {
+      "name": "Comet Lily",
+      "shape": "star",
+      "color": "Snow",
+      "accent": "Coral",
+      "grow": 360.0,
+      "yield": 280,
+      "home": "Trader"
+    },
+    "Flora.NebulaOrchid": {
+      "name": "Nebula Orchid",
+      "shape": "star",
+      "color": "Lilac",
+      "accent": "Butter",
+      "grow": 540.0,
+      "yield": 460,
+      "home": "Trader"
     }
   },
   "research": {
@@ -387,6 +410,16 @@
       },
       "requires": "Research.Europa",
       "effect": "unlock:Sector.TitanDunes"
+    },
+    "Research.Companion": {
+      "name": "Sprig Robot",
+      "text": "A small helper follows you and fetches finds.",
+      "points": 45,
+      "costs": {
+        "Res.Energy.Cell": 30
+      },
+      "requires": "",
+      "effect": "companion:1"
     }
   },
   "contracts": [
@@ -532,6 +565,344 @@
         "Res.Mineral.Iron": 200
       },
       "requires": "Research.Titan"
+    },
+    {
+      "id": "Contract.Events",
+      "text": "Take part in world events",
+      "goal": "event",
+      "amount": 2,
+      "points": 25,
+      "reward": {
+        "Res.Energy.Cell": 12
+      },
+      "requires": ""
+    },
+    {
+      "id": "Contract.Trade",
+      "text": "Trade with the travelling merchant",
+      "goal": "trade",
+      "amount": 2,
+      "points": 20,
+      "reward": {
+        "Res.Mineral.Iron": 60
+      },
+      "requires": ""
+    }
+  ],
+  "achievements": [
+    {
+      "id": "Ach.FirstHarvest",
+      "name": "First Harvest",
+      "text": "Harvest your first plant.",
+      "stat": "harvests",
+      "target": 1,
+      "bonus": "yield:0.02"
+    },
+    {
+      "id": "Ach.GreenThumb",
+      "name": "Green Thumb",
+      "text": "Harvest 50 plants.",
+      "stat": "harvests",
+      "target": 50,
+      "bonus": "yield:0.05"
+    },
+    {
+      "id": "Ach.Collector",
+      "name": "Collector",
+      "text": "Own 8 plant species.",
+      "stat": "species",
+      "target": 8,
+      "bonus": "yield:0.05"
+    },
+    {
+      "id": "Ach.Archive",
+      "name": "Living Archive",
+      "text": "Own 16 plant species.",
+      "stat": "species",
+      "target": 16,
+      "bonus": "yield:0.1"
+    },
+    {
+      "id": "Ach.GeneSmith",
+      "name": "Gene Smith",
+      "text": "Crossbreed 5 hybrids.",
+      "stat": "hybrids",
+      "target": 5,
+      "bonus": "yield:0.05"
+    },
+    {
+      "id": "Ach.Engineer",
+      "name": "Engineer",
+      "text": "Build 8 machines.",
+      "stat": "machines",
+      "target": 8,
+      "bonus": "yield:0.05"
+    },
+    {
+      "id": "Ach.Reliable",
+      "name": "Reliable",
+      "text": "Complete 15 contracts.",
+      "stat": "contracts",
+      "target": 15,
+      "bonus": "yield:0.05"
+    },
+    {
+      "id": "Ach.Flyer",
+      "name": "Frequent Flyer",
+      "text": "Jump 25 times.",
+      "stat": "jumps",
+      "target": 25,
+      "bonus": "suit:Sky"
+    },
+    {
+      "id": "Ach.RockHound",
+      "name": "Rock Hound",
+      "text": "Recover 10 finds.",
+      "stat": "finds",
+      "target": 10,
+      "bonus": "suit:Ember"
+    },
+    {
+      "id": "Ach.Storm",
+      "name": "Storm Chaser",
+      "text": "Take part in 5 world events.",
+      "stat": "events",
+      "target": 5,
+      "bonus": "suit:Mint"
+    },
+    {
+      "id": "Ach.Merchant",
+      "name": "Good Business",
+      "text": "Trade 10 times.",
+      "stat": "trades",
+      "target": 10,
+      "bonus": "suit:Rose"
+    },
+    {
+      "id": "Ach.Golden",
+      "name": "Golden Find",
+      "text": "Harvest a radiant plant.",
+      "stat": "radiant",
+      "target": 1,
+      "bonus": "suit:Butter"
+    }
+  ],
+  "trades": [
+    {
+      "id": "Trade.Silicate",
+      "give": {
+        "Res.Mineral.Iron": 200
+      },
+      "get": {
+        "Res.Mineral.Silicate": 80
+      },
+      "points": 0,
+      "species": "",
+      "requires": ""
+    },
+    {
+      "id": "Trade.Energy",
+      "give": {
+        "Res.Mineral.Silicate": 60
+      },
+      "get": {
+        "Res.Energy.Cell": 25
+      },
+      "points": 0,
+      "species": "",
+      "requires": ""
+    },
+    {
+      "id": "Trade.Iron",
+      "give": {
+        "Res.Energy.Cell": 20
+      },
+      "get": {
+        "Res.Mineral.Iron": 150
+      },
+      "points": 0,
+      "species": "",
+      "requires": ""
+    },
+    {
+      "id": "Trade.BioStudy",
+      "give": {
+        "Res.Organic.Biomass": 300
+      },
+      "get": {},
+      "points": 12,
+      "species": "",
+      "requires": ""
+    },
+    {
+      "id": "Trade.OreStudy",
+      "give": {
+        "Res.Mineral.Iron": 500
+      },
+      "get": {},
+      "points": 10,
+      "species": "",
+      "requires": ""
+    },
+    {
+      "id": "Trade.Lily",
+      "give": {
+        "Res.Organic.Biomass": 600
+      },
+      "get": {},
+      "points": 0,
+      "species": "Flora.CometLily",
+      "requires": ""
+    },
+    {
+      "id": "Trade.Orchid",
+      "give": {
+        "Res.Mineral.Silicate": 400
+      },
+      "get": {},
+      "points": 0,
+      "species": "Flora.NebulaOrchid",
+      "requires": ""
+    },
+    {
+      "id": "Trade.IceDeal",
+      "give": {
+        "Res.Mineral.Ice": 80
+      },
+      "get": {
+        "Res.Mineral.Silicate": 200
+      },
+      "points": 0,
+      "species": "",
+      "requires": "Research.Europa"
+    },
+    {
+      "id": "Trade.GasStudy",
+      "give": {
+        "Res.Gas.Methane": 50
+      },
+      "get": {},
+      "points": 40,
+      "species": "",
+      "requires": "Research.Titan"
+    }
+  ],
+  "worldEvents": {
+    "Sector.MarsSurface": {
+      "id": "Event.DustDevil",
+      "name": "Dust Devil",
+      "kind": "launch",
+      "resource": "Res.Mineral.Iron",
+      "amount": 60,
+      "count": 1,
+      "message": "A dust devil! Run into it.",
+      "look": "devil"
+    },
+    "Sector.EuropaIce": {
+      "id": "Event.Geyser",
+      "name": "Ice Geyser",
+      "kind": "launch",
+      "resource": "Res.Mineral.Ice",
+      "amount": 45,
+      "count": 1,
+      "message": "A geyser is erupting! Ride it.",
+      "look": "geyser"
+    },
+    "Sector.AsteroidBelt": {
+      "id": "Event.Crystals",
+      "name": "Crystal Shower",
+      "kind": "rain",
+      "resource": "Res.Mineral.Silicate",
+      "amount": 12,
+      "count": 5,
+      "message": "Crystals are drifting in!",
+      "look": "crystal"
+    },
+    "Sector.TitanDunes": {
+      "id": "Event.Methane",
+      "name": "Methane Rain",
+      "kind": "rain",
+      "resource": "Res.Gas.Methane",
+      "amount": 8,
+      "count": 5,
+      "message": "Methane rain! Scoop up the pools.",
+      "look": "puddle"
+    },
+    "Sector.EarthOrbit": {
+      "id": "Event.Flare",
+      "name": "Solar Flare",
+      "kind": "flare",
+      "resource": "Res.Energy.Cell",
+      "amount": 5,
+      "count": 1,
+      "message": "Solar flare! Your machines surge.",
+      "look": ""
+    },
+    "Sector.LunarCrater": {
+      "id": "Event.Relic",
+      "name": "Ancient Relic",
+      "kind": "relic",
+      "resource": "",
+      "amount": 8,
+      "count": 1,
+      "message": "Something glints in the crater.",
+      "look": "relic"
+    }
+  },
+  "story": [
+    {
+      "id": "Story.Drive",
+      "title": "The Seed Vault",
+      "trigger": "jumps:1",
+      "text": "Mission Control here. Good, the drive still works. Earth's seed vault did not survive the storms. Your ship is the backup now. Grow it back."
+    },
+    {
+      "id": "Story.Machine",
+      "title": "Night Shift",
+      "trigger": "machines:1",
+      "text": "Clever. Those machines work while you sleep. We could learn from you down here."
+    },
+    {
+      "id": "Story.Harvest",
+      "title": "First Harvest",
+      "trigger": "harvests:1",
+      "text": "A real harvest in space. Send pictures. Actually, send seeds."
+    },
+    {
+      "id": "Story.Species",
+      "title": "Five of a Kind",
+      "trigger": "species:5",
+      "text": "Five species already. The botanists here are crying. Happy crying."
+    },
+    {
+      "id": "Story.Hybrid",
+      "title": "Something New",
+      "trigger": "hybrids:1",
+      "text": "That plant has never existed before. Please do not let it eat the crew."
+    },
+    {
+      "id": "Story.Europa",
+      "title": "Under the Ice",
+      "trigger": "research:Research.Europa",
+      "text": "The route to Europa is open. Something warm moves under the ice. Probably just geysers."
+    },
+    {
+      "id": "Story.Relic",
+      "title": "A Carved Leaf",
+      "trigger": "relics:1",
+      "text": "That relic is older than our solar system. And there is a leaf carved on it."
+    },
+    {
+      "id": "Story.Titan",
+      "title": "Orange Skies",
+      "trigger": "research:Research.Titan",
+      "text": "Titan confirmed. Bring a coat. When you are done there, we have a much bigger idea: a new star."
+    },
+    {
+      "id": "Story.Expedition",
+      "title": "New Soil",
+      "trigger": "expeditions:1",
+      "text": "New star, new soil. The Star Seeds remember everything you learned."
     }
   ],
   "heartbeatSeconds": 1.0,
@@ -614,7 +985,8 @@
         "stalk",
         "crystal",
         "cap",
-        "vine"
+        "vine",
+        "star"
       ],
       "spliceBiomass": 30,
       "vigour": [
@@ -650,7 +1022,9 @@
       "droneMaxCycles": 20,
       "maxGeneration": 4,
       "maxHybrids": 24,
-      "sampleShare": 0.5
+      "sampleShare": 0.5,
+      "radiantChance": 0.06,
+      "radiantMultiplier": 5
     },
     "upgrades": {
       "maxLevel": 3,
@@ -672,11 +1046,27 @@
           8,
           18
         ]
-      }
+      },
+      "worldChance": 0.45,
+      "companionFetchSeconds": 6,
+      "launchBoost": 2
     },
     "missions": {
       "activeContracts": 3,
       "amountGrowth": 0.5
+    },
+    "trader": {
+      "periodSeconds": 300,
+      "staySeconds": 150,
+      "offers": 3
+    },
+    "expedition": {
+      "requires": "Research.Titan",
+      "yieldPerStarSeed": 0.1,
+      "contractsPerStarSeed": 5
+    },
+    "story": {
+      "gapSeconds": 60
     }
   }
 };

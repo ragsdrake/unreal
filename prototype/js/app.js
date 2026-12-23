@@ -4,7 +4,7 @@
   const data = window.SIB_DATA;
   const game = window.SIB_CORE.createGame(data);
   const tutorial = window.SIB_TUTORIAL.createTutorial(data.tutorial);
-  const { createRenderer, props, THEMES } = window.SIB_RENDER;
+  const { createRenderer, props, flora, THEMES } = window.SIB_RENDER;
   const tuning = data.tuning;
   const hubRow = tuning.hubRow;
   const help = data.help;
@@ -37,7 +37,7 @@
   let state;
   let sector = null;
   const player = { x: 3.5, y: 3.5, path: [], then: null, workUntil: 0, moving: false, stride: 0, travelled: 0,
-    jumpStart: 0, air: 0 };
+    jumpStart: 0, air: 0, lift: 1 };
   let selectedDestination = null;
   let openPanel = null;
   let jump = null;
@@ -48,8 +48,15 @@
   let arrivedAt = 0;
   let pressing = false;
   const held = new Set();
-  let debris = null;
-  let debrisTimer = 0;
+  let finds = [];
+  let findTimer = 0;
+  let flareUntil = 0;
+  let flared = false;
+  let announcedVisit = -1;
+  let lastMessageAt = -Infinity;
+  let expeditionArmed = false;
+  const companion = { x: 3.5, y: 3.5, fetching: null };
+  const portraits = new Map();
   let selectedSeed = null;
   let parents = [];
   let newHybrid = null;
@@ -189,45 +196,101 @@
     sector = inHub ? null : game.layout(state.location, state.seeds[state.location]);
     const centre = inHub ? { x: 3.5, y: 3.5 }
       : { x: Math.floor(sector.size / 2) + 0.5, y: Math.floor(sector.size / 2) + 0.5 };
-    Object.assign(player, centre, { path: [], then: null, stride: 0, jumpStart: 0, air: 0 });
+    Object.assign(player, centre, { path: [], then: null, stride: 0, jumpStart: 0, air: 0, lift: 1 });
+    Object.assign(companion, { x: centre.x - 0.7, y: centre.y + 0.5, fetching: null });
+    flareUntil = 0;
+    flared = false;
     floats = [];
     particles = [];
     held.clear();
     arrivedAt = performance.now();
-    scheduleDebris();
+    scheduleFind();
     closePanel();
     refresh();
   }
 
-  // ---------- meteorites and supply pods ----------
-  function scheduleDebris() {
-    clearTimeout(debrisTimer);
-    debris = null;
+  // ---------- finds and world events ----------
+  function scheduleFind() {
+    clearTimeout(findTimer);
+    finds = [];
+    companion.fetching = null;
     if (!sector) return;
     const wait = events.minSeconds + Math.random() * (events.maxSeconds - events.minSeconds);
-    debrisTimer = setTimeout(spawnDebris, wait * 1000);
+    findTimer = setTimeout(spawnFind, wait * 1000);
   }
 
-  function spawnDebris() {
-    // Nothing lands during the tutorial or while nobody is looking.
-    if (!sector || jump || document.hidden || tutorial.current(state)) return scheduleDebris();
+  function freeTiles() {
     const [px, py] = tileOf();
     const taken = objects().filter((o) => o.type !== 'decor');
-    const free = sector.tiles.filter((t) => walkable(t.x, t.y) && (t.x !== px || t.y !== py)
+    return sector.tiles.filter((t) => walkable(t.x, t.y) && (t.x !== px || t.y !== py)
       && !taken.some((o) => o.x === t.x && o.y === t.y));
-    if (!free.length) return scheduleDebris();
-    const tile = free[Math.floor(Math.random() * free.length)];
-    const spot = { x: tile.x, y: tile.y, kind: game.floats(state.location) ? 'pod' : 'meteor', born: performance.now() };
-    debris = spot;
-    toast(spot.kind === 'pod' ? 'A supply pod is drifting by. Grab it!' : 'A meteorite is coming down!');
-    if (spot.kind === 'meteor' && !calm) {
+  }
+
+  function spawnFind() {
+    // Nothing lands during the tutorial or while nobody is looking.
+    if (!sector || jump || document.hidden || tutorial.current(state)) return scheduleFind();
+    const free = freeTiles();
+    if (!free.length) return scheduleFind();
+    const world = game.eventOf(state.location);
+    // One flare per visit, or staying put in orbit would pay far too much.
+    const spent = world?.kind === 'flare' && flared;
+    const event = world && !spent && Math.random() < events.worldChance ? world : null;
+    if (event?.kind === 'flare') return solarFlare(event);
+    const kind = event ? event.look : game.floats(state.location) ? 'pod' : 'meteor';
+    const group = { taken: false };
+    finds = [];
+    for (let i = 0; i < (event ? event.count : 1) && free.length; i++) {
+      const [tile] = free.splice(Math.floor(Math.random() * free.length), 1);
+      finds.push({ x: tile.x, y: tile.y, kind, event, group, born: performance.now() });
+    }
+    toast(event ? event.message
+      : kind === 'pod' ? 'A supply pod is drifting by. Grab it!' : 'A meteorite is coming down!');
+    const [first] = finds;
+    if (kind === 'meteor' && !calm) {
       setTimeout(() => {
-        if (debris === spot) {
-          burst(spot.x + 0.5, spot.y + 0.5, groundAt(spot.x, spot.y) + 0.2, ['#f6d37a', '#f08a5d', '#5a4a62'], 24);
+        if (finds.includes(first)) {
+          burst(first.x + 0.5, first.y + 0.5, groundAt(first.x, first.y) + 0.2, ['#f6d37a', '#f08a5d', '#5a4a62'], 24);
         }
       }, 1200);
     }
-    debrisTimer = setTimeout(scheduleDebris, events.lifeSeconds * 1000);
+    findTimer = setTimeout(scheduleFind, events.lifeSeconds * 1000);
+  }
+
+  // A flare needs no walking: the machines here surge at once.
+  function solarFlare(event) {
+    const loot = game.takeEventLoot(state, state.location, true, Date.now());
+    flareUntil = performance.now() + 2500;
+    flared = true;
+    toast(event.message + ' ' + gainText(loot.gains));
+    scheduleFind();
+    refresh();
+  }
+
+  function collectFind(find, byCompanion) {
+    if (!finds.includes(find)) return floatText(find.x + 0.5, find.y + 0.5, 'Too late');
+    finds = finds.filter((f) => f !== find);
+    const z = groundAt(find.x, find.y) + 0.6;
+    let text;
+    let extra = '';
+    if (find.event) {
+      const loot = game.takeEventLoot(state, state.location, !find.group.taken, Date.now());
+      find.group.taken = true;
+      text = loot.points ? '+' + loot.points + ' Research Points' : gainText(loot.gains);
+      if (find.event.kind === 'launch' && !byCompanion) {
+        player.jumpStart = performance.now();
+        player.lift = events.launchBoost;
+      }
+    } else {
+      const loot = game.recover(state, Math.random);
+      text = '+' + loot.amount + ' ' + resourceName(loot.resource);
+      extra = ', +' + loot.points + ' Research Points.'
+        + (loot.species ? ' New seed: ' + speciesName(loot.species) + '!' : '');
+    }
+    floatText(find.x + 0.5, find.y + 0.5, text);
+    toast((byCompanion ? 'Sprig fetched ' : '') + text + extra);
+    burst(find.x + 0.5, find.y + 0.5, z, ['#f6d37a', '#f4efe6'], 16);
+    if (!finds.length) scheduleFind();
+    refresh();
   }
 
   function objects() {
@@ -236,8 +299,9 @@
       for (let i = 0; i < game.planterCount(state); i++) {
         const planter = state.planters[i];
         list.push(Object.assign({ type: 'planter', w: 1, d: 1, planter: i, stage: game.growth(state, i, Date.now()),
-          look: planter ? lookOf(planter.species) : null }, planterSpot(i)));
+          look: planter ? lookOf(planter.species) : null, radiant: !!planter?.radiant }, planterSpot(i)));
       }
+      if (game.traderVisit(state, Date.now())) list.push({ type: 'trader', id: 'trader', x: 7, y: 2, w: 1, d: 1 });
       return list;
     }
     const theme = THEMES[sector.theme];
@@ -260,10 +324,10 @@
       list.push({ type: 'wild', x: w.x, y: w.y, w: 1, d: 1, z: groundAt(w.x, w.y), wildIndex: i, walkable: true,
         usable: true, stage: resting ? 0.4 : 1, look: lookOf(native), species: native, theme });
     });
-    if (debris) {
-      const age = calm ? 2 : (performance.now() - debris.born) / 1000;
-      list.push({ type: 'debris', x: debris.x, y: debris.y, w: 1, d: 1, z: groundAt(debris.x, debris.y), walkable: true,
-        usable: true, kind: debris.kind, age, left: events.lifeSeconds - (performance.now() - debris.born) / 1000, debris });
+    for (const find of finds) {
+      const seconds = (performance.now() - find.born) / 1000;
+      list.push({ type: 'debris', x: find.x, y: find.y, w: 1, d: 1, z: groundAt(find.x, find.y), walkable: true,
+        usable: true, kind: find.kind, age: calm ? 2 : seconds, left: events.lifeSeconds - seconds, find });
     }
     return list;
   }
@@ -319,14 +383,18 @@
 
   function harvestAll(indices) {
     let total = 0;
+    let golden = false;
     for (const i of indices) {
+      const radiant = !!state.planters[i]?.radiant;
       const amount = game.harvest(state, i, Date.now());
       if (!amount) continue;
       total += amount;
+      golden = golden || radiant;
       const spot = planterSpot(i);
-      burst(spot.x + 0.5, spot.y + 0.5, 0.8, ['#8fd8bd', '#f6d37a'], 9);
+      burst(spot.x + 0.5, spot.y + 0.5, 0.8, radiant ? ['#ffe08a', '#f6d37a', '#f4efe6'] : ['#8fd8bd', '#f6d37a'],
+        radiant ? 30 : 9);
     }
-    if (total) toast('Harvested: +' + total + ' ' + resourceName(BIOMASS));
+    if (total) toast((golden ? 'Radiant harvest! +' : 'Harvested: +') + total + ' ' + resourceName(BIOMASS));
     refresh();
   }
 
@@ -346,22 +414,11 @@
     refresh();
   }
 
-  function recoverDebris(o) {
-    if (debris !== o.debris) return floatText(o.x + 0.5, o.y + 0.5, 'Too late');
-    const loot = game.recover(state, Math.random);
-    floatText(o.x + 0.5, o.y + 0.5, '+' + loot.amount + ' ' + resourceName(loot.resource));
-    toast('+' + loot.amount + ' ' + resourceName(loot.resource) + ', +' + loot.points + ' Research Points.'
-      + (loot.species ? ' New seed: ' + speciesName(loot.species) + '!' : ''));
-    burst(o.x + 0.5, o.y + 0.5, o.z + 0.6, ['#f6d37a', '#f4efe6'], 18);
-    scheduleDebris();
-    refresh();
-  }
-
   function use(o) {
     player.workUntil = performance.now() + 700;
     if (o.planter !== undefined) return tendPlanter(o);
     if (o.id) return showPanel(o.id);
-    if (o.debris) return recoverDebris(o);
+    if (o.find) return collectFind(o.find);
     if (o.wildIndex !== undefined) return takeSample(o);
     if (o.machine) return showPanel('machine', o.machine.id);
     if (o.padIndex !== undefined) return showPanel('pad', o.padIndex);
@@ -447,7 +504,140 @@
     return chips;
   }
 
+  // A small picture of a species, drawn once with the same blocks as in the game.
+  function portrait(id, known) {
+    const key = id + (known ? '' : '?');
+    if (!portraits.has(key)) {
+      const canvas = element('canvas', known ? 'portrait' : 'portrait unknown');
+      canvas.width = 112;
+      canvas.height = 112;
+      const mini = createRenderer(canvas);
+      Object.assign(mini.view, { tw: 56, th: 28, ox: 28, oy: 46 });
+      mini.ctx.setTransform(2, 0, 0, 2, 0, 0);
+      const species = game.speciesOf(state, id);
+      flora(mini, -0.5, -0.5, 0, { shape: species.shape, color: tuning.botany.colors[species.color],
+        accent: tuning.botany.colors[species.accent] }, known ? 1 : 0.99, 0);
+      portraits.set(key, canvas);
+    }
+    return portraits.get(key);
+  }
+
+  const bonusText = (bonus) => {
+    const [kind, value] = bonus.split(':');
+    return kind === 'yield' ? '+' + Math.round(value * 100) + '% all yields' : value + ' suit color';
+  };
+
+  function launchExpedition() {
+    if (!expeditionArmed) {
+      expeditionArmed = true;
+      renderPanel();
+      return setTimeout(() => { expeditionArmed = false; renderPanel(); }, 4000);
+    }
+    expeditionArmed = false;
+    const gained = game.newExpedition(state, Date.now());
+    if (!gained) return;
+    resetScene();
+    toast('New expedition! +' + gained + ' Star Seeds.');
+  }
+
   const panels = {
+    trader(body) {
+      body.append(element('p', 'note', help['station.trader']));
+      const visit = game.traderVisit(state, Date.now());
+      if (!visit) {
+        body.append(element('p', null, 'The trader has left.'));
+        return 'Trader';
+      }
+      body.append(element('p', null, 'Leaving in ' + timeText(visit.leavesIn) + '.'));
+      for (const offer of visit.offers) {
+        const card = element('div', 'card');
+        const gets = [];
+        if (Object.keys(offer.get).length) gets.push(costText(offer.get));
+        if (offer.points) gets.push(offer.points + ' Research Points');
+        if (offer.species) {
+          const species = data.flora[offer.species];
+          gets.push(species.name + ' seed (ripe in ' + timeText(species.grow) + ', ' + species.yield + ' Biomass)');
+          card.append(portrait(offer.species, true));
+        }
+        card.append(element('p', null, 'You get: ' + gets.join(', ')),
+          element('p', 'note', 'You give: ' + costText(offer.give)));
+        const sold = game.traded(state, offer);
+        card.append(button(sold ? 'Done' : 'Trade', () => {
+          if (game.trade(state, offer.id, Date.now())) toast('Deal!');
+          refresh();
+        }, { disabled: sold || Object.keys(game.missingFor(state, offer.give)).length > 0 }));
+        body.append(card);
+      }
+      return 'Trader';
+    },
+
+    message(body, message) {
+      body.append(element('h3', null, message.title), element('p', null, message.text),
+        button('Close', () => { closePanel(); refresh(); }));
+      return 'Incoming Transmission';
+    },
+
+    logbook(body) {
+      body.append(element('p', 'note', help['station.logbook']));
+      const known = Object.keys(data.flora).filter((id) => state.discovered.includes(id)).length;
+      body.append(element('h3', null, 'Herbarium ' + known + '/' + Object.keys(data.flora).length
+        + (state.hybrids.length ? ' + ' + state.hybrids.length + ' hybrids' : '')));
+      const grid = element('div', 'herbarium');
+      for (const id of Object.keys(data.flora).concat(state.hybrids.map((h) => h.id))) {
+        const found = state.discovered.includes(id);
+        const home = data.flora[id]?.home;
+        const cell = element('figure', state.radiantFound[id] ? 'golden' : null);
+        cell.append(portrait(id, found), element('figcaption', null, found ? speciesName(id)
+          : home === 'Trader' ? 'Sold by the trader' : 'Grows on ' + data.sectors[home].name));
+        grid.append(cell);
+      }
+      body.append(grid);
+
+      const done = data.achievements.filter((a) => state.achievements[a.id]).length;
+      body.append(element('h3', null, 'Achievements ' + done + '/' + data.achievements.length));
+      const list = element('dl', 'help');
+      for (const a of data.achievements) {
+        const got = state.achievements[a.id];
+        list.append(element('dt', got ? 'earned' : null, (got ? '★ ' : '') + a.name),
+          element('dd', null, a.text + ' ' + (got ? '' : Math.min(game.statValue(state, a.stat), a.target) + '/'
+            + a.target + '. ') + 'Reward: ' + bonusText(a.bonus) + '.'));
+      }
+      body.append(list);
+
+      const suits = game.unlockedSuits(state);
+      if (suits.length) {
+        body.append(element('h3', null, 'Suit Color'));
+        const chips = element('div', 'chips');
+        for (const color of [null, ...suits]) {
+          chips.append(button(color || 'Standard', () => { state.suit = color; refresh(); },
+            { className: 'chip', pressed: (state.suit || null) === color }));
+        }
+        body.append(chips);
+      }
+
+      body.append(element('h3', null, 'New Expedition'), element('p', 'note', help['topic.expedition']));
+      if (state.starSeeds) {
+        body.append(element('p', null, 'Star Seeds: ' + state.starSeeds + ' (+'
+          + Math.round(state.starSeeds * tuning.expedition.yieldPerStarSeed * 100) + '% all yields)'));
+      }
+      if (game.canExpedition(state)) {
+        const gain = game.starSeedsFor(state);
+        body.append(button(expeditionArmed ? 'Click again: machines and resources are left behind'
+          : '[Launch New Expedition] +' + gain + ' Star Seeds', launchExpedition));
+      } else {
+        body.append(element('p', 'note', 'Unlock ' + data.research[tuning.expedition.requires].name + ' first.'));
+      }
+
+      const read = data.story.filter((m) => state.story.read.includes(m.id));
+      if (read.length) {
+        body.append(element('h3', null, 'Messages'));
+        const log = element('dl', 'help');
+        for (const m of read) log.append(element('dt', null, m.title), element('dd', null, m.text));
+        body.append(log);
+      }
+      return 'Logbook';
+    },
+
     welcome(body) {
       body.append(element('p', null, 'You are the botanist of a small research ship.'));
       const list = element('ul', 'fleet');
@@ -466,8 +656,9 @@
 
     news(body) {
       const list = element('ul', 'fleet');
-      for (const line of ['Greenhouse: grow, sample and crossbreed plants.', 'Missions: contracts and research.',
-        'Two new worlds: Europa and Titan.', 'Machine upgrades, meteorites and supply pods.']) {
+      for (const line of ['Logbook: herbarium, achievements and suit colors.', 'A trader docks at the ship now and then.',
+        'Every world has its own event.', 'Radiant plants, messages from home and a robot helper.',
+        'After Titan: start a New Expedition.']) {
         list.append(element('li', null, line));
       }
       body.append(list, button('Got it', () => { closePanel(); refresh(); }));
@@ -555,9 +746,11 @@
       };
       section('Basics', [['Controls', help['topic.controls']], ['Idle production', help['topic.offline']],
         ['Plants', help['topic.plants']], ['Upgrades', help['topic.upgrades']], ['Meteorites', help['topic.meteors']],
-        ['Gravity', help['topic.gravity']], ['Hull', help['topic.hull']]]);
+        ['Gravity', help['topic.gravity']], ['Hull', help['topic.hull']], ['World events', help['topic.events']],
+        ['Radiant plants', help['topic.radiant']], ['New expedition', help['topic.expedition']]]);
       section('Ship', stations.filter((s) => s.id).map((s) => [s.label, help['station.' + s.id]])
-        .concat([['Missions', help['station.missions']]]));
+        .concat([['Missions', help['station.missions']], ['Logbook', help['station.logbook']],
+          ['Trader', help['station.trader']]]));
       section('Machines', Object.entries(data.machines).map(([row, def]) => [def.name, help[row]]));
       section('Resources', Object.entries(data.resources).map(([row, def]) => [def.name, help[row]]));
       body.append(button('Restart Tutorial', () => { tutorial.start(state); closePanel(); refresh(); },
@@ -780,10 +973,35 @@
     if (route) {
       return 'Goal: research ' + route[1].name + ' to reach ' + data.sectors[route[1].effect.split(':')[1]].name + '.';
     }
+    if (game.canExpedition(state)) return 'Goal: start a New Expedition from the Logbook when you are ready.';
     return 'All systems running. Try [Automated Mineral Export] at the Cargo Terminal.';
   }
 
+  // Everything on screen is rebuilt from a fresh state.
+  function resetScene() {
+    jump = null;
+    selectedDestination = null;
+    selectedSeed = null;
+    newHybrid = null;
+    parents = [];
+    openPanel = null;
+    portraits.clear();
+    $('jumpOverlay').hidden = true;
+    $('actions').dataset.built = '';
+    $('ledger').textContent = '';
+    enterLocation();
+  }
+
+  function announceAchievements() {
+    const fresh = game.checkAchievements(state, Date.now());
+    if (!fresh.length) return;
+    // Wait a moment so the message about what just happened stays readable.
+    setTimeout(() => toast('Achievement: ' + fresh.map((a) => a.name + ' (' + bonusText(a.bonus) + ')').join(', ')),
+      1800);
+  }
+
   function refresh() {
+    announceAchievements();
     const now = Date.now();
     $('place').textContent = data.sectors[state.location].name;
     $('gravity').textContent = 'Gravity ' + game.gravity(state.location).toFixed(2) + ' g';
@@ -832,15 +1050,17 @@
       node.id = 'missionsButton';
       return node;
     };
+    const logbookButton = () => button('Logbook', () => { if (!blocked()) showPanel('logbook'); },
+      { className: 'btn ghost' });
     if (!sector) {
       for (const station of stations.filter((s) => s.id)) {
         bar.append(button(station.label, () => approach(station),
           { className: 'btn ghost', guide: 'station.' + station.id }));
       }
-      bar.append(missionsButton(), jumpButton());
+      bar.append(missionsButton(), logbookButton(), jumpButton());
     } else {
       bar.append(button('Collect All', collectAll, { className: 'btn ghost', guide: 'action.collect' }));
-      bar.append(jumpButton(), missionsButton());
+      bar.append(jumpButton(), missionsButton(), logbookButton());
       bar.append(button('Navigation', () => showPanel('pilot'), { className: 'btn ghost', guide: 'action.navigation' }));
       bar.append(button('Return to Ship', () => { selectedDestination = hubRow; startJump(); },
         { guide: 'action.return' }));
@@ -870,6 +1090,29 @@
     if (grown && !sector) floatText(4, 6.5, '+' + grown + ' ' + resourceName(BIOMASS));
     refresh();
     if (Object.keys(exported).length) emit('collected');
+    visitors();
+  }
+
+  // Things that turn up on their own: the trader, messages from home and the helper's errands.
+  function visitors() {
+    const visit = game.traderVisit(state, Date.now()) && state.trade.visit;
+    if (!sector && visit !== null && visit !== announcedVisit && !tutorial.current(state)) {
+      announcedVisit = visit;
+      toast('A trader has docked at the ship.');
+    }
+    if (game.hasCompanion(state) && !companion.fetching) {
+      companion.fetching = finds.find((f) => f.event?.kind !== 'launch'
+        && performance.now() - f.born > events.companionFetchSeconds * 1000) || null;
+    }
+    const idle = !openPanel && !jump && !player.path.length && !held.size && !tutorial.current(state);
+    // Messages are spaced out so they never pile up on the screen.
+    const due = performance.now() - lastMessageAt > tuning.story.gapSeconds * 1000;
+    const message = idle && due && game.nextMessage(state);
+    if (message) {
+      lastMessageAt = performance.now();
+      game.readMessage(state, message.id);
+      showPanel('message', message);
+    }
   }
 
   // ---------- drawing (presentation only, no economy math) ----------
@@ -959,6 +1202,9 @@
       for (const tile of sector.tiles) items.push({ depth: tile.x + tile.y - 0.001, draw: () => drawTile(tile, t) });
     } else {
       drawHubShell(t);
+      if (list.some((o) => o.type === 'trader')) {
+        items.push({ depth: 100, draw: () => props.tradership(renderer, HUB.cols + 0.7, 1.6, 0.2, t) });
+      }
     }
 
     const [px, py] = tileOf();
@@ -966,8 +1212,13 @@
     const mode = player.moving ? 'walk' : now < player.workUntil ? 'work' : 'idle';
     const stepFrame = Math.floor((now / 1000) * (mode === 'work' ? 5 : 8));
     const depth = player.air > 0.9 ? 1000 : Math.floor(player.x + 0.2) + Math.floor(player.y + 0.2) + 0.25;
+    const suit = state.suit ? tuning.botany.colors[state.suit] : null;
     items.push({ depth,
-      draw: () => renderer.character(player.x, player.y, ground, stepFrame, mode, player.air, floating) });
+      draw: () => renderer.character(player.x, player.y, ground, stepFrame, mode, player.air, floating, suit) });
+    if (game.hasCompanion(state)) {
+      items.push({ depth: Math.floor(companion.x) + Math.floor(companion.y) + 0.4, draw: () => props.sprig(renderer,
+        companion.x - 0.5, companion.y - 0.5, groundAt(Math.floor(companion.x), Math.floor(companion.y)), t) });
+    }
     items.sort((a, b) => a.depth - b.depth).forEach((item) => item.draw());
 
     for (const p of particles) renderer.box(p.x, p.y, p.z, p.size, p.size, p.size, p.color);
@@ -976,12 +1227,16 @@
       for (const s of stations.filter((o) => o.id)) {
         renderer.label(s.x + s.w / 2, s.y + s.d / 2, s.virtual ? 1.5 : 1.9, s.label);
       }
+      if (list.some((o) => o.type === 'trader')) renderer.label(7.5, 2.5, 1.8, 'Trader', '#f6d37a');
     } else {
       for (const o of list.filter((c) => c.type === 'wild' && !state.discovered.includes(c.species))) {
         renderer.label(o.x + 0.5, o.y + 0.5, o.z + 1.5, 'New plant', '#8fd8bd');
       }
-      for (const o of list.filter((c) => c.debris && c.age > 1.2)) {
-        renderer.label(o.x + 0.5, o.y + 0.5, o.z + 1.7, o.kind === 'pod' ? 'Supply Pod' : 'Meteorite', '#f6d37a');
+      // One label per find or event is enough.
+      const [shown] = list.filter((c) => c.find && c.age > 1.2);
+      if (shown) {
+        renderer.label(shown.x + 0.5, shown.y + 0.5, shown.z + 2, shown.find.event ? shown.find.event.name
+          : shown.kind === 'pod' ? 'Supply Pod' : 'Meteorite', '#f6d37a');
       }
       for (const o of list.filter((c) => c.machine)) {
         const waiting = pendingLabels.get(o.machine.id) || 0;
@@ -991,6 +1246,10 @@
     floats = floats.filter((f) => now - f.born < 1400);
     for (const f of floats) renderer.label(f.x, f.y, 1.4 + (now - f.born) / 900, f.text, '#8fd8bd');
     space.dust(ctx, view, scene, t);
+    if (now < flareUntil && !calm) {
+      ctx.fillStyle = 'rgba(255,214,120,' + 0.45 * ((flareUntil - now) / 2500) + ')';
+      ctx.fillRect(0, 0, view.width, view.height);
+    }
 
     const { spot } = guideTargets();
     if (spot && !openPanel && !jump) renderer.marker(spot.x, spot.y, spot.z, t);
@@ -1062,19 +1321,35 @@
     }
     if (player.jumpStart) {
       const profile = game.jumpProfile(state.location, boost);
-      const phase = (now - player.jumpStart) / (profile.seconds * 1000);
+      // A geyser or dust devil throws the crew member much higher than a jump.
+      const height = profile.height * player.lift;
+      const phase = (now - player.jumpStart) / (profile.seconds * Math.sqrt(player.lift) * 1000);
       if (phase >= 1) {
         player.jumpStart = 0;
+        player.lift = 1;
         if (!floating) {
           const [px, py] = tileOf();
           const dustColor = sector ? THEMES[sector.theme].top[1] : '#c3ccdf';
           burst(player.x, player.y, groundAt(px, py) + 0.05, [dustColor], 9);
         }
       } else if (phase > 0) {
-        air += profile.height * 4 * phase * (1 - phase);
+        air += height * 4 * phase * (1 - phase);
       }
     }
     player.air = air;
+    moveCompanion(seconds);
+  }
+
+  function moveCompanion(seconds) {
+    const goal = companion.fetching;
+    const target = goal ? { x: goal.x + 0.5, y: goal.y + 0.5 } : { x: player.x - 0.75, y: player.y + 0.45 };
+    const ease = Math.min(1, seconds * (goal ? 2.5 : 3.5));
+    companion.x += (target.x - companion.x) * ease;
+    companion.y += (target.y - companion.y) * ease;
+    if (goal && Math.hypot(target.x - companion.x, target.y - companion.y) < 0.2) {
+      companion.fetching = null;
+      collectFind(goal, true);
+    }
   }
 
   function physics(seconds) {
@@ -1156,7 +1431,7 @@
       const reach = objects().filter((o) => touches(o, x, y) && (o.usable || o.id || o.planter !== undefined
         || o.padIndex !== undefined || o.boulderIndex !== undefined));
       // A find on the ground goes first, since it does not wait.
-      const near = reach.find((o) => o.debris) || reach[0];
+      const near = reach.find((o) => o.find) || reach[0];
       if (near) use(near);
     } else if (key === 'escape') {
       closePanel();
@@ -1191,16 +1466,8 @@
     }
     node.dataset.armed = '';
     node.textContent = 'Reset save';
-    jump = null;
     state = game.newState(Date.now());
-    selectedDestination = null;
-    selectedSeed = null;
-    newHybrid = null;
-    parents = [];
-    openPanel = null;
-    $('actions').dataset.built = '';
-    $('ledger').textContent = '';
-    enterLocation();
+    resetScene();
     showPanel('welcome');
   });
 
@@ -1214,12 +1481,12 @@
       showPanel('welcome');
     } else {
       // Returning players hear about the new content once.
-      if (!state.news) showPanel('news');
+      if (!(state.news >= 3)) showPanel('news');
       if (saved && report.awaySeconds > 30 && Object.keys(report.gains).length) {
         toast('While you were away: ' + gainText(report.gains));
       }
     }
-    state.news = 2;
+    state.news = 3;
     save();
     setInterval(heartbeat, data.heartbeatSeconds * 1000);
     window.addEventListener('pagehide', save);

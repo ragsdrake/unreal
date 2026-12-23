@@ -25,3 +25,8 @@ station.missions,"Contracts earn Research Points. Research unlocks upgrades and 
 topic.plants,"Sample wild plants on other worlds to get seeds. Splice two species in the Gene Lab to create a new one."
 topic.meteors,"Now and then a meteorite lands, or a supply pod drifts by in low gravity. Grab it before it is gone."
 topic.upgrades,"Open a machine to raise its level. Higher levels produce more."
+station.logbook,"Your plant collection, achievements, messages and the next expedition."
+station.trader,"A travelling trader docks now and then. Each offer works once per visit."
+topic.events,"Every world has its own event. Watch for the message and move quickly."
+topic.radiant,"A few plants glow gold. They give five times the Biomass."
+topic.expedition,"After unlocking Titan you can start over around a new star. You keep your plants and achievements, and Star Seeds raise every yield for good."

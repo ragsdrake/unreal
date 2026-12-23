@@ -45,7 +45,7 @@
         location: hubRow,
         boulders: {},
         lastSessionAt: now,
-        news: 2,
+        news: 3,
       });
     }
 
@@ -58,6 +58,14 @@
       state.research = state.research || { points: 0, done: {} };
       state.contracts = state.contracts || { active: [], completed: {} };
       for (const machine of state.machines) machine.level = machine.level || 1;
+      const completed = Object.values(state.contracts.completed).reduce((sum, n) => sum + n, 0);
+      state.stats = Object.assign({ harvests: 0, jumps: 0, machines: state.machines.length, finds: 0, radiant: 0,
+        events: 0, trades: 0, contracts: completed, relics: 0, planted: 0, expeditions: 0 }, state.stats);
+      state.achievements = state.achievements || {};
+      state.radiantFound = state.radiantFound || {};
+      state.trade = state.trade || { visit: -1, offers: [], used: [] };
+      state.story = state.story || { read: [] };
+      state.starSeeds = state.starSeeds || 0;
       fillContracts(state);
       return state;
     }
@@ -77,6 +85,17 @@
     const maxLevel = (state) => bonus(state, 'maxlevel', tuning.upgrades.maxLevel);
     const planterCount = (state) => tuning.botany.planters + bonus(state, 'planters', 0);
     const hasDrone = (state) => bonus(state, 'drone', 0) > 0;
+    const hasCompanion = (state) => bonus(state, 'companion', 0) > 0;
+
+    // Permanent bonus from achievements and Star Seeds; applies to machines and plants.
+    function yieldFactor(state) {
+      let extra = state.starSeeds * tuning.expedition.yieldPerStarSeed;
+      for (const a of data.achievements) {
+        const [kind, value] = a.bonus.split(':');
+        if (kind === 'yield' && state.achievements[a.id]) extra += Number(value);
+      }
+      return 1 + extra;
+    }
 
     // The research that still keeps a destination closed, or null.
     function lockOf(state, sectorRow) {
@@ -94,7 +113,7 @@
     function rateOf(state, machine) {
       const def = data.machines[machine.machineRow];
       const level = 1 + tuning.upgrades.yieldPerLevel * ((machine.level || 1) - 1);
-      return def.yieldPerSecond * level * multiplier(state, def.resource);
+      return def.yieldPerSecond * level * multiplier(state, def.resource) * yieldFactor(state);
     }
 
     function capSeconds(state, machine) {
@@ -162,6 +181,7 @@
       if (!trySpend(state, data.machines[machineRow].costs)) return null;
       const machine = { id: state.nextId++, machineRow, sectorRow, pad, level: 1, deployedAt: now, lastCollectAt: now };
       state.machines.push(machine);
+      state.stats.machines += 1;
       return machine;
     }
 
@@ -206,8 +226,13 @@
     // ---------- botany (UPlanterComponent, AGeneLab) ----------
     const speciesOf = (state, id) => data.flora[id] || state.hybrids.find((h) => h.id === id) || null;
     const nativeOf = (sectorRow) => Object.keys(data.flora).find((id) => data.flora[id].home === sectorRow) || null;
-    const harvestAmount = (state, id) =>
-      Math.round(speciesOf(state, id).yield * multiplier(state, tuning.botany.resource));
+    const harvestAmount = (state, id, radiant) => Math.round(speciesOf(state, id).yield
+      * multiplier(state, tuning.botany.resource) * yieldFactor(state) * (radiant ? tuning.botany.radiantMultiplier : 1));
+
+    function countRadiant(state, planter) {
+      state.stats.radiant += 1;
+      state.radiantFound[planter.species] = true;
+    }
 
     function discover(state, id) {
       if (state.discovered.includes(id)) return false;
@@ -226,15 +251,20 @@
     function plant(state, index, id, now) {
       if (index < 0 || index >= planterCount(state) || state.planters[index]) return false;
       if (!state.discovered.includes(id)) return false;
-      state.planters[index] = { species: id, plantedAt: now };
+      state.stats.planted += 1;
+      const rand = makeStream(hashString(state.entropy + ':plant:' + state.stats.planted));
+      state.planters[index] = { species: id, plantedAt: now, radiant: rand() < tuning.botany.radiantChance };
       return true;
     }
 
     function harvest(state, index, now) {
       if (growth(state, index, now) !== 1) return 0;
-      const amount = harvestAmount(state, state.planters[index].species);
+      const planter = state.planters[index];
+      const amount = harvestAmount(state, planter.species, planter.radiant);
+      if (planter.radiant) countRadiant(state, planter);
       delete state.planters[index];
       addResource(state, tuning.botany.resource, amount);
+      state.stats.harvests += 1;
       track(state, 'harvest', 1);
       return amount;
     }
@@ -250,6 +280,12 @@
         const cycles = Math.min(ripe, tuning.botany.droneMaxCycles);
         planter.plantedAt = ripe > cycles ? now : planter.plantedAt + cycles * grow;
         total += cycles * harvestAmount(state, planter.species);
+        if (planter.radiant) {
+          total += harvestAmount(state, planter.species, true) - harvestAmount(state, planter.species);
+          countRadiant(state, planter);
+          planter.radiant = false;
+        }
+        state.stats.harvests += cycles;
         track(state, 'harvest', cycles);
       }
       if (total) addResource(state, tuning.botany.resource, total);
@@ -352,6 +388,7 @@
       if (status.delivers) trySpend(state, { [status.delivers]: status.amount });
       for (const [resource, amount] of Object.entries(status.def.reward)) addResource(state, resource, amount);
       state.research.points += status.def.points;
+      state.stats.contracts += 1;
       state.contracts.completed[id] = (state.contracts.completed[id] || 0) + 1;
       state.contracts.active.splice(index, 1);
       fillContracts(state, id);
@@ -395,14 +432,135 @@
       const amount = low + Math.floor(rand() * (high - low + 1));
       addResource(state, resource, amount);
       state.research.points += rules.researchPoints;
-      const unknown = Object.keys(data.flora).filter((id) => !state.discovered.includes(id));
+      // Trader species can only be bought.
+      const unknown = Object.keys(data.flora)
+        .filter((id) => data.flora[id].home !== 'Trader' && !state.discovered.includes(id));
       let species = null;
       if (unknown.length && rand() < rules.seedChance) {
         species = unknown[Math.floor(rand() * unknown.length)];
         discover(state, species);
       }
+      state.stats.finds += 1;
       track(state, 'meteor', 1);
       return { resource, amount, points: rules.researchPoints, species };
+    }
+
+    // ---------- achievements ----------
+    function statValue(state, stat) {
+      if (stat === 'species') return state.discovered.length;
+      if (stat === 'hybrids') return state.hybrids.length;
+      return state.stats[stat] || 0;
+    }
+
+    function checkAchievements(state, now) {
+      const fresh = data.achievements.filter((a) => !state.achievements[a.id] && statValue(state, a.stat) >= a.target);
+      // Settle first, so a new yield bonus does not reprice time that has already passed.
+      if (fresh.some((a) => a.bonus.startsWith('yield:'))) collectWhere(state, now, () => true);
+      for (const a of fresh) state.achievements[a.id] = true;
+      return fresh;
+    }
+
+    const unlockedSuits = (state) => data.achievements
+      .filter((a) => state.achievements[a.id] && a.bonus.startsWith('suit:')).map((a) => a.bonus.split(':')[1]);
+
+    // ---------- travelling trader ----------
+    // Docks on a fixed rhythm; the offers are fixed for the whole visit, so reloading cannot re-roll them.
+    function traderVisit(state, now) {
+      const { periodSeconds, staySeconds, offers } = tuning.trader;
+      const seconds = now / 1000;
+      const into = seconds % periodSeconds;
+      if (into >= staySeconds) return null;
+      const visit = Math.floor(seconds / periodSeconds);
+      if (state.trade.visit !== visit) {
+        const rand = makeStream(hashString(state.entropy + ':trade:' + visit));
+        const pool = data.trades.filter((t) => (!t.requires || state.research.done[t.requires])
+          && !(t.species && state.discovered.includes(t.species)));
+        const chosen = [];
+        while (chosen.length < offers && pool.length) {
+          chosen.push(pool.splice(Math.floor(rand() * pool.length), 1)[0].id);
+        }
+        state.trade = { visit, offers: chosen, used: [] };
+      }
+      return { offers: state.trade.offers.map((id) => data.trades.find((t) => t.id === id)).filter(Boolean),
+        leavesIn: Math.ceil(staySeconds - into) };
+    }
+
+    const traded = (state, offer) => state.trade.used.includes(offer.id)
+      || (!!offer.species && state.discovered.includes(offer.species));
+
+    function trade(state, id, now) {
+      const offer = traderVisit(state, now)?.offers.find((t) => t.id === id);
+      if (!offer || traded(state, offer) || !trySpend(state, offer.give)) return false;
+      for (const [resource, amount] of Object.entries(offer.get)) addResource(state, resource, amount);
+      state.research.points += offer.points;
+      if (offer.species) discover(state, offer.species);
+      state.trade.used.push(id);
+      state.stats.trades += 1;
+      track(state, 'trade', 1);
+      return true;
+    }
+
+    // ---------- world events ----------
+    const eventOf = (sectorRow) => data.worldEvents[sectorRow] || null;
+
+    // One pickup of an event. `first` marks the first one, which counts as taking part.
+    function takeEventLoot(state, sectorRow, first, now) {
+      const event = eventOf(sectorRow);
+      const gains = {};
+      let points = 0;
+      const give = (resource, amount) => {
+        if (amount <= 0) return;
+        gains[resource] = (gains[resource] || 0) + amount;
+        addResource(state, resource, amount);
+      };
+      if (event.kind === 'relic') {
+        points = event.amount;
+        state.research.points += points;
+        state.stats.relics += 1;
+      } else if (event.kind === 'flare') {
+        // Every machine here gets `amount` minutes of production at once.
+        for (const machine of state.machines.filter((m) => m.sectorRow === sectorRow)) {
+          give(data.machines[machine.machineRow].resource, Math.floor(rateOf(state, machine) * event.amount * 60));
+        }
+        if (!Object.keys(gains).length) give(event.resource, event.amount);
+      } else {
+        give(event.resource, event.amount);
+      }
+      if (first) {
+        state.stats.events += 1;
+        track(state, 'event', 1);
+      }
+      return { gains, points };
+    }
+
+    // ---------- story ----------
+    function nextMessage(state) {
+      return data.story.find((m) => {
+        if (state.story.read.includes(m.id)) return false;
+        const [kind, arg] = m.trigger.split(':');
+        return kind === 'research' ? !!state.research.done[arg] : statValue(state, kind) >= Number(arg);
+      }) || null;
+    }
+
+    function readMessage(state, id) {
+      if (!state.story.read.includes(id)) state.story.read.push(id);
+    }
+
+    // ---------- new expedition (prestige) ----------
+    const canExpedition = (state) => !!state.research.done[tuning.expedition.requires];
+    const starSeedsFor = (state) => Object.keys(state.research.done).length
+      + Math.floor(Object.values(state.contracts.completed).reduce((sum, n) => sum + n, 0)
+        / tuning.expedition.contractsPerStarSeed);
+
+    // Starts over around a new star. Plants, achievements and messages stay.
+    function newExpedition(state, now) {
+      if (!canExpedition(state)) return 0;
+      const gained = starSeedsFor(state);
+      const { discovered, hybrids, radiantFound, achievements, stats, story, suit, tutorial } = state;
+      Object.assign(state, newState(now), { discovered, hybrids, radiantFound, achievements, stats, story, suit,
+        tutorial, starSeeds: state.starSeeds + gained });
+      state.stats.expeditions += 1;
+      return gained;
     }
 
     // USectorTravelSubsystem
@@ -415,6 +573,7 @@
       const factor = state.autopilot ? tuning.hull.autopilotDamageFactor : 1;
       state.hull = Math.max(0, state.hull - tuning.hull.damagePerJump * factor);
       state.location = sectorRow;
+      state.stats.jumps += 1;
       track(state, 'visit:' + sectorRow, 1);
       if (sectorRow !== hubRow && state.seeds[sectorRow] === undefined) {
         // First visit: unique per save, then stored and never re-rolled.
@@ -542,7 +701,9 @@
       deploy, splice, repair, jumpSeconds, arrive, runExport, resume, gather, skip, gravity, floats, jumpProfile,
       layout, speedFactor, storageFactor, maxLevel, planterCount, hasDrone, lockOf, upgradeCost, upgrade, speciesOf,
       nativeOf, harvestAmount, growth, plant, harvest, runDrone, sample, crossCost, crossBlocker, crossbreed,
-      contractStatus, claim, researchBlocker, research, recover };
+      contractStatus, claim, researchBlocker, research, recover, hasCompanion, yieldFactor, statValue,
+      checkAchievements, unlockedSuits, traderVisit, traded, trade, eventOf, takeEventLoot, nextMessage, readMessage,
+      canExpedition, starSeedsFor, newExpedition };
   }
 
   const api = { createGame, hashString, makeStream };
