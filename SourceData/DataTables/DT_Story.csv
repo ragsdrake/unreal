@@ -8,3 +8,5 @@ Story.Europa,"Under the Ice",research:Research.Europa,"The route to Europa is op
 Story.Relic,"A Carved Leaf",relics:1,"That relic is older than our solar system. And there is a leaf carved on it."
 Story.Titan,"Orange Skies",research:Research.Titan,"Titan confirmed. Bring a coat. When you are done there, we have a much bigger idea: a new star."
 Story.Expedition,"New Soil",expeditions:1,"New star, new soil. The Star Seeds remember everything you learned."
+Story.Sequence,"First Sequence",sequences:1,"You can read their genes by ear. The lab is very jealous."
+Story.Home,"Settling In",decor:1,"Nice to hear the ship feels like home. Just do not forget the way back to ours."

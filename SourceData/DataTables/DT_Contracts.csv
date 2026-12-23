@@ -14,3 +14,5 @@ Contract.Ice,"Deliver Water Ice",deliver:Res.Mineral.Ice,80,30,Res.Energy.Cell,2
 Contract.Methane,"Deliver Methane",deliver:Res.Gas.Methane,60,35,Res.Mineral.Iron,200,Research.Titan
 Contract.Events,"Take part in world events",event,2,25,Res.Energy.Cell,12,
 Contract.Trade,"Trade with the travelling merchant",trade,2,20,Res.Mineral.Iron,60,
+Contract.Stardust,"Catch Stardust during jumps",stardust,8,20,Res.Mineral.Iron,50,
+Contract.Sequence,"Solve a gene sequence",sequence,1,20,Res.Energy.Cell,10,

@@ -158,5 +158,94 @@
   },
   "story": {
     "gapSeconds": 60
+  },
+  "stardust": {
+    "resource": "Res.Stardust",
+    "motesPerJump": 5,
+    "goldenChance": 0.1,
+    "goldenValue": 3
+  },
+  "sequencer": {
+    "startLength": 3,
+    "maxLength": 8,
+    "basePoints": 4,
+    "pointsPerLevel": 2,
+    "growthBoost": 0.25,
+    "cooldownSeconds": 300,
+    "retrySeconds": 60,
+    "stepSeconds": 0.55
+  },
+  "daily": {
+    "cooldownHours": 20,
+    "streakHours": 48,
+    "crate": {
+      "x": 6,
+      "y": 5
+    },
+    "rewards": [
+      {
+        "items": {
+          "Res.Stardust": 2,
+          "Res.Mineral.Iron": 50
+        },
+        "points": 0
+      },
+      {
+        "items": {
+          "Res.Stardust": 2,
+          "Res.Energy.Cell": 15
+        },
+        "points": 0
+      },
+      {
+        "items": {
+          "Res.Stardust": 3,
+          "Res.Mineral.Silicate": 60
+        },
+        "points": 0
+      },
+      {
+        "items": {
+          "Res.Stardust": 3,
+          "Res.Organic.Biomass": 80
+        },
+        "points": 0
+      },
+      {
+        "items": {
+          "Res.Stardust": 4,
+          "Res.Mineral.Iron": 200
+        },
+        "points": 0
+      },
+      {
+        "items": {
+          "Res.Stardust": 5,
+          "Res.Energy.Cell": 40
+        },
+        "points": 0
+      },
+      {
+        "items": {
+          "Res.Stardust": 12
+        },
+        "points": 20
+      }
+    ]
+  },
+  "cat": {
+    "petCooldownSeconds": 600,
+    "giftStardust": 1,
+    "minRestSeconds": 2,
+    "maxRestSeconds": 7
+  },
+  "ambienceBySector": {
+    "Sector.Hub": "ambience",
+    "Sector.EarthOrbit": "ambience",
+    "Sector.MarsSurface": "wind",
+    "Sector.AsteroidBelt": "ambience",
+    "Sector.LunarCrater": "ambience",
+    "Sector.EuropaIce": "wind",
+    "Sector.TitanDunes": "wind"
   }
 }

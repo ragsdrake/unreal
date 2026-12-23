@@ -45,7 +45,7 @@
         location: hubRow,
         boulders: {},
         lastSessionAt: now,
-        news: 3,
+        news: 4,
       });
     }
 
@@ -60,12 +60,17 @@
       for (const machine of state.machines) machine.level = machine.level || 1;
       const completed = Object.values(state.contracts.completed).reduce((sum, n) => sum + n, 0);
       state.stats = Object.assign({ harvests: 0, jumps: 0, machines: state.machines.length, finds: 0, radiant: 0,
-        events: 0, trades: 0, contracts: completed, relics: 0, planted: 0, expeditions: 0 }, state.stats);
+        events: 0, trades: 0, contracts: completed, relics: 0, planted: 0, expeditions: 0, stardust: 0, sequences: 0,
+        decor: 0, dailies: 0, pets: 0 }, state.stats);
       state.achievements = state.achievements || {};
       state.radiantFound = state.radiantFound || {};
       state.trade = state.trade || { visit: -1, offers: [], used: [] };
       state.story = state.story || { read: [] };
       state.starSeeds = state.starSeeds || 0;
+      state.decor = state.decor || {};
+      state.sequencer = state.sequencer || { level: 0, round: 0, readyAt: 0 };
+      state.daily = state.daily || { last: 0, streak: 0 };
+      state.cat = state.cat || { readyAt: 0 };
       fillContracts(state);
       return state;
     }
@@ -546,6 +551,91 @@
       if (!state.story.read.includes(id)) state.story.read.push(id);
     }
 
+    // ---------- stardust (caught during jumps) ----------
+    function catchStardust(state, golden) {
+      const rules = tuning.stardust;
+      const amount = golden ? rules.goldenValue : 1;
+      addResource(state, rules.resource, amount);
+      state.stats.stardust += amount;
+      track(state, 'stardust', amount);
+      return amount;
+    }
+
+    // ---------- gene sequencer ----------
+    // The same round always shows the same bases, so closing the panel cannot re-roll them.
+    function sequenceFor(state) {
+      const rules = tuning.sequencer;
+      const rand = makeStream(hashString(state.entropy + ':sequence:' + state.sequencer.round));
+      const length = Math.min(rules.maxLength, rules.startLength + state.sequencer.level);
+      return Array.from({ length }, () => Math.floor(rand() * 4));
+    }
+
+    const sequencerWait = (state, now) => Math.max(0, Math.ceil((state.sequencer.readyAt - now) / 1000));
+
+    function finishSequence(state, success, now) {
+      if (sequencerWait(state, now)) return null;
+      const rules = tuning.sequencer;
+      const run = state.sequencer;
+      run.round += 1;
+      run.readyAt = now + (success ? rules.cooldownSeconds : rules.retrySeconds) * 1000;
+      if (!success) return { success: false, points: 0 };
+      run.level = Math.min(run.level + 1, rules.maxLength - rules.startLength);
+      const points = rules.basePoints + rules.pointsPerLevel * run.level;
+      state.research.points += points;
+      // Growing plants jump ahead by a share of their grow time.
+      for (const [index, planter] of Object.entries(state.planters)) {
+        if (growth(state, Number(index), now) < 1) {
+          planter.plantedAt -= speciesOf(state, planter.species).grow * 1000 * rules.growthBoost;
+        }
+      }
+      state.stats.sequences += 1;
+      track(state, 'sequence', 1);
+      return { success: true, points };
+    }
+
+    // ---------- furnishings and the ship cat (DT_Decor) ----------
+    function buyDecor(state, id) {
+      const def = data.decor.find((d) => d.id === id);
+      if (!def || state.decor[id] || !trySpend(state, def.costs)) return false;
+      state.decor[id] = true;
+      state.stats.decor += 1;
+      return true;
+    }
+
+    const hasCat = (state) => data.decor.some((d) => d.look === 'cat' && state.decor[d.id]);
+
+    // Petting is always welcome; a gift comes only now and then.
+    function petCat(state, now) {
+      state.stats.pets += 1;
+      if (now < state.cat.readyAt) return 0;
+      state.cat.readyAt = now + tuning.cat.petCooldownSeconds * 1000;
+      addResource(state, tuning.stardust.resource, tuning.cat.giftStardust);
+      return tuning.cat.giftStardust;
+    }
+
+    // ---------- daily delivery ----------
+    function dailyStatus(state, now) {
+      const rules = tuning.daily;
+      const { last, streak } = state.daily;
+      const since = now - last;
+      const ready = !last || since >= rules.cooldownHours * HOUR_SECONDS * 1000;
+      const kept = last && since <= rules.streakHours * HOUR_SECONDS * 1000;
+      // The streak the next claim will count as.
+      const next = ready && !kept ? 1 : streak + 1;
+      return { ready, streak: next, reward: rules.rewards[(next - 1) % rules.rewards.length],
+        wait: ready ? 0 : Math.ceil((rules.cooldownHours * HOUR_SECONDS * 1000 - since) / 1000) };
+    }
+
+    function claimDaily(state, now) {
+      const status = dailyStatus(state, now);
+      if (!status.ready) return null;
+      for (const [resource, amount] of Object.entries(status.reward.items)) addResource(state, resource, amount);
+      state.research.points += status.reward.points;
+      state.daily = { last: now, streak: status.streak };
+      state.stats.dailies += 1;
+      return status;
+    }
+
     // ---------- new expedition (prestige) ----------
     const canExpedition = (state) => !!state.research.done[tuning.expedition.requires];
     const starSeedsFor = (state) => Object.keys(state.research.done).length
@@ -556,9 +646,12 @@
     function newExpedition(state, now) {
       if (!canExpedition(state)) return 0;
       const gained = starSeedsFor(state);
-      const { discovered, hybrids, radiantFound, achievements, stats, story, suit, tutorial } = state;
+      const { discovered, hybrids, radiantFound, achievements, stats, story, suit, tutorial, decor, sequencer, daily,
+        cat } = state;
+      const stardust = state.ledger[tuning.stardust.resource];
       Object.assign(state, newState(now), { discovered, hybrids, radiantFound, achievements, stats, story, suit,
-        tutorial, starSeeds: state.starSeeds + gained });
+        tutorial, decor, sequencer, daily, cat, starSeeds: state.starSeeds + gained });
+      if (stardust) state.ledger[tuning.stardust.resource] = stardust;
       state.stats.expeditions += 1;
       return gained;
     }
@@ -612,6 +705,9 @@
       for (const key of Object.keys(state.boulders)) state.boulders[key] -= seconds * 1000;
       for (const key of Object.keys(state.wild)) state.wild[key] -= seconds * 1000;
       for (const planter of Object.values(state.planters)) planter.plantedAt -= seconds * 1000;
+      state.sequencer.readyAt -= seconds * 1000;
+      state.cat.readyAt -= seconds * 1000;
+      if (state.daily.last) state.daily.last -= seconds * 1000;
     }
 
     // Gravity per location. Jump height and air time both grow as gravity drops.
@@ -703,7 +799,8 @@
       nativeOf, harvestAmount, growth, plant, harvest, runDrone, sample, crossCost, crossBlocker, crossbreed,
       contractStatus, claim, researchBlocker, research, recover, hasCompanion, yieldFactor, statValue,
       checkAchievements, unlockedSuits, traderVisit, traded, trade, eventOf, takeEventLoot, nextMessage, readMessage,
-      canExpedition, starSeedsFor, newExpedition };
+      canExpedition, starSeedsFor, newExpedition, catchStardust, sequenceFor, sequencerWait, finishSequence, buyDecor,
+      hasCat, petCat, dailyStatus, claimDaily };
   }
 
   const api = { createGame, hashString, makeStream };

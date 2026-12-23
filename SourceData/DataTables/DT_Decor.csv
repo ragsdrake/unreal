@@ -1,0 +1,7 @@
+---,DisplayName,Description,Look,X,Y,Width,Depth,Costs
+Decor.Rug,"Nebula Rug","Soft under magnetic boots.",rug,3,2,2,2,"((Res.Stardust,4))"
+Decor.Lamp,"Lava Lamp","Real lava. Do not ask.",lamp,0,0,1,1,"((Res.Stardust,6))"
+Decor.Aquarium,"Algae Aquarium","Small green friends behind glass.",aquarium,3,0,2,1,"((Res.Stardust,12),(Res.Mineral.Ice,30))"
+Decor.Arcade,"Arcade Cabinet","The high score belongs to the last botanist.",arcade,0,4,1,1,"((Res.Stardust,18),(Res.Mineral.Iron,150))"
+Decor.Telescope,"Telescope","It finds Earth every time.",telescope,7,1,1,1,"((Res.Stardust,22),(Res.Mineral.Silicate,60))"
+Decor.Cat,"Ship Cat","Goes where it likes. Pet it for a small gift.",cat,4,4,1,1,"((Res.Stardust,25),(Res.Organic.Biomass,120))"

@@ -36,10 +36,12 @@
     <div id="sheetBody"></div>
   </section>
   <div class="jump" id="jumpOverlay" hidden>
+    <div id="motes"></div>
     <p>Jump drive charging</p>
     <h2 id="jumpName"></h2>
     <p id="jumpGravity"></p>
     <div class="track"><div id="jumpBar"></div></div>
+    <p id="moteCount"></p>
   </div>
 </main>
 
@@ -49,6 +51,7 @@
     <span>Click or W A S D · E use · Space jump</span>
     <span>
       <button type="button" class="link" id="help">Help</button>
+      <button type="button" class="link" id="soundButton">Sound</button>
       <button type="button" class="link" id="skip">Test: skip 1 hour</button>
       <button type="button" class="link" id="reset">Reset save</button>
     </span>
@@ -56,10 +59,12 @@
 </footer>
 
 <script src="js/data.js"></script>
+<script src="js/samples.js"></script>
 <script src="js/core.js"></script>
 <script src="js/tutorial.js"></script>
 <script src="js/space.js"></script>
 <script src="js/render.js"></script>
+<script src="js/audio.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

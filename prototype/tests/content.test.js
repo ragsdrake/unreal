@@ -24,7 +24,7 @@ test('a save from the first version gains the new fields and keeps its progress'
   const state = game.newState(T0);
   game.deploy(state, 'Sector.MarsSurface', 'Machine.MineralExtractor', 0, T0);
   for (const key of ['planters', 'discovered', 'hybrids', 'wild', 'research', 'contracts', 'news', 'stats',
-    'achievements', 'radiantFound', 'trade', 'story', 'starSeeds']) delete state[key];
+    'achievements', 'radiantFound', 'trade', 'story', 'starSeeds', 'decor', 'sequencer', 'daily', 'cat']) delete state[key];
   delete state.machines[0].level;
   const report = game.resume(state, T0 + 100_000);
   assert.strictEqual(report.gains['Res.Mineral.Iron'], 50);
@@ -112,7 +112,7 @@ test('contracts count actions, pay research points and rotate', () => {
 test('every contract goal can be tracked and every research effect is known', () => {
   for (const c of data.contracts) {
     const [kind, arg] = c.goal.split(':');
-    assert.ok(['sample', 'harvest', 'meteor', 'splice', 'upgrade', 'deliver', 'visit', 'event', 'trade'].includes(kind),
+    assert.ok(['sample', 'harvest', 'meteor', 'splice', 'upgrade', 'deliver', 'visit', 'event', 'trade', 'stardust', 'sequence'].includes(kind),
       c.id);
     if (kind === 'deliver') assert.ok(data.resources[arg], c.id);
     if (kind === 'visit') assert.ok(data.sectors[arg], c.id);
@@ -268,9 +268,110 @@ test('a new expedition starts over, keeps the collection and pays Star Seeds', (
   assert.strictEqual(state.starSeeds, expected);
   assert.deepStrictEqual(state.machines, []);
   assert.deepStrictEqual(state.research.done, {});
-  assert.deepStrictEqual(state.ledger, data.startingInventory);
+  assert.deepStrictEqual(state.ledger, Object.assign({ 'Res.Stardust': state.ledger['Res.Stardust'] },
+    data.startingInventory));
+  assert.ok(state.ledger['Res.Stardust'] > 0, 'stardust is kept');
   assert.ok(state.discovered.includes(hybrid.id) && game.speciesOf(state, hybrid.id));
   assert.ok(state.achievements['Ach.FirstHarvest']);
   assert.strictEqual(state.stats.expeditions, 1);
   assert.ok(Math.abs(game.yieldFactor(state) - (1.02 + expected * 0.1)) < 1e-9);
+});
+
+test('stardust caught during jumps is counted, golden stars are worth more', () => {
+  const state = game.newState(T0);
+  assert.strictEqual(game.catchStardust(state, false), 1);
+  assert.strictEqual(game.catchStardust(state, true), data.tuning.stardust.goldenValue);
+  assert.strictEqual(state.ledger['Res.Stardust'], 1 + data.tuning.stardust.goldenValue);
+  assert.strictEqual(state.stats.stardust, state.ledger['Res.Stardust']);
+});
+
+test('a gene sequence is stable for a round, pays on success and then rests', () => {
+  const rules = data.tuning.sequencer;
+  const state = game.newState(T0);
+  const first = game.sequenceFor(state);
+  assert.strictEqual(first.length, rules.startLength);
+  assert.ok(first.every((v) => Number.isInteger(v) && v >= 0 && v < 4));
+  assert.deepStrictEqual(game.sequenceFor(state), first, 'closing the panel does not re-roll');
+
+  game.plant(state, 0, 'Flora.ShipSprout', T0);
+  const result = game.finishSequence(state, true, T0);
+  assert.deepStrictEqual(result, { success: true, points: rules.basePoints + rules.pointsPerLevel });
+  assert.strictEqual(state.research.points, result.points);
+  assert.ok(Math.abs(game.growth(state, 0, T0) - rules.growthBoost) < 1e-9, 'plants jump ahead');
+  assert.strictEqual(game.finishSequence(state, true, T0 + 1000), null, 'resting');
+  assert.strictEqual(game.sequencerWait(state, T0), rules.cooldownSeconds);
+
+  const later = T0 + rules.cooldownSeconds * 1000;
+  assert.strictEqual(game.sequenceFor(state).length, rules.startLength + 1);
+  assert.deepStrictEqual(game.finishSequence(state, false, later), { success: false, points: 0 });
+  assert.strictEqual(state.sequencer.level, 1, 'a mistake keeps the level');
+  assert.strictEqual(game.sequencerWait(state, later), rules.retrySeconds);
+
+  let now = later;
+  for (let i = 0; i < 20; i++) { now += rules.cooldownSeconds * 1000; game.finishSequence(state, true, now); }
+  assert.strictEqual(game.sequenceFor(state).length, rules.maxLength);
+});
+
+test('furnishings cost resources once and the cat gives a gift now and then', () => {
+  const state = game.newState(T0);
+  assert.ok(!game.buyDecor(state, 'Decor.Cat'), 'no stardust yet');
+  for (const def of data.decor) {
+    for (const row of Object.keys(def.costs)) assert.ok(data.resources[row], def.id + ' ' + row);
+  }
+  for (const row of Object.keys(data.resources)) state.ledger[row] = 1000;
+  assert.ok(!game.hasCat(state));
+  assert.ok(game.buyDecor(state, 'Decor.Cat'));
+  assert.ok(!game.buyDecor(state, 'Decor.Cat'), 'only once');
+  assert.ok(game.hasCat(state));
+  assert.strictEqual(state.stats.decor, 1);
+  assert.strictEqual(game.petCat(state, T0), data.tuning.cat.giftStardust);
+  assert.strictEqual(game.petCat(state, T0 + 1000), 0);
+  assert.strictEqual(game.petCat(state, T0 + data.tuning.cat.petCooldownSeconds * 1000), data.tuning.cat.giftStardust);
+});
+
+test('furnishings never overlap each other, stations or planters', () => {
+  const cells = new Set();
+  const add = (x, y, name) => { assert.ok(!cells.has(x + ',' + y), name); cells.add(x + ',' + y); };
+  // Mirrors the fixed hub layout in js/app.js.
+  for (const [x, y] of [[1, 0], [2, 0], [5, 0], [6, 0], [0, 2], [0, 3], [0, 5], [7, 3], [7, 4], [7, 0], [7, 6], [7, 2],
+    [2, 6], [3, 6], [4, 6], [5, 6]]) add(x, y, 'station');
+  add(data.tuning.daily.crate.x, data.tuning.daily.crate.y, 'crate');
+  // The rug lies flat and the cat walks, so neither blocks anything.
+  for (const def of data.decor.filter((d) => d.look !== 'rug' && d.look !== 'cat')) {
+    for (let x = def.x; x < def.x + def.w; x++) for (let y = def.y; y < def.y + def.d; y++) add(x, y, def.id);
+  }
+});
+
+test('the daily delivery builds a streak and drops it after a long break', () => {
+  const HOUR = 3600_000;
+  const state = game.newState(T0);
+  let status = game.dailyStatus(state, T0);
+  assert.ok(status.ready && status.streak === 1);
+  assert.ok(game.claimDaily(state, T0));
+  assert.strictEqual(game.claimDaily(state, T0 + HOUR), null);
+  assert.strictEqual(game.dailyStatus(state, T0 + HOUR).wait, (data.tuning.daily.cooldownHours - 1) * 3600);
+  assert.strictEqual(game.claimDaily(state, T0 + 24 * HOUR).streak, 2);
+  assert.strictEqual(game.dailyStatus(state, T0 + 24 * HOUR + 1).streak, 3);
+  assert.strictEqual(game.claimDaily(state, T0 + 100 * HOUR).streak, 1, 'too long away');
+  game.skip(state, 24 * 3600);
+  assert.ok(game.dailyStatus(state, T0 + 100 * HOUR).ready);
+  assert.strictEqual(state.stats.dailies, 3);
+  for (const reward of data.tuning.daily.rewards) {
+    for (const row of Object.keys(reward.items)) assert.ok(data.resources[row], row);
+  }
+});
+
+test('every sound has a synth recipe and recorded files belong to a sound', () => {
+  const samples = require('../js/samples.js');
+  const waves = ['sine', 'square', 'triangle', 'sawtooth', 'noise'];
+  for (const [id, sound] of Object.entries(data.sounds)) {
+    assert.ok(sound.volume > 0 && sound.volume <= 1 && sound.sampleGain > 0, id);
+    assert.ok(sound.synth.length, id);
+    for (const layer of sound.synth) {
+      assert.ok(waves.includes(layer.wave) && layer.dur > 0 && layer.gain > 0 && layer.gain <= 1, id);
+      assert.ok(layer.wave === 'noise' ? layer.filter : layer.freq.length === 2, id);
+    }
+  }
+  assert.ok(Object.keys(samples).length >= 12);
+  for (const id of Object.keys(samples)) assert.ok(data.sounds[id], id);
 });

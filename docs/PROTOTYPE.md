@@ -23,9 +23,21 @@ node --test prototype/tests/*.test.js     # game rules, content and tutorial
 | Tutorial steps, help texts | `SourceData/DataTables/DT_{Tutorial,HelpTexts}.csv` | No, needs row structs and widgets |
 | Plants, research, contracts | `SourceData/DataTables/DT_{Flora,Research,Contracts}.csv` | No, needs row structs |
 | Achievements, trader offers, world events, story messages | `SourceData/DataTables/DT_{Achievements,Trades,WorldEvents,Story}.csv` | No, needs row structs |
-| Hull, gene splice, hand gathering, sector layout, gravity, botany, upgrades, finds, events, trader, story pacing, expedition | `SourceData/Tuning/PrototypeTuning.json` | No, becomes DataTables once the values feel right |
+| Furnishings, sound list | `SourceData/DataTables/DT_{Decor,Sounds}.csv` | No, needs row structs |
+| Synth sound recipes | `SourceData/Audio/SynthRecipes.json` | No, Unreal would use the recorded files or MetaSounds |
+| Recorded sounds | `SourceData/Audio/ElevenLabs/*.mp3` | No, import as `USoundWave` (convert to WAV first) |
+| Hull, gene splice, hand gathering, sector layout, gravity, botany, upgrades, finds, events, trader, story pacing, expedition, stardust, sequencer, daily delivery, ship cat, ambience per sector | `SourceData/Tuning/PrototypeTuning.json` | No, becomes DataTables once the values feel right |
 
-`prototype/js/data.js` is generated. Do not edit it.
+`prototype/js/data.js` and `prototype/js/samples.js` are generated. Do not edit them.
+
+## Sound
+
+Every sound is one row in `DT_Sounds` and exists as a synth recipe. Sounds with a file in
+`SourceData/Audio/ElevenLabs/` (named after the row) also have a recorded version. The player picks the set in the
+*Sound* panel and can play both versions of each sound side by side there.
+
+`SampleGain` scales the recorded file so both sets are equally loud. After changing a recipe or a file, compare the
+loudness again. `ambience` and `wind` are loops; all other sounds play once.
 
 ## Module map
 
@@ -51,7 +63,12 @@ node --test prototype/tests/*.test.js     # game rules, content and tutorial
 | `eventOf`, `takeEventLoot` | new world event actor per sector | Does not exist |
 | `nextMessage`, `readMessage` | new story subsystem and widget | Does not exist |
 | `starSeedsFor`, `newExpedition` | `USIBSaveGame` reset with carried fields | Does not exist |
+| `catchStardust` | jump screen widget | Does not exist |
+| `sequenceFor`, `sequencerWait`, `finishSequence` | `AGeneLab` plus a widget | Does not exist |
+| `buyDecor`, `petCat`, `hasCat` | new hub furnishing actors | Does not exist |
+| `dailyStatus`, `claimDaily` | new subsystem using the save timestamps | Does not exist |
 | `gravity`, `jumpProfile`, `floats` | `UCharacterMovementComponent::GravityScale` on `ASIBCharacter` | Needs a `GravityScale` column in `FSectorDef` |
 | `js/tutorial.js` | new subsystem or widget | Does not exist |
 
-`js/render.js`, `js/space.js` and `js/app.js` are presentation and input. Nothing in them is meant to be ported.
+`js/render.js`, `js/space.js`, `js/audio.js` and `js/app.js` are presentation and input. Nothing in them is meant to
+be ported.

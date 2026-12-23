@@ -17,6 +17,10 @@
   const $ = (id) => document.getElementById(id);
   const renderer = createRenderer($('view'));
   const space = window.SIB_SPACE.createSpace(renderer.shade);
+  const audio = window.SIB_AUDIO.createAudio(data.sounds, window.SIB_SAMPLES || {});
+  const sound = (id) => audio.play(id);
+  const VOLUMES = { Low: 0.35, Medium: 0.7, High: 1 };
+  const BASES = ['A', 'C', 'G', 'T'];
 
   const stations = [
     { type: 'console', id: 'pilot', x: 1, y: 0, w: 2, d: 1, label: 'Pilot Console' },
@@ -60,6 +64,13 @@
   let selectedSeed = null;
   let parents = [];
   let newHybrid = null;
+  let seq = null;
+  let announcedDaily = false;
+  const catHome = data.decor.find((d) => d.look === 'cat');
+  const cat = {};
+  const resetCat = () => Object.assign(cat, { x: catHome.x + 0.5, y: catHome.y + 0.5, tx: catHome.x, ty: catHome.y,
+    nextAt: 0 });
+  resetCat();
 
   // Input waits while the jump runs or the welcome card is still open.
   const blocked = () => !!jump || openPanel?.name === 'welcome';
@@ -204,6 +215,7 @@
     particles = [];
     held.clear();
     arrivedAt = performance.now();
+    audio.loop(tuning.ambienceBySector[state.location]);
     scheduleFind();
     closePanel();
     refresh();
@@ -246,12 +258,16 @@
     toast(event ? event.message
       : kind === 'pod' ? 'A supply pod is drifting by. Grab it!' : 'A meteorite is coming down!');
     const [first] = finds;
-    if (kind === 'meteor' && !calm) {
+    if (kind !== 'meteor') sound(event?.kind === 'launch' ? 'launch' : 'star');
+    else {
+      // The thud and the dust come when it hits, unless the crew member has left by then.
       setTimeout(() => {
-        if (finds.includes(first)) {
+        if (!finds.includes(first)) return;
+        sound('impact');
+        if (!calm) {
           burst(first.x + 0.5, first.y + 0.5, groundAt(first.x, first.y) + 0.2, ['#f6d37a', '#f08a5d', '#5a4a62'], 24);
         }
-      }, 1200);
+      }, calm ? 0 : 1200);
     }
     findTimer = setTimeout(scheduleFind, events.lifeSeconds * 1000);
   }
@@ -261,13 +277,14 @@
     const loot = game.takeEventLoot(state, state.location, true, Date.now());
     flareUntil = performance.now() + 2500;
     flared = true;
+    sound('radiant');
     toast(event.message + ' ' + gainText(loot.gains));
     scheduleFind();
     refresh();
   }
 
   function collectFind(find, byCompanion) {
-    if (!finds.includes(find)) return floatText(find.x + 0.5, find.y + 0.5, 'Too late');
+    if (!finds.includes(find)) { sound('deny'); return floatText(find.x + 0.5, find.y + 0.5, 'Too late'); }
     finds = finds.filter((f) => f !== find);
     const z = groundAt(find.x, find.y) + 0.6;
     let text;
@@ -277,6 +294,7 @@
       find.group.taken = true;
       text = loot.points ? '+' + loot.points + ' Research Points' : gainText(loot.gains);
       if (find.event.kind === 'launch' && !byCompanion) {
+        sound('launch');
         player.jumpStart = performance.now();
         player.lift = events.launchBoost;
       }
@@ -286,6 +304,7 @@
       extra = ', +' + loot.points + ' Research Points.'
         + (loot.species ? ' New seed: ' + speciesName(loot.species) + '!' : '');
     }
+    sound('collect');
     floatText(find.x + 0.5, find.y + 0.5, text);
     toast((byCompanion ? 'Sprig fetched ' : '') + text + extra);
     burst(find.x + 0.5, find.y + 0.5, z, ['#f6d37a', '#f4efe6'], 16);
@@ -302,6 +321,21 @@
           look: planter ? lookOf(planter.species) : null, radiant: !!planter?.radiant }, planterSpot(i)));
       }
       if (game.traderVisit(state, Date.now())) list.push({ type: 'trader', id: 'trader', x: 7, y: 2, w: 1, d: 1 });
+      for (const def of data.decor) {
+        if (!state.decor[def.id]) continue;
+        if (def.look === 'cat') {
+          const moving = Math.hypot(cat.tx + 0.5 - cat.x, cat.ty + 0.5 - cat.y) > 0.08;
+          list.push({ type: 'cat', x: cat.tx, y: cat.ty, w: 1, d: 1, walkable: true, usable: true, cat: true,
+            px: cat.x - 0.5, py: cat.y - 0.5, moving, asleep: !moving && cat.nextAt - performance.now() > 4000 });
+        } else {
+          list.push({ type: def.look, x: def.x, y: def.y, w: def.w, d: def.d, walkable: def.look === 'rug',
+            decor: def.look === 'rug' ? null : def });
+        }
+      }
+      if (deliveryWaiting()) {
+        list.push(Object.assign({ type: 'crate', id: 'daily', w: 1, d: 1, walkable: true, usable: true },
+          tuning.daily.crate));
+      }
       return list;
     }
     const theme = THEMES[sector.theme];
@@ -369,7 +403,7 @@
   function approach(o) {
     if (blocked()) return;
     const path = findPath((x, y) => touches(o, x, y) && walkable(x, y));
-    if (!path) return toast('No way there.');
+    if (!path) { sound('deny'); return toast('No way there.'); }
     closePanel();
     player.path = path;
     player.then = () => use(o);
@@ -394,7 +428,10 @@
       burst(spot.x + 0.5, spot.y + 0.5, 0.8, radiant ? ['#ffe08a', '#f6d37a', '#f4efe6'] : ['#8fd8bd', '#f6d37a'],
         radiant ? 30 : 9);
     }
-    if (total) toast((golden ? 'Radiant harvest! +' : 'Harvested: +') + total + ' ' + resourceName(BIOMASS));
+    if (total) {
+      sound(golden ? 'radiant' : 'harvest');
+      toast((golden ? 'Radiant harvest! +' : 'Harvested: +') + total + ' ' + resourceName(BIOMASS));
+    }
     refresh();
   }
 
@@ -402,12 +439,14 @@
     let planted = 0;
     for (const i of indices) planted += game.plant(state, i, selectedSeed, Date.now()) ? 1 : 0;
     refresh();
+    if (planted) sound('plant');
     if (planted) emit('planted');
   }
 
   function takeSample(o) {
     const result = game.sample(state, state.location, o.wildIndex, Date.now());
-    if (!result) return floatText(o.x + 0.5, o.y + 0.5, 'Regrowing');
+    if (!result) { sound('deny'); return floatText(o.x + 0.5, o.y + 0.5, 'Regrowing'); }
+    sound('harvest');
     if (result.found) toast('New seed: ' + speciesName(result.species) + '. Plant it in the Greenhouse.');
     floatText(o.x + 0.5, o.y + 0.5, result.found ? 'New seed!' : '+' + result.biomass + ' ' + resourceName(BIOMASS));
     burst(o.x + 0.5, o.y + 0.5, o.z + 0.6, [o.look.color, o.look.accent], 12);
@@ -416,6 +455,8 @@
 
   function use(o) {
     player.workUntil = performance.now() + 700;
+    if (o.cat) return petCat();
+    if (o.decor) return toast(o.decor.name + ': ' + o.decor.text);
     if (o.planter !== undefined) return tendPlanter(o);
     if (o.id) return showPanel(o.id);
     if (o.find) return collectFind(o.find);
@@ -424,6 +465,7 @@
     if (o.padIndex !== undefined) return showPanel('pad', o.padIndex);
     if (o.boulderIndex !== undefined) {
       const amount = game.gather(state, state.location, o.boulderIndex, Date.now());
+      sound(amount ? 'rock' : 'deny');
       floatText(o.x + 0.5, o.y + 0.5,
         amount ? '+' + amount + ' ' + resourceName(tuning.handGather.resource) : 'Recovering');
       if (amount) burst(o.x + 0.5, o.y + 0.5, o.z + 0.5, [o.theme.rock, o.theme.rock, '#f6d37a'], 14);
@@ -434,6 +476,7 @@
   function hop() {
     if (blocked() || player.jumpStart) return;
     player.jumpStart = performance.now();
+    sound('hop');
     emit('jumped');
   }
 
@@ -451,11 +494,15 @@
     node.disabled = !!options.disabled;
     if (options.pressed !== undefined) node.setAttribute('aria-pressed', options.pressed);
     if (options.guide) node.dataset.guide = options.guide;
-    node.addEventListener('click', action);
+    node.addEventListener('click', (event) => {
+      if (!options.silent) sound('click');
+      action(event);
+    });
     return node;
   }
 
   function showPanel(name, arg) {
+    if (name !== 'sequencer') abortSequence();
     openPanel = { name, arg };
     $('sheetBody').textContent = '';
     $('sheet').hidden = false;
@@ -470,6 +517,7 @@
   function closePanel() {
     // Dismissing the welcome card counts as playing without the tutorial.
     if (openPanel?.name === 'welcome' && !state.tutorial?.seen) tutorial.skip(state);
+    abortSequence();
     openPanel = null;
     $('sheet').hidden = true;
   }
@@ -536,11 +584,86 @@
     expeditionArmed = false;
     const gained = game.newExpedition(state, Date.now());
     if (!gained) return;
+    sound('success');
     resetScene();
     toast('New expedition! +' + gained + ' Star Seeds.');
   }
 
   const panels = {
+    sound(body) {
+      body.append(element('p', 'note', help['topic.sound']));
+      const toggle = (label, key) => button(label + ': ' + (audio.settings[key] ? 'On' : 'Off'), () => {
+        audio.set(key, !audio.settings[key]);
+        renderPanel();
+      }, { className: 'btn ghost', pressed: audio.settings[key] });
+      const stack = element('div', 'stack');
+      stack.append(toggle('Sound', 'on'), toggle('Ambience', 'ambience'));
+      body.append(stack);
+      const choices = (title, key, options) => {
+        body.append(element('h3', null, title));
+        const chips = element('div', 'chips');
+        for (const [name, value] of options) {
+          chips.append(button(name, () => { audio.set(key, value); renderPanel(); },
+            { className: 'chip', pressed: audio.settings[key] === value }));
+        }
+        body.append(chips);
+      };
+      choices('Volume', 'volume', Object.entries(VOLUMES));
+      choices('Sound Set', 'set', [['Synth', 'synth'], ['Recorded', 'recorded']]);
+
+      body.append(element('h3', null, 'Compare'));
+      const list = element('div', 'compare');
+      for (const [id, def] of Object.entries(data.sounds).filter(([id]) => audio.recorded(id))) {
+        list.append(element('span', null, def.name),
+          button('Synth', () => audio.play(id, 'synth'), { className: 'chip', silent: true }),
+          button('Recorded', () => audio.play(id, 'recorded'), { className: 'chip', silent: true }));
+      }
+      body.append(list);
+      body.append(element('h3', null, 'Synth only'));
+      const chips = element('div', 'chips');
+      for (const [id, def] of Object.entries(data.sounds).filter(([id, def]) => !audio.recorded(id) && !def.loop)) {
+        chips.append(button(def.name, () => audio.play(id, 'synth'), { className: 'chip', silent: true }));
+      }
+      body.append(chips);
+      return 'Sound';
+    },
+
+    sequencer(body) {
+      body.append(element('p', 'note', help['station.sequencer']));
+      const run = state.sequencer;
+      const wait = game.sequencerWait(state, Date.now());
+      body.append(element('p', null, 'Level ' + (run.level + 1) + ' · ' + game.sequenceFor(state).length + ' bases'));
+      const pads = element('div', 'bases');
+      BASES.forEach((letter, value) => {
+        const node = button(letter, () => pressBase(value),
+          { className: 'base base-' + value + (seq?.lit === value ? ' lit' : ''), silent: true });
+        node.setAttribute('aria-disabled', seq?.phase !== 'repeat');
+        pads.append(node);
+      });
+      body.append(pads);
+      body.append(element('p', 'note', !seq ? (wait ? 'Ready again in ' + timeText(wait) + '.' : 'Ready.')
+        : seq.phase === 'watch' ? 'Watch the sequence.'
+          : 'Your turn: ' + seq.input + '/' + seq.values.length + ' (keys 1 to 4 work too).'));
+      body.append(button(seq ? 'Running…' : 'Start Sequencing', startSequence, { disabled: !!seq || wait > 0 }));
+      return 'Gene Sequencer';
+    },
+
+    daily(body) {
+      body.append(element('p', 'note', help['station.daily']));
+      const status = game.dailyStatus(state, Date.now());
+      const rewards = tuning.daily.rewards;
+      const list = element('ol', 'days');
+      rewards.forEach((reward, i) => {
+        const current = (status.streak - 1) % rewards.length === i;
+        list.append(element('li', current ? 'today' : null, gainText(reward.items)
+          + (reward.points ? ', +' + reward.points + ' Research Points' : '')));
+      });
+      body.append(list);
+      body.append(button(status.ready ? 'Claim Delivery · day ' + status.streak
+        : 'Next delivery in ' + timeText(status.wait), claimDelivery, { disabled: !status.ready, silent: true }));
+      return 'Daily Delivery';
+    },
+
     trader(body) {
       body.append(element('p', 'note', help['station.trader']));
       const visit = game.traderVisit(state, Date.now());
@@ -563,7 +686,7 @@
           element('p', 'note', 'You give: ' + costText(offer.give)));
         const sold = game.traded(state, offer);
         card.append(button(sold ? 'Done' : 'Trade', () => {
-          if (game.trade(state, offer.id, Date.now())) toast('Deal!');
+          if (game.trade(state, offer.id, Date.now())) { sound('collect'); toast('Deal!'); }
           refresh();
         }, { disabled: sold || Object.keys(game.missingFor(state, offer.give)).length > 0 }));
         body.append(card);
@@ -656,9 +779,9 @@
 
     news(body) {
       const list = element('ul', 'fleet');
-      for (const line of ['Logbook: herbarium, achievements and suit colors.', 'A trader docks at the ship now and then.',
-        'Every world has its own event.', 'Radiant plants, messages from home and a robot helper.',
-        'After Titan: start a New Expedition.']) {
+      for (const line of ['Sound, in two sets you can compare: see Sound below.', 'Catch stardust while you jump.',
+        'Gene Sequencer: a memory game in the Gene Lab.', 'Furnishings and a ship cat at the Cargo Terminal.',
+        'A delivery waits on deck every day.']) {
         list.append(element('li', null, line));
       }
       body.append(list, button('Got it', () => { closePanel(); refresh(); }));
@@ -698,6 +821,9 @@
 
     missions(body) {
       body.append(element('p', 'note', help['station.missions']));
+      const daily = game.dailyStatus(state, Date.now());
+      body.append(button(daily.ready ? 'Claim Daily Delivery' : 'Daily Delivery in ' + timeText(daily.wait),
+        () => showPanel('daily'), { className: daily.ready ? 'btn' : 'btn ghost' }));
       body.append(element('p', null, 'Research Points: ' + state.research.points));
       body.append(element('h3', null, 'Contracts'));
       for (const contract of state.contracts.active) {
@@ -709,7 +835,7 @@
           element('p', 'note', 'Reward: ' + status.def.points + ' Research Points' + reward));
         card.append(button(status.delivers ? 'Deliver' : 'Claim', () => {
           const done = game.claim(state, contract.id);
-          if (done) toast('Contract complete: +' + done.points + ' Research Points.');
+          if (done) { sound('success'); toast('Contract complete: +' + done.points + ' Research Points.'); }
           refresh();
         }, { disabled: !status.ready }));
         body.append(card);
@@ -725,6 +851,7 @@
           const price = def.points + ' points' + (Object.keys(def.costs).length ? ', ' + costText(def.costs) : '');
           card.append(button('[Research ' + def.name + ']', () => {
             if (game.research(state, id, Date.now())) {
+              sound('success');
               toast(def.name + ' researched.');
               $('actions').dataset.built = '';
             }
@@ -747,10 +874,12 @@
       section('Basics', [['Controls', help['topic.controls']], ['Idle production', help['topic.offline']],
         ['Plants', help['topic.plants']], ['Upgrades', help['topic.upgrades']], ['Meteorites', help['topic.meteors']],
         ['Gravity', help['topic.gravity']], ['Hull', help['topic.hull']], ['World events', help['topic.events']],
-        ['Radiant plants', help['topic.radiant']], ['New expedition', help['topic.expedition']]]);
+        ['Radiant plants', help['topic.radiant']], ['New expedition', help['topic.expedition']],
+        ['Stardust', help['topic.stardust']], ['Sound', help['topic.sound']]]);
       section('Ship', stations.filter((s) => s.id).map((s) => [s.label, help['station.' + s.id]])
         .concat([['Missions', help['station.missions']], ['Logbook', help['station.logbook']],
-          ['Trader', help['station.trader']]]));
+          ['Trader', help['station.trader']], ['Gene Sequencer', help['station.sequencer']],
+          ['Furnishings', help['station.furnishings']], ['Daily Delivery', help['station.daily']]]));
       section('Machines', Object.entries(data.machines).map(([row, def]) => [def.name, help[row]]));
       section('Resources', Object.entries(data.resources).map(([row, def]) => [def.name, help[row]]));
       body.append(button('Restart Tutorial', () => { tutorial.start(state); closePanel(); refresh(); },
@@ -796,6 +925,7 @@
         + (Object.keys(missing).length ? '. Still needed: ' + costText(missing) : '')));
       body.append(button('[Splice Genome]', () => {
         if (game.splice(state, Date.now())) {
+          sound('splice');
           toast('Genome spliced. Organic yield increased.');
           burst(5.8, 0.7, 1.6, ['#a5e6b4', '#d9b8ee'], 22);
         }
@@ -815,6 +945,7 @@
         if (newHybrid) {
           parents = [];
           selectedSeed = newHybrid.id;
+          sound('splice');
           toast('New species: ' + newHybrid.name);
           burst(5.8, 0.7, 1.6, [tuning.botany.colors[newHybrid.color], tuning.botany.colors[newHybrid.accent]], 26);
         }
@@ -827,6 +958,8 @@
           + game.harvestAmount(state, newHybrid.id) + ' ' + resourceName(BIOMASS) + '.'
           + (newHybrid.mutated ? ' Mutation!' : '')));
       }
+      body.append(element('h3', null, 'Gene Sequencer'), element('p', 'note', help['station.sequencer']),
+        button('Open Sequencer', () => showPanel('sequencer'), { className: 'btn ghost' }));
       return 'Gene Lab';
     },
 
@@ -847,6 +980,19 @@
       }
       if (!state.machines.length) list.append(element('li', null, 'No machines deployed yet.'));
       body.append(list);
+      body.append(element('h3', null, 'Furnishings'), element('p', 'note', help['station.furnishings']));
+      for (const def of data.decor) {
+        const card = element('div', 'card');
+        card.append(furnishingPicture(def), element('p', null, def.name), element('p', 'note', def.text));
+        if (state.decor[def.id]) {
+          card.append(element('p', 'note', 'On board.'));
+        } else {
+          const short = game.missingFor(state, def.costs);
+          card.append(button('Buy · ' + costText(def.costs), () => buyFurnishing(def),
+            { disabled: Object.keys(short).length > 0, className: 'btn ghost', silent: true }));
+        }
+        body.append(card);
+      }
       return 'Cargo Terminal';
     },
 
@@ -856,7 +1002,10 @@
       body.append(element('p', null, hullText()));
       body.append(element('p', 'note', 'Below ' + rules.lowThreshold + '% the jump drive charges slower.'));
       body.append(button('Repair +' + rules.repairAmount + '% (' + costText(rules.repairCost) + ')', () => {
-        if (game.repair(state)) burst(0.6, 5.5, 0.9, ['#f6d37a', '#f4efe6'], 16);
+        if (game.repair(state)) {
+          sound('upgrade');
+          burst(0.6, 5.5, 0.9, ['#f6d37a', '#f4efe6'], 16);
+        }
         refresh();
       }, { disabled: state.hull >= rules.max || Object.keys(game.missingFor(state, rules.repairCost)).length > 0 }));
       return 'Hull Workshop';
@@ -886,6 +1035,7 @@
         + ' waiting. Storage holds ' + def.maxOfflineHours + ' hours of production.'));
       body.append(button('Collect', () => {
         const amount = game.collect(state, machine, Date.now());
+        sound(amount ? 'collect' : 'deny');
         if (amount) celebrate(machine, amount);
         refresh();
         if (amount) emit('collected');
@@ -897,6 +1047,7 @@
         const short = game.missingFor(state, price);
         body.append(button('[Upgrade to Level ' + (machine.level + 1) + ']', () => {
           if (game.upgrade(state, machine, Date.now())) {
+            sound('upgrade');
             const pad = sector.pads[machine.pad];
             burst(pad.x + 0.5, pad.y + 0.5, groundAt(pad.x, pad.y) + 1, ['#f6d37a', '#f4efe6'], 20);
           }
@@ -926,6 +1077,7 @@
       const free = [[1, 0], [0, 1], [-1, 0], [0, -1]].find(([dx, dy]) => walkable(pad.x + dx, pad.y + dy));
       if (free) player.path = [{ x: pad.x + free[0] + 0.5, y: pad.y + free[1] + 0.5 }];
     }
+    sound('deploy');
     toast(data.machines[row].name + ' deployed.');
     refresh();
     emit('built');
@@ -935,8 +1087,10 @@
   function startJump() {
     if (jump || !selectedDestination || selectedDestination === state.location) return;
     if (game.lockOf(state, selectedDestination)) return;
-    jump = { row: selectedDestination, started: performance.now(), seconds: game.jumpSeconds(state) };
+    jump = { row: selectedDestination, started: performance.now(), seconds: game.jumpSeconds(state), caught: 0 };
     closePanel();
+    sound('jump');
+    scatterMotes(jump.seconds);
     player.path = [];
     player.then = null;
     held.clear();
@@ -947,15 +1101,161 @@
     $('jumpOverlay').hidden = false;
     requestAnimationFrame(() => requestAnimationFrame(() => { $('jumpBar').style.width = '100%'; }));
     setTimeout(() => {
-      game.arrive(state, jump.row, Date.now());
+      const { row, caught } = jump;
+      game.arrive(state, row, Date.now());
       jump = null;
+      $('motes').textContent = '';
       selectedDestination = null;
       $('jumpOverlay').hidden = true;
       enterLocation();
       // Steps like "be on Mars" are satisfied by the new location itself.
       emit('arrived');
+      if (caught) toast('Caught ' + caught + ' Stardust.');
       save();
     }, jump.seconds * 1000);
+  }
+
+  // Stars to tap while the drive charges. They stay clear of the text in the middle.
+  function scatterMotes(seconds) {
+    const rules = tuning.stardust;
+    const box = $('motes');
+    box.textContent = '';
+    $('moteCount').textContent = 'Catch the stardust!';
+    for (let i = 0; i < rules.motesPerJump; i++) {
+      const golden = Math.random() < rules.goldenChance;
+      const node = element('button', golden ? 'mote golden' : 'mote');
+      node.type = 'button';
+      node.setAttribute('aria-label', golden ? 'Golden stardust' : 'Stardust');
+      node.style.left = 6 + ((i + Math.random() * 0.7) / rules.motesPerJump) * 80 + '%';
+      node.style.top = (i % 2 ? 8 + Math.random() * 16 : 68 + Math.random() * 16) + '%';
+      node.style.animationDelay = (i * seconds * 0.5) / rules.motesPerJump + 's';
+      for (const type of ['pointerdown', 'click']) node.addEventListener(type, () => catchMote(node));
+      box.append(node);
+    }
+  }
+
+  function catchMote(node) {
+    if (!jump || !node.isConnected) return;
+    jump.caught += game.catchStardust(state, node.classList.contains('golden'));
+    node.remove();
+    sound('star');
+    $('moteCount').textContent = 'Stardust +' + jump.caught;
+  }
+
+  // ---------- gene sequencer ----------
+  function abortSequence() {
+    seq?.timers.forEach(clearTimeout);
+    seq = null;
+  }
+
+  function startSequence() {
+    if (game.sequencerWait(state, Date.now())) return;
+    abortSequence();
+    seq = { values: game.sequenceFor(state), phase: 'watch', input: 0, lit: -1, timers: [] };
+    const step = tuning.sequencer.stepSeconds * 1000;
+    const later = (ms, action) => seq.timers.push(setTimeout(() => { action(); renderPanel(); }, ms));
+    seq.values.forEach((value, i) => {
+      later(500 + i * step, () => { seq.lit = value; sound('tone' + (value + 1)); });
+      later(500 + i * step + step * 0.7, () => { seq.lit = -1; });
+    });
+    later(500 + seq.values.length * step, () => { seq.phase = 'repeat'; });
+    renderPanel();
+  }
+
+  function pressBase(value) {
+    if (!seq || seq.phase !== 'repeat') return;
+    sound('tone' + (value + 1));
+    if (value !== seq.values[seq.input]) return endSequence(false);
+    seq.input += 1;
+    if (seq.input === seq.values.length) return endSequence(true);
+    seq.lit = value;
+    seq.timers.push(setTimeout(() => { if (seq) seq.lit = -1; renderPanel(); }, 180));
+    renderPanel();
+  }
+
+  function endSequence(success) {
+    abortSequence();
+    const result = game.finishSequence(state, success, Date.now());
+    if (!result) return refresh();
+    // Let the last tone finish before the verdict.
+    setTimeout(() => sound(success ? 'success' : 'deny'), 250);
+    toast(success ? 'Sequence solved! +' + result.points + ' Research Points. Your plants grew faster.'
+      : 'Wrong base. The sequencer resets for a moment.');
+    refresh();
+  }
+
+  // ---------- furnishings, ship cat and daily delivery ----------
+  function deliveryWaiting() {
+    return !!state.tutorial?.seen && !tutorial.current(state) && game.dailyStatus(state, Date.now()).ready;
+  }
+
+  function claimDelivery() {
+    const got = game.claimDaily(state, Date.now());
+    if (!got) return;
+    announcedDaily = false;
+    sound('success');
+    toast('Day ' + got.streak + ' delivery: ' + gainText(got.reward.items)
+      + (got.reward.points ? ', +' + got.reward.points + ' Research Points' : ''));
+    const { x, y } = tuning.daily.crate;
+    if (!sector) burst(x + 0.5, y + 0.5, 0.6, ['#f6d37a', '#8fd8bd', '#f4efe6'], 24);
+    refresh();
+  }
+
+  function buyFurnishing(def) {
+    if (!game.buyDecor(state, def.id)) return;
+    sound('deploy');
+    toast(def.name + ' is now on board.');
+    burst(def.x + def.w / 2, def.y + def.d / 2, 0.4, ['#c3ccdf', '#f4efe6', '#f6d37a'], 22);
+    // Step aside if it was placed right where the crew member stands.
+    const [px, py] = tileOf();
+    if (def.look !== 'rug' && def.look !== 'cat' && px >= def.x && px < def.x + def.w && py >= def.y
+      && py < def.y + def.d) {
+      Object.assign(player, { x: 3.5, y: 3.5, path: [], then: null });
+    }
+    refresh();
+  }
+
+  function petCat() {
+    const gift = game.petCat(state, Date.now());
+    sound('cat');
+    cat.nextAt = performance.now() + 3000;
+    floatText(cat.x, cat.y, gift ? 'Purr! +' + gift + ' Stardust' : 'Purr');
+    burst(cat.x, cat.y, 0.7, ['#f2a08b', '#e9a0ac'], 8);
+    refresh();
+  }
+
+  function moveCat(now, seconds) {
+    if (sector || !game.hasCat(state)) return;
+    if (now > cat.nextAt) {
+      // The cat leaves the delivery spot free, so the crate can always be clicked.
+      const { crate } = tuning.daily;
+      const steps = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => [cat.tx + dx, cat.ty + dy])
+        .filter(([x, y]) => walkable(x, y) && !(x === crate.x && y === crate.y));
+      // Somewhere new, or back to the middle if a new furnishing closed it in.
+      [cat.tx, cat.ty] = steps.length ? steps[Math.floor(Math.random() * steps.length)] : [catHome.x, catHome.y];
+      const { minRestSeconds, maxRestSeconds } = tuning.cat;
+      cat.nextAt = now + (minRestSeconds + Math.random() * (maxRestSeconds - minRestSeconds)) * 1000;
+    }
+    const ease = Math.min(1, seconds * 3);
+    cat.x += (cat.tx + 0.5 - cat.x) * ease;
+    cat.y += (cat.ty + 0.5 - cat.y) * ease;
+  }
+
+  // A small picture of a furnishing, drawn with the same blocks as on deck.
+  function furnishingPicture(def) {
+    const key = 'decor:' + def.id;
+    if (!portraits.has(key)) {
+      const canvas = element('canvas', 'portrait');
+      canvas.width = 112;
+      canvas.height = 112;
+      const mini = createRenderer(canvas);
+      const tw = def.w + def.d > 2 ? 34 : 62;
+      Object.assign(mini.view, { tw, th: tw / 2, ox: 28, oy: def.look === 'rug' ? 28 : 40 });
+      mini.ctx.setTransform(2, 0, 0, 2, 0, 0);
+      props[def.look](mini, -def.w / 2, -def.d / 2, 0, 0, { w: def.w, d: def.d, px: -0.5, py: -0.5 });
+      portraits.set(key, canvas);
+    }
+    return portraits.get(key);
   }
 
   // ---------- HUD (event driven plus the heartbeat) ----------
@@ -985,6 +1285,10 @@
     newHybrid = null;
     parents = [];
     openPanel = null;
+    abortSequence();
+    announcedDaily = false;
+    resetCat();
+    $('motes').textContent = '';
     portraits.clear();
     $('jumpOverlay').hidden = true;
     $('actions').dataset.built = '';
@@ -996,8 +1300,10 @@
     const fresh = game.checkAchievements(state, Date.now());
     if (!fresh.length) return;
     // Wait a moment so the message about what just happened stays readable.
-    setTimeout(() => toast('Achievement: ' + fresh.map((a) => a.name + ' (' + bonusText(a.bonus) + ')').join(', ')),
-      1800);
+    setTimeout(() => {
+      sound('achievement');
+      toast('Achievement: ' + fresh.map((a) => a.name + ' (' + bonusText(a.bonus) + ')').join(', '));
+    }, 1800);
   }
 
   function refresh() {
@@ -1077,6 +1383,7 @@
       celebrate(machine, amount);
     }
     const got = Object.keys(gains).length > 0;
+    sound(got ? 'collect' : 'deny');
     toast(got ? gainText(gains) : 'Nothing waiting yet.');
     refresh();
     if (got) emit('collected');
@@ -1098,7 +1405,12 @@
     const visit = game.traderVisit(state, Date.now()) && state.trade.visit;
     if (!sector && visit !== null && visit !== announcedVisit && !tutorial.current(state)) {
       announcedVisit = visit;
+      sound('trader');
       toast('A trader has docked at the ship.');
+    }
+    if (!sector && !announcedDaily && deliveryWaiting()) {
+      announcedDaily = true;
+      toast('A daily delivery is waiting on deck.');
     }
     if (game.hasCompanion(state) && !companion.fetching) {
       companion.fetching = finds.find((f) => f.event?.kind !== 'launch'
@@ -1111,6 +1423,7 @@
     if (message) {
       lastMessageAt = performance.now();
       game.readMessage(state, message.id);
+      sound('message');
       showPanel('message', message);
     }
   }
@@ -1186,7 +1499,9 @@
     const items = [];
     for (const o of list) {
       // Sorted by the back corner; flat things (pads, decor) stay under the crew member.
-      const depth = o.x + o.y + (o.walkable || o.type === 'pad' ? 0.05 : 0.3);
+      // The rug lies under everything; the cat is sorted by where it is right now.
+      const depth = o.type === 'rug' ? -1 : o.type === 'cat' ? Math.floor(o.px + 0.5) + Math.floor(o.py + 0.5) + 0.2
+        : o.x + o.y + (o.walkable || o.type === 'pad' ? 0.05 : 0.3);
       // Loose stones drift above the ground where there is hardly any gravity.
       const lift = floating && o.type === 'decor' && o.kind === 0 ? 0.55 + Math.sin(t * 1.3 + o.x + o.y * 2) * 0.22 : 0;
       items.push({ depth, draw: () => {
@@ -1228,6 +1543,8 @@
         renderer.label(s.x + s.w / 2, s.y + s.d / 2, s.virtual ? 1.5 : 1.9, s.label);
       }
       if (list.some((o) => o.type === 'trader')) renderer.label(7.5, 2.5, 1.8, 'Trader', '#f6d37a');
+      const crate = list.find((o) => o.type === 'crate');
+      if (crate) renderer.label(crate.x + 0.5, crate.y + 0.5, 1.3, 'Delivery', '#8fd8bd');
     } else {
       for (const o of list.filter((c) => c.type === 'wild' && !state.discovered.includes(c.species))) {
         renderer.label(o.x + 0.5, o.y + 0.5, o.z + 1.5, 'New plant', '#8fd8bd');
@@ -1338,6 +1655,7 @@
     }
     player.air = air;
     moveCompanion(seconds);
+    moveCat(now, seconds);
   }
 
   function moveCompanion(seconds) {
@@ -1416,9 +1734,23 @@
     if (path) { closePanel(); player.path = path; player.then = null; updateGuide(); }
   });
 
+  // Browsers allow sound only after a first touch or key press. A finger counts when it lifts, not when it lands.
+  for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) {
+    window.addEventListener(type, audio.unlock, true);
+  }
+
   window.addEventListener('keydown', (event) => {
-    if (blocked() || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
     const key = event.key.toLowerCase();
+    // While the drive charges, E or Space catches the next star.
+    if (jump && (key === 'e' || key === ' ') && !event.target.classList?.contains('mote')) {
+      event.preventDefault();
+      const mote = $('motes').firstElementChild;
+      if (mote) catchMote(mote);
+      return;
+    }
+    if (blocked()) return;
+    if (openPanel?.name === 'sequencer' && '1234'.includes(key)) return pressBase(Number(key) - 1);
     if (keys[key]) {
       event.preventDefault();
       held.add(key);
@@ -1449,6 +1781,7 @@
   $('tutorialSkip').addEventListener('click', () => { tutorial.skip(state); refresh(); });
   $('tutorialNext').addEventListener('click', () => { emit('ack'); refresh(); });
   $('help').addEventListener('click', () => showPanel('help'));
+  $('soundButton').addEventListener('click', () => showPanel('sound'));
   $('skip').addEventListener('click', () => {
     game.skip(state, 3600);
     const exported = game.runExport(state, Date.now());
@@ -1481,12 +1814,12 @@
       showPanel('welcome');
     } else {
       // Returning players hear about the new content once.
-      if (!(state.news >= 3)) showPanel('news');
+      if (!(state.news >= 4)) showPanel('news');
       if (saved && report.awaySeconds > 30 && Object.keys(report.gains).length) {
         toast('While you were away: ' + gainText(report.gains));
       }
     }
-    state.news = 3;
+    state.news = 4;
     save();
     setInterval(heartbeat, data.heartbeatSeconds * 1000);
     window.addEventListener('pagehide', save);

@@ -11,3 +11,7 @@ Ach.RockHound,"Rock Hound","Recover 10 finds.",finds,10,suit:Ember
 Ach.Storm,"Storm Chaser","Take part in 5 world events.",events,5,suit:Mint
 Ach.Merchant,"Good Business","Trade 10 times.",trades,10,suit:Rose
 Ach.Golden,"Golden Find","Harvest a radiant plant.",radiant,1,suit:Butter
+Ach.StarCatcher,"Star Catcher","Catch 50 Stardust.",stardust,50,suit:Lilac
+Ach.GeneReader,"Gene Reader","Solve 5 gene sequences.",sequences,5,yield:0.03
+Ach.Home,"Home Sweet Ship","Buy 4 furnishings.",decor,4,yield:0.03
+Ach.Regular,"Regular","Collect 7 daily deliveries.",dailies,7,suit:Coral
