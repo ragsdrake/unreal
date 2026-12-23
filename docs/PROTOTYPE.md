@@ -32,6 +32,13 @@ node --test prototype/tests/*.test.js     # game rules, content and tutorial
 
 `prototype/js/data.js` and `prototype/js/samples.js` are generated. Do not edit them.
 
+## Backdrop
+
+`js/space.js` draws the Earth from simplified coastlines (`surfaceAt(longitude, latitude)`, covered by a test). The
+map is computed once on a 1.5 degree grid. The globe is painted one pixel per block into a small canvas and
+repainted only after it has turned by half a block, so it costs about as much per frame as the older noise planet.
+Clouds and city lights are decoration, and sizes and distances in the sky are not to scale.
+
 ## Science content
 
 Three tables carry real-world content, and each row says how well it is checked (`Status`): *Checked* means the

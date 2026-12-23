@@ -1818,7 +1818,7 @@
       }
     }
     floats = floats.filter((f) => now - f.born < 1400);
-    for (const f of floats) renderer.label(f.x, f.y, 1.4 + (now - f.born) / 900, f.text, '#8fd8bd');
+    for (const f of floats) renderer.label(f.x, f.y, 1.4 + (now - f.born) / 900, f.text, '#8fd8bd', true);
     space.dust(ctx, view, scene, t);
     if (now < flareUntil && !calm) {
       ctx.fillStyle = 'rgba(255,214,120,' + 0.45 * ((flareUntil - now) / 2500) + ')';

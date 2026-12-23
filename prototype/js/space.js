@@ -22,12 +22,159 @@
       mix(mix(c(0, 0, 1), c(1, 0, 1), u), mix(c(0, 1, 1), c(1, 1, 1), u), v), w);
   }
 
+  // The Earth follows real geography: simplified coastlines as longitude, latitude pairs, coarse enough to
+  // stay readable as blocks. Antarctica is handled by latitude.
+  const COASTS = [
+    // North and Central America
+    '-168,66 -162,70 -156,71 -140,70 -128,70 -115,69 -96,69 -85,70 -82,67 -87,64 -94,62 -95,59 -92,57 -85,55 -82,52 '
+      + '-79,51 -77,55 -78,58 -77,62 -72,62 -65,60 -62,57 -56,53 -56,51 -66,50 -70,47 -65,48 -61,46 -66,44 -70,43 '
+      + '-74,40 -76,35 -81,31 -80,25 -82,27 -84,30 -90,29 -94,29 -97,26 -97,22 -95,19 -91,19 -90,21 -87,21 -88,16 '
+      + '-84,15 -83,10 -78,9 -80,7 -85,10 -94,16 -105,20 -110,24 -115,30 -117,33 -121,35 -124,40 -125,49 -133,56 '
+      + '-140,60 -152,59 -162,55 -158,59 -165,60 -164,63 -168,66',
+    // Canadian Arctic islands
+    '-125,71 -115,73 -100,73 -105,69 -118,69', '-80,73 -65,67 -62,66 -68,63 -78,65 -88,72',
+    '-95,77 -90,82 -70,83 -62,82 -76,78 -82,76',
+    // Greenland
+    '-45,60 -52,64 -54,68 -58,75 -72,78 -62,82 -40,83 -20,82 -18,76 -22,70 -32,68 -40,65',
+    // South America
+    '-77,8 -72,12 -62,11 -52,5 -50,0 -35,-5 -35,-8 -39,-14 -41,-22 -48,-25 -53,-34 -58,-35 -57,-38 -62,-39 -65,-43 '
+      + '-68,-47 -66,-50 -69,-52 -68,-55 -72,-54 -75,-50 -73,-37 -71,-30 -70,-18 -76,-14 -81,-6 -80,1 -77,8',
+    // Africa and Madagascar
+    '-17,15 -17,21 -13,28 -10,30 -6,36 10,37 11,33 19,30 20,32 32,31 34,28 37,21 39,16 43,12 51,12 48,5 41,-2 '
+      + '39,-6 40,-16 35,-20 35,-24 32,-29 27,-34 20,-35 18,-32 15,-27 12,-18 12,-6 9,-1 10,4 4,6 -4,5 -8,4 -13,9',
+    '44,-12 50,-15 47,-25 44,-25 43,-17',
+    // Europe and Asia in one piece; the Mediterranean, Black Sea and Baltic are left open.
+    '-9,37 -9,43 -2,43 -1,46 -5,48 2,51 8,54 8,57 11,56 11,54 19,54 21,57 24,59 30,60 22,61 21,64 25,66 22,66 '
+      + '18,63 17,60 19,60 16,56 13,55 11,59 8,58 5,59 5,62 12,66 18,70 28,71 41,67 34,66 40,64 44,66 44,68 54,68 '
+      + '68,69 68,73 80,73 87,75 105,78 113,74 140,73 160,70 180,69 180,65 170,60 163,60 162,56 157,51 156,57 '
+      + '163,62 143,59 135,55 141,53 140,48 130,42 129,35 126,35 126,38 118,39 121,37 122,31 118,24 111,21 106,17 '
+      + '109,12 105,9 100,13 99,8 104,1 98,8 97,17 90,22 87,21 80,16 80,10 77,8 73,16 72,21 67,25 57,26 52,28 48,30 '
+      + '56,26 60,22 55,17 45,13 43,13 39,21 35,28 34,28 32,31 35,33 36,36 31,36 27,37 27,40 29,41 41,41 38,47 31,46 '
+      + '28,43 27,41 23,40 22,37 20,40 13,45 16,41 18,40 16,38 11,42 8,44 3,43 0,40 -2,37 -5,36',
+    // Islands: Britain, Ireland, Iceland, Japan, Sri Lanka
+    '-6,50 1,51 2,53 -2,58 -5,58 -6,56 -3,54 -5,52', '-10,52 -6,52 -6,55 -10,54', '-24,65 -14,65 -16,67 -23,66',
+    '130,31 141,35 142,39 141,41 145,44 141,45 140,41 136,37 132,34', '80,9 82,7 80,6',
+    // South-east Asia and Oceania
+    '95,5 106,-6 104,-6 95,4', '109,1 117,7 119,1 116,-4 110,-3', '105,-6 115,-8 114,-9 105,-7',
+    '131,-1 141,-3 150,-10 141,-9 132,-3', '119,1 125,1 121,-5', '120,18 122,18 126,7 122,7 119,10',
+    '114,-22 122,-18 130,-12 136,-12 137,-16 141,-12 143,-11 146,-19 153,-25 153,-29 150,-37 146,-39 140,-38 '
+      + '136,-35 132,-32 124,-33 115,-34 114,-28',
+    '173,-35 178,-38 174,-41 172,-44 167,-46 171,-41',
+    // Caribbean
+    '-85,22 -74,20 -78,23', '-74,19 -68,19 -72,18',
+  ].map((text) => text.split(' ').map((pair) => pair.split(',').map(Number)));
+  const CASPIAN = [[47, 45], [52, 46], [54, 42], [53, 37], [50, 37], [49, 41]];
+  // Rough boxes [west, east, south, north] where the land is mostly dry and sandy.
+  const DESERTS = [[-15, 35, 16, 31], [35, 60, 16, 32], [48, 72, 26, 37], [55, 108, 37, 46], [118, 142, -31, -20],
+    [-115, -103, 25, 37], [-71, -68, -28, -18], [14, 24, -28, -19]];
+
+  function inside(ring, lon, lat) {
+    let hit = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const [ax, ay] = ring[i];
+      const [bx, by] = ring[j];
+      if ((ay > lat) !== (by > lat) && lon < ((bx - ax) * (lat - ay)) / (by - ay) + ax) hit = !hit;
+    }
+    return hit;
+  }
+
+  // 1 = land, looked up in a grid of 1.5 degree cells that is filled once.
+  const STEP = 1.5;
+  const COLS = 360 / STEP;
+  const ROWS = 180 / STEP;
+  let grid = null;
+
+  function landGrid() {
+    if (grid) return grid;
+    grid = new Uint8Array(COLS * ROWS);
+    // The box around each coast rules most of them out without tracing the outline.
+    const boxes = COASTS.map((ring) => {
+      const lons = ring.map((point) => point[0]);
+      const lats = ring.map((point) => point[1]);
+      return { ring, west: Math.min(...lons), east: Math.max(...lons), south: Math.min(...lats), north: Math.max(...lats) };
+    });
+    for (let r = 0; r < ROWS; r++) {
+      const lat = 90 - (r + 0.5) * STEP;
+      for (let c = 0; c < COLS; c++) {
+        const lon = -180 + (c + 0.5) * STEP;
+        const coast = boxes.some((b) => lon >= b.west && lon <= b.east && lat >= b.south && lat <= b.north
+          && inside(b.ring, lon, lat)) && !inside(CASPIAN, lon, lat);
+        const antarctica = lat < -70 + 3 * Math.sin((lon * Math.PI) / 60);
+        grid[r * COLS + c] = coast || antarctica ? 1 : 0;
+      }
+    }
+    return grid;
+  }
+
+  function isLand(lon, lat) {
+    const c = ((Math.floor((lon + 180) / STEP) % COLS) + COLS) % COLS;
+    const r = Math.max(0, Math.min(ROWS - 1, Math.floor((90 - lat) / STEP)));
+    return landGrid()[r * COLS + c] === 1;
+  }
+
+  // What lies at a place: ice, desert, forest (with its climate) or sea.
+  function surfaceAt(lon, lat) {
+    if (isLand(lon, lat)) {
+      const greenland = lat > 60 && lon > -60 && lon < -18 && !(lat < 67 && lon < -30 && lat > 63 && lon > -26);
+      if (lat < -60 || lat > 76 || (greenland && lat > 61)) return 'ice';
+      if (DESERTS.some(([w, e, s, n]) => lon >= w && lon <= e && lat >= s && lat <= n)) return 'desert';
+      if (lat > 58) return 'tundra';
+      return Math.abs(lat) < 14 ? 'jungle' : 'forest';
+    }
+    if (lat > 80) return 'ice';
+    const reach = 3;
+    const coast = isLand(lon + reach, lat) || isLand(lon - reach, lat) || isLand(lon, lat + reach) || isLand(lon, lat - reach);
+    return coast ? 'shallows' : 'ocean';
+  }
+
+  const EARTH_COLORS = { ice: '#e9f0fa', desert: '#d9b977', tundra: '#7d9c86', jungle: '#3f8a55', forest: '#69a866',
+    shallows: '#4585c6', ocean: '#2c5da0' };
+  const KINDS = Object.keys(EARTH_COLORS);
+  const CLOUD_LEVELS = 5;
+  // How much each of the four light steps is darkened, from full sun to night.
+  const SHADES = [0, 0.14, 0.32, 0.58];
+  const CITY = [242, 199, 107];
+
+  const rgb = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+
+  // One colour for every kind of ground, cloud thickness and light step.
+  const PALETTE = KINDS.map((kind) => {
+    const ground = rgb(EARTH_COLORS[kind]);
+    const cloud = rgb('#f7f9ff');
+    return [...Array(CLOUD_LEVELS).keys()].map((level) => {
+      const cover = (level / (CLOUD_LEVELS - 1)) * 0.8;
+      return SHADES.map((dark) => ground.map((v, i) => Math.round((v * (1 - cover) + cloud[i] * cover) * (1 - dark))));
+    });
+  });
+
+  // What the painter needs for each 1.5 degree cell, worked out once: ground, cloud above it and city lights.
+  let atlas = null;
+
+  function earthAtlas() {
+    if (atlas) return atlas;
+    atlas = { kind: new Uint8Array(COLS * ROWS), cloud: new Uint8Array(COLS * ROWS), city: new Uint8Array(COLS * ROWS) };
+    for (let r = 0; r < ROWS; r++) {
+      const lat = 90 - (r + 0.5) * STEP;
+      const up = Math.sin((lat * Math.PI) / 180);
+      const round = Math.cos((lat * Math.PI) / 180);
+      for (let c = 0; c < COLS; c++) {
+        const lon = -180 + (c + 0.5) * STEP;
+        const at = r * COLS + c;
+        const kind = surfaceAt(lon, lat);
+        atlas.kind[at] = KINDS.indexOf(kind);
+        // Clouds drift with the globe and stay see-through, so coastlines remain visible below them.
+        const x = Math.sin((lon * Math.PI) / 180) * round;
+        const z = Math.cos((lon * Math.PI) / 180) * round;
+        const thickness = 0.65 * noise(x * 3.2 + 7, up * 6.5, z * 3.2) + 0.35 * noise(x * 8, up * 14 + 3, z * 8);
+        atlas.cloud[at] = Math.round(Math.max(0, Math.min(0.16, thickness - 0.6)) / 0.16 * (CLOUD_LEVELS - 1));
+        const settled = kind === 'forest' || kind === 'desert';
+        atlas.city[at] = settled && hash(Math.floor(lon / 3), Math.floor(lat / 3), 21) > 0.8 ? 1 : 0;
+      }
+    }
+    return atlas;
+  }
+
   const PLANETS = {
-    earth: (x, y, z) => {
-      if (noise(x * 3.1 + 9, y * 4.2, z * 3.1) > 0.66) return '#eef2fb';
-      const land = noise(x * 2.4, y * 2.4, z * 2.4);
-      return land > 0.56 ? (land > 0.66 ? '#7fb787' : '#5f9a72') : (land > 0.45 ? '#4a83c2' : '#3568aa');
-    },
     mars: (x, y, z) => {
       if (Math.abs(y) > 0.86) return '#f1e4da';
       const n = noise(x * 3, y * 3, z * 3);
@@ -100,6 +247,101 @@
       }
     }
 
+    // The globe is painted one pixel per block into a small canvas, then scaled up. It is repainted only after it
+    // has turned by half a block, so a large and detailed Earth costs very little per frame.
+    const globes = {};
+
+    // Which blocks of the globe are on screen, and for each: its latitude row, its longitude before the
+    // globe turns, and its light step. None of this changes while the globe spins.
+    function shape(cells, from, to, rows, tilt) {
+      const tiltCos = Math.cos(tilt);
+      const tiltSin = Math.sin(tilt);
+      const at = [];
+      const row = [];
+      const lon = [];
+      const step = [];
+      for (let j = 0; j < rows; j++) {
+        const ny = ((j + 0.5) / cells) * 2 - 1;
+        for (let i = from; i < to; i++) {
+          const nx = ((i + 0.5) / cells) * 2 - 1;
+          const d = nx * nx + ny * ny;
+          if (d > 1) continue;
+          const nz = Math.sqrt(1 - d);
+          // A positive tilt leans the north pole towards the viewer; a negative one shows the middle latitudes
+          // along the top edge, which is what is visible from orbit.
+          const up = -ny * tiltCos + nz * tiltSin;
+          const front = nz * tiltCos + ny * tiltSin;
+          const lat = (Math.asin(Math.max(-1, Math.min(1, up))) * 180) / Math.PI;
+          const light = -0.5 * nx - 0.6 * ny + 0.62 * nz;
+          at.push((j * cells + i) * 4);
+          row.push(Math.min(ROWS - 1, Math.floor((90 - lat) / STEP)));
+          lon.push((Math.atan2(nx, front) * 180) / Math.PI);
+          step.push(light > 0.7 ? 0 : light > 0.4 ? 1 : light > 0.12 ? 2 : 3);
+        }
+      }
+      return { at, row, lon, step };
+    }
+
+    function paintEarth(globe, turn) {
+      const { kind, cloud, city } = earthAtlas();
+      const { at, row, lon, step } = globe.shape;
+      const pixels = globe.image.data;
+      for (let k = 0; k < at.length; k++) {
+        const east = (((lon[k] + turn + 180) % 360) + 360) % 360;
+        const cell = row[k] * COLS + Math.min(COLS - 1, Math.floor(east / STEP));
+        const night = step[k] === 3;
+        const color = night && city[cell] && !cloud[cell] ? CITY : PALETTE[kind[cell]][cloud[cell]][step[k]];
+        const p = at[k];
+        pixels[p] = color[0];
+        pixels[p + 1] = color[1];
+        pixels[p + 2] = color[2];
+        pixels[p + 3] = 255;
+      }
+      globe.paint.putImageData(globe.image, 0, 0);
+    }
+
+    function earth(ctx, view, { cx, cy, radius, cells, angle, tilt, home }) {
+      // The atmosphere is a thin rim, also around the huge globe seen from orbit.
+      const rim = radius + Math.min(radius * 0.14, 34);
+      const halo = ctx.createRadialGradient(cx, cy, radius * 0.96, cx, cy, rim);
+      halo.addColorStop(0, 'rgba(130,185,255,0.55)');
+      halo.addColorStop(1, 'rgba(130,185,255,0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rim, 0, Math.PI * 2);
+      ctx.arc(cx, cy, radius * 0.96, 0, Math.PI * 2, true);
+      ctx.fill();
+
+      // Blocks beyond the edges of the screen are never seen and are not painted.
+      const size = (radius * 2) / cells;
+      const clamp = (v) => Math.max(0, Math.min(cells, v));
+      const from = clamp(Math.floor((radius - cx) / size));
+      const to = clamp(Math.ceil((view.width - (cx - radius)) / size));
+      const rows = clamp(Math.ceil((view.height - (cy - radius)) / size));
+      const fit = cells + '|' + from + '|' + to + '|' + rows;
+      const id = home + '|' + tilt;
+      let globe = globes[id];
+      if (!globe || globe.fit !== fit) {
+        const canvas = document.createElement('canvas');
+        canvas.width = cells;
+        canvas.height = cells;
+        const paint = canvas.getContext('2d');
+        globe = globes[id] = { fit, canvas, paint, image: paint.createImageData(cells, cells), turn: null,
+          shape: shape(cells, from, to, rows, tilt) };
+      }
+      // Repainted only after turning by about half a block. Turning eastwards moves the map to the right.
+      const step = 1 / cells;
+      const turn = Math.round(angle / step);
+      if (globe.turn !== turn) {
+        globe.turn = turn;
+        paintEarth(globe, home - (turn * step * 180) / Math.PI);
+      }
+      const smooth = ctx.imageSmoothingEnabled;
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(globe.canvas, cx - radius, cy - radius, radius * 2, radius * 2);
+      ctx.imageSmoothingEnabled = smooth;
+    }
+
     function sprite(ctx, name, x, y, pixel, t) {
       const { rows, colors } = SPRITES[name];
       rows.forEach((row, j) => {
@@ -149,6 +391,9 @@
       }
     }
 
+    // Blocks of about the given size in pixels, within a range that keeps coastlines readable and cheap.
+    const blocks = (radius, pixel) => Math.max(34, Math.min(160, Math.round((radius * 2) / pixel)));
+
     function draw(ctx, view, scene, t) {
       const look = SCENES[scene];
       const { width: w, height: h } = view;
@@ -173,13 +418,18 @@
       const cross = (speed, offset, span) => ((((t * speed + offset) % (w + span)) + w + span) % (w + span)) - span;
 
       if (scene === 'hub') {
-        planet(ctx, view, 'earth', w * 0.1, h * 0.88, unit * 0.22, 22, t * 0.09);
+        const radius = unit * 0.15;
+        const room = radius * 1.2;
+        earth(ctx, view, { cx: Math.max(room, w * 0.12), cy: Math.max(room, h * 0.18), radius,
+          cells: blocks(radius, 4.5), angle: t * 0.09, tilt: 0.35, home: 15 });
         sprite(ctx, 'satellite', cross(14, w * 0.7, 120), h * 0.12 + Math.sin(t / 3) * 6, unit / 190, t);
       } else if (scene === 'orbit') {
         glow(ctx, w * 0.86, h * 0.14, unit * 0.3, '#ffe2a8', 0.85);
         ctx.fillStyle = '#fff3d6';
         ctx.fillRect(w * 0.86 - unit * 0.035, h * 0.14 - unit * 0.035, unit * 0.07, unit * 0.07);
-        planet(ctx, view, 'earth', w * 0.5, h + w * 0.44, w * 0.7, 54, t * 0.035);
+        const radius = Math.max(w * 0.7, h * 1.1);
+        earth(ctx, view, { cx: w * 0.5, cy: h * 0.46 + radius, radius, cells: blocks(radius, 6), angle: t * 0.035,
+          tilt: -0.4, home: 10 });
         sprite(ctx, 'satellite', cross(22, 0, 160), h * 0.2 + Math.sin(t / 2.5) * 8, unit / 150, t);
       } else if (scene === 'mars') {
         planet(ctx, view, 'moon', w * 0.17 + Math.sin(t / 40) * 20, h * 0.2, unit * 0.075, 11, t * 0.2);
@@ -187,11 +437,15 @@
         sprite(ctx, 'ship', cross(16, w * 0.55, 220), h * 0.11 + Math.sin(t) * 3, unit / 120, t);
       } else if (scene === 'belt') {
         glow(ctx, w * 0.1, h * 0.1, unit * 0.16, '#ffd7a0', 0.8);
-        planet(ctx, view, 'giant', w * 0.85, h * 0.2, unit * 0.2, 24, t * 0.06);
+        // Moved in from the edge far enough for the whole planet and its ring to be seen.
+        const radius = unit * 0.17;
+        const gx = Math.min(w * 0.85, w - radius * 1.8);
+        const gy = Math.max(radius * 1.15, h * 0.2);
+        planet(ctx, view, 'giant', gx, gy, radius, 24, t * 0.06);
         for (let k = 0; k < 64; k++) {
           const a = (k / 64) * Math.PI * 2 + t * 0.05;
           if (Math.sin(a) < 0 && Math.abs(Math.cos(a)) < 0.66) continue;
-          rock(ctx, w * 0.85 + Math.cos(a) * unit * 0.34, h * 0.2 + Math.sin(a) * unit * 0.08 + Math.cos(a) * unit * 0.04,
+          rock(ctx, gx + Math.cos(a) * radius * 1.7, gy + Math.sin(a) * radius * 0.4 + Math.cos(a) * radius * 0.2,
             3 + 4 * hash(k, 8, 0), a, '#d9c6a8');
         }
         for (let k = 0; k < 26; k++) {
@@ -201,18 +455,22 @@
             t * (hash(k, 12, 0) - 0.5) * 1.2 + k, '#8b7c9c');
         }
       } else if (scene === 'europa') {
-        planet(ctx, view, 'jupiter', w * 0.14, h * 0.2, unit * 0.27, 34, t * 0.05);
+        const radius = unit * 0.23;
+        planet(ctx, view, 'jupiter', Math.max(radius * 1.08, w * 0.14), Math.max(radius * 1.08, h * 0.2), radius, 34,
+          t * 0.05);
         planet(ctx, view, 'moon', w * 0.84, h * 0.14 + Math.sin(t / 25) * 8, unit * 0.04, 8, t * 0.25);
         sprite(ctx, 'satellite', cross(18, w * 0.6, 160), h * 0.36 + Math.sin(t / 2.8) * 6, unit / 190, t);
       } else if (scene === 'titan') {
-        const cx = w * 0.82;
-        const cy = h * 0.2;
+        const cx = Math.min(w * 0.82, w - unit * 0.24);
+        const cy = Math.max(unit * 0.14, h * 0.2);
         ring(ctx, cx, cy, unit * 0.2, t, true);
         planet(ctx, view, 'saturn', cx, cy, unit * 0.13, 20, t * 0.05);
         ring(ctx, cx, cy, unit * 0.2, t, false);
         sprite(ctx, 'ship', cross(9, w * 0.25, 220), h * 0.12 + Math.sin(t * 0.7) * 4, unit / 130, t);
       } else {
-        planet(ctx, view, 'earth', w * 0.82, h * 0.2 + Math.sin(t / 12) * 6, unit * 0.14, 22, t * 0.08);
+        const radius = unit * 0.14;
+        earth(ctx, view, { cx: w * 0.82, cy: Math.max(radius * 1.2, h * 0.2) + Math.sin(t / 12) * 6, radius,
+          cells: blocks(radius, 4.5), angle: t * 0.05, tilt: 0.35, home: -60 });
         sprite(ctx, 'ship', cross(11, w * 0.2, 220), h * 0.1 + Math.sin(t * 0.8) * 3, unit / 140, t);
       }
     }
@@ -268,5 +526,5 @@
     return { draw, dust, warp };
   }
 
-  root.SIB_SPACE = { createSpace };
+  root.SIB_SPACE = { createSpace, surfaceAt };
 })(this);

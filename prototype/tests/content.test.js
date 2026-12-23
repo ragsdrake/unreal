@@ -505,3 +505,21 @@ test('a new expedition keeps what the player learned', () => {
   assert.ok(state.science.read['Codex.Bases'] && state.science.protocols['Protocol.Pcr'].solved);
   assert.ok(state.science.minerals.found['Mineral.Quartz'] && state.visited['Sector.EuropaIce']);
 });
+
+test('the Earth in the backdrop follows real geography', () => {
+  const { surfaceAt } = require('../js/space.js').SIB_SPACE;
+  const land = { London: [0, 52], Moscow: [37, 55], Delhi: [77, 28], Tokyo: [139, 36], Sydney: [150, -33],
+    NewYork: [-75, 41], BuenosAires: [-60, -35], Nairobi: [37, -1] };
+  const sea = { MidAtlantic: [-35, 30], Pacific: [-150, 0], IndianOcean: [75, -25], Mediterranean: [18, 35],
+    HudsonBay: [-85, 60], GulfOfMexico: [-90, 25] };
+  for (const [name, [lon, lat]] of Object.entries(land)) {
+    assert.ok(!['ocean', 'shallows'].includes(surfaceAt(lon, lat)), name + ' should be land');
+  }
+  for (const [name, [lon, lat]] of Object.entries(sea)) {
+    assert.ok(['ocean', 'shallows'].includes(surfaceAt(lon, lat)), name + ' should be sea');
+  }
+  assert.strictEqual(surfaceAt(10, 23), 'desert', 'Sahara');
+  assert.strictEqual(surfaceAt(-62, -4), 'jungle', 'Amazon');
+  assert.strictEqual(surfaceAt(0, -82), 'ice', 'Antarctica');
+  assert.strictEqual(surfaceAt(-42, 72), 'ice', 'Greenland');
+});

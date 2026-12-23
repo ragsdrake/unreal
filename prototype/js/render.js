@@ -22,6 +22,8 @@
   function createRenderer(canvas) {
     const ctx = canvas.getContext('2d');
     const view = { tw: 64, th: 32, ox: 0, oy: 0, width: 0, height: 0 };
+    // Where this frame's name tags sit, so that they can keep out of each other's way.
+    let placed = [];
 
     function fit(cols, rows, headroom) {
       const ratio = window.devicePixelRatio || 1;
@@ -38,6 +40,7 @@
       view.th = view.tw / 2;
       view.width = width;
       view.height = height;
+      placed = [];
       view.ox = width / 2 - ((cols - rows) / 2) * (view.tw / 2);
       view.oy = (height - spanY * view.tw) / 2 + (headroom / 2) * view.tw;
     }
@@ -137,11 +140,17 @@
       for (const [width, row] of rows) ctx.fillRect(sx - (width * unit) / 2, top + row * unit, width * unit, unit + 0.5);
     }
 
-    function label(x, y, z, text, color) {
-      const [sx, sy] = project(x, y, z);
+    // loose: rising reward numbers, which may cross other tags without pushing them around.
+    function label(x, y, z, text, color, loose) {
+      let [sx, sy] = project(x, y, z);
       ctx.font = '700 ' + Math.max(10, Math.min(13, view.tw / 5)) + 'px "Chakra Petch", system-ui, sans-serif';
       const width = ctx.measureText(text).width + 12;
       const left = Math.max(2, Math.min(view.width - width - 2, sx - width / 2));
+      if (!loose) {
+        const hits = () => placed.find((o) => left < o.left + o.width && left + width > o.left && Math.abs(sy - o.sy) < 21);
+        for (let other = hits(); other; other = hits()) sy = other.sy - 21;
+        placed.push({ left, width, sy });
+      }
       ctx.fillStyle = 'rgba(24,26,52,0.86)';
       ctx.beginPath();
       ctx.roundRect(left, sy - 10, width, 20, 6);
