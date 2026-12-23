@@ -8,6 +8,9 @@
   --muted: #b9bcd8;
   --mint: #8fd8bd;
   --butter: #f6d37a;
+  --sky: #9cc4f0;
+  --lilac: #c3b1e8;
+  --rose: #f2a0b4;
   --display: "Chakra Petch", system-ui, sans-serif;
   --body: "Nunito Sans", system-ui, sans-serif;
 }
@@ -103,6 +106,24 @@ button:focus-visible { outline: 3px solid var(--butter); outline-offset: 2px; }
 .base-1 { --base: #f6d37a; }
 .base-2 { --base: #f2a08b; }
 .base-3 { --base: #9cc4f0; }
+.badge { display: inline-block; margin: 2px 0 4px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); font-size: 11px; font-weight: 700; cursor: help; }
+.badge.checked { color: var(--mint); border-color: var(--mint); }
+.badge.reported { color: var(--sky); border-color: var(--sky); }
+.badge.proposed { color: var(--butter); border-color: var(--butter); }
+.badge.simplified { color: var(--lilac); border-color: var(--lilac); }
+.badge.fiction { color: var(--rose); border-color: var(--rose); }
+.codex .locked { margin: 0; color: var(--muted); }
+.codexHead { width: 100%; text-align: left; justify-content: flex-start; }
+.source a { color: var(--sky); }
+.steps { margin: 0 0 8px; padding-left: 22px; font-size: 13px; }
+.steps li { margin-bottom: 6px; }
+.steps li strong, .steps li span { display: block; }
+.btn.step { text-align: left; justify-content: flex-start; height: auto; min-height: 40px; padding: 8px 12px; line-height: 1.3; }
+.cabinet { display: grid; gap: 10px; }
+.mineral { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; }
+.mineral p { margin: 2px 0; }
+.swatch { width: 24px; height: 24px; margin-top: 2px; border-radius: 6px; border: 1px solid var(--line); }
+.swatch.unknown { background: repeating-linear-gradient(45deg, #2a2f5a, #2a2f5a 4px, #343a6c 4px, #343a6c 8px); }
 .days { margin: 0 0 8px; padding-left: 22px; font-size: 13px; color: var(--muted); }
 .days .today { color: var(--butter); font-weight: 700; }
 .test { margin-top: 8px; color: var(--muted); font-size: 12px; }

@@ -375,3 +375,133 @@ test('every sound has a synth recipe and recorded files belong to a sound', () =
   assert.ok(Object.keys(samples).length >= 12);
   for (const id of Object.keys(samples)) assert.ok(data.sounds[id], id);
 });
+
+test('codex, protocols and minerals are well formed and honest about their evidence', () => {
+  const statuses = ['Checked', 'Reported', 'Proposed', 'Simplified', 'Fiction'];
+  const rules = (rule) => rule === 'none' || /^(visit:Sector\.\w+|research:[\w.]+|\w+:\d+)$/.test(rule);
+  const stats = Object.keys(game.newState(T0).stats).concat(['hybrids', 'species', 'minerals']);
+  const check = (entry) => {
+    assert.ok(statuses.includes(entry.status), entry.id);
+    assert.ok(rules(entry.unlock), entry.id + ' ' + entry.unlock);
+    const [kind, arg] = entry.unlock.split(':');
+    if (kind === 'visit') assert.ok(data.sectors[arg], entry.id);
+    else if (kind !== 'none' && kind !== 'research') assert.ok(stats.includes(kind), entry.id + ' ' + kind);
+    if (entry.unlock !== 'none') assert.ok(entry.hint, entry.id + ' needs a hint');
+    // Anything we claim is "Checked" or "Reported" must say where it comes from.
+    if (['Checked', 'Reported', 'Proposed'].includes(entry.status)) assert.match(entry.url, /^https:\/\//, entry.id);
+  };
+  data.codex.forEach(check);
+  data.protocols.forEach(check);
+  assert.ok(new Set(data.codex.map((e) => e.id)).size === data.codex.length);
+  assert.ok(data.codex.length >= 25 && data.protocols.length >= 6 && data.minerals.length >= 12);
+  for (const entry of data.codex) assert.ok(['Biology', 'Geology', 'Reality Check'].includes(entry.category), entry.id);
+  for (const p of data.protocols) {
+    assert.ok(p.steps.length >= 4 && p.steps.every((s) => s.text && s.why), p.id);
+    assert.ok(p.points > 0, p.id);
+  }
+  for (const m of data.minerals) {
+    assert.ok(m.hardness[0] >= 1 && m.hardness[1] <= 10 && m.hardness[0] <= m.hardness[1], m.id);
+    assert.match(m.swatch, /^#[0-9a-f]{6}$/i, m.id);
+  }
+});
+
+test('every codex entry unlocks through play and unlock rules use one format', () => {
+  const state = game.newState(T0);
+  const open = () => game.codexOpen(state).length;
+  const before = open();
+  assert.ok(before > 0 && before < data.codex.length);
+  state.stats.harvests = 1;
+  assert.ok(open() > before);
+  const lunar = game.codexOpen(state).length;
+  game.arrive(state, 'Sector.LunarCrater', T0);
+  assert.ok(open() > lunar, 'a visit opens entries');
+  const id = game.codexNew(state)[0].id;
+  assert.ok(game.readCodex(state, id));
+  assert.ok(!game.readCodex(state, id), 'reading counts once');
+  assert.ok(!game.readCodex(state, 'Codex.Titan'), 'a locked entry cannot be read');
+  assert.strictEqual(state.stats.codex, 1);
+  // Old saves get the new fields and know the sector they are standing in.
+  const old = game.newState(T0);
+  delete old.science; delete old.visited; delete old.stats.protocols;
+  old.location = 'Sector.MarsSurface';
+  game.prepare(old);
+  assert.ok(old.visited['Sector.MarsSurface'] && old.science.minerals && old.stats.protocols === 0);
+});
+
+test('a protocol is scrambled the same way until it is finished, and pays once', () => {
+  const state = game.newState(T0);
+  const id = 'Protocol.Pcr';
+  const order = game.protocolOrder(state, id);
+  assert.deepStrictEqual(game.protocolOrder(state, id), order, 'closing the panel does not re-shuffle');
+  assert.deepStrictEqual([...order].sort(), order.map((_, i) => i), 'a permutation');
+  assert.ok(order.some((v, i) => v !== i), 'never starts solved');
+  assert.strictEqual(game.finishProtocol(state, id), null, 'locked until its unlock rule is met');
+  state.stats.sequences = 3;
+  const points = data.protocols.find((p) => p.id === id).points;
+  assert.deepStrictEqual(game.finishProtocol(state, id), { first: true, points });
+  assert.deepStrictEqual(game.finishProtocol(state, id), { first: false, points: 0 });
+  assert.strictEqual(state.research.points, points);
+  assert.strictEqual(state.stats.protocols, 1);
+  assert.notDeepStrictEqual(game.protocolOrder(state, id), order, 'a new run is shuffled differently');
+});
+
+test('the mineral kit always has exactly one answer the tests can find', () => {
+  const state = game.newState(T0);
+  const rules = data.tuning.science.mineral;
+  const seen = new Set();
+  for (let round = 0; round < 80; round++) {
+    state.science.minerals.round = round;
+    const sample = game.mineralCase(state);
+    assert.deepStrictEqual(game.mineralCase(state), sample, 'stable within a round');
+    assert.strictEqual(sample.candidates.length, rules.decoys + 1);
+    assert.strictEqual(new Set(sample.candidates).size, sample.candidates.length);
+    assert.ok(sample.candidates.includes(sample.id));
+    const truth = data.minerals.find((m) => m.id === sample.id);
+    for (const other of sample.candidates.filter((c) => c !== sample.id)) {
+      assert.ok(game.mineralsDiffer(truth, data.minerals.find((m) => m.id === other)), sample.id + ' vs ' + other);
+    }
+    seen.add(sample.id);
+  }
+  assert.ok(seen.size >= 10, 'many different minerals come up');
+});
+
+test('a wrong guess is explained by a test that was run; a right one pays and rests', () => {
+  const state = game.newState(T0);
+  const sample = game.mineralCase(state);
+  const wrong = sample.candidates.find((id) => id !== sample.id);
+  assert.deepStrictEqual(game.identifyMineral(state, wrong, T0), { correct: false });
+  assert.strictEqual(game.mineralConflict(sample.id, wrong, []), null, 'without tests nothing rules it out');
+  const all = data.tuning.science.tests;
+  const why = game.mineralConflict(sample.id, wrong, all);
+  assert.ok(why && why.seen !== why.expected);
+  const rules = data.tuning.science.mineral;
+  assert.deepStrictEqual(game.identifyMineral(state, sample.id, T0), { correct: true, first: true, points: rules.firstPoints });
+  assert.strictEqual(game.identifyMineral(state, sample.id, T0 + 1000), null, 'resting');
+  assert.strictEqual(game.mineralWait(state, T0), rules.cooldownSeconds);
+  assert.strictEqual(game.statValue(state, 'minerals'), 1);
+  // A mineral not yet found is preferred, so the cabinet fills up.
+  let now = T0;
+  for (let i = 0; i < 12; i++) {
+    now += (rules.cooldownSeconds + 1) * 1000;
+    const next = game.mineralCase(state);
+    assert.ok(!state.science.minerals.found[next.id] || game.statValue(state, 'minerals') === data.minerals.length);
+    game.identifyMineral(state, next.id, now);
+  }
+  assert.strictEqual(game.statValue(state, 'minerals'), data.minerals.length);
+  const repeat = game.mineralCase(state);
+  now += (rules.cooldownSeconds + 1) * 1000;
+  assert.deepStrictEqual(game.identifyMineral(state, repeat.id, now), { correct: true, first: false, points: rules.repeatPoints });
+});
+
+test('a new expedition keeps what the player learned', () => {
+  const state = game.newState(T0);
+  state.stats.sequences = 3;
+  state.science.read['Codex.Bases'] = true;
+  state.science.protocols['Protocol.Pcr'] = { runs: 1, solved: true };
+  state.science.minerals.found['Mineral.Quartz'] = true;
+  state.visited['Sector.EuropaIce'] = true;
+  state.research.done[data.tuning.expedition.requires] = true;
+  game.newExpedition(state, T0);
+  assert.ok(state.science.read['Codex.Bases'] && state.science.protocols['Protocol.Pcr'].solved);
+  assert.ok(state.science.minerals.found['Mineral.Quartz'] && state.visited['Sector.EuropaIce']);
+});

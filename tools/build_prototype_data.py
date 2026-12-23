@@ -117,6 +117,26 @@ def build():
              "costs": cost_map(row["Costs"])}
             for key, row in rows("DT_Decor.csv")
         ],
+        "codex": [
+            {"id": key, "category": row["Category"], "title": row["Title"], "text": row["Text"],
+             "status": row["Status"], "source": row["Source"], "url": row["Url"], "unlock": row["Unlock"],
+             "hint": row["Hint"]}
+            for key, row in rows("DT_Codex.csv")
+        ],
+        "protocols": [
+            {"id": key, "category": row["Category"], "title": row["Title"], "intro": row["Intro"],
+             "steps": [dict(zip(("text", "why"), part.split("::", 1))) for part in row["Steps"].split(" | ")],
+             "points": int(row["Points"]), "status": row["Status"], "source": row["Source"], "url": row["Url"],
+             "unlock": row["Unlock"], "hint": row["Hint"]}
+            for key, row in rows("DT_Protocols.csv")
+        ],
+        "minerals": [
+            {"id": key, "name": row["DisplayName"], "hardness": [float(row["HardnessLow"]), float(row["HardnessHigh"])],
+             "streak": row["Streak"], "luster": row["Luster"], "magnet": row["Magnet"], "acid": row["Acid"],
+             "color": row["Color"], "colorKey": row["ColorKey"], "swatch": row["Swatch"], "fact": row["Fact"],
+             "status": row["Status"], "source": row["Source"], "url": row["Url"]}
+            for key, row in rows("DT_Minerals.csv")
+        ],
         "sounds": sounds(),
         "heartbeatSeconds": ini_value("/Script/SpaceIdleBotanist.IdleEconomySubsystem", "HeartbeatIntervalSeconds"),
         "jumpChargeSeconds": ini_value("/Script/SpaceIdleBotanist.SectorTravelSubsystem", "JumpChargeSeconds"),

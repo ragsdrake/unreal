@@ -10,6 +10,7 @@ Open `prototype/index.html` in a browser. No server or build step is needed.
 
 ```bash
 python3 tools/build_prototype_data.py     # after editing SourceData/ or Config/DefaultGame.ini
+python3 tools/build_science_sources.py    # after editing the codex, protocol or mineral tables
 node --test prototype/tests/*.test.js     # game rules, content and tutorial
 ```
 
@@ -24,11 +25,27 @@ node --test prototype/tests/*.test.js     # game rules, content and tutorial
 | Plants, research, contracts | `SourceData/DataTables/DT_{Flora,Research,Contracts}.csv` | No, needs row structs |
 | Achievements, trader offers, world events, story messages | `SourceData/DataTables/DT_{Achievements,Trades,WorldEvents,Story}.csv` | No, needs row structs |
 | Furnishings, sound list | `SourceData/DataTables/DT_{Decor,Sounds}.csv` | No, needs row structs |
+| Science codex, lab protocols, mineral kit | `SourceData/DataTables/DT_{Codex,Protocols,Minerals}.csv` | No, needs row structs. Each row carries an evidence status and a source, see `docs/SCIENCE_SOURCES.md` |
 | Synth sound recipes | `SourceData/Audio/SynthRecipes.json` | No, Unreal would use the recorded files or MetaSounds |
 | Recorded sounds | `SourceData/Audio/ElevenLabs/*.mp3` | No, import as `USoundWave` (convert to WAV first) |
 | Hull, gene splice, hand gathering, sector layout, gravity, botany, upgrades, finds, events, trader, story pacing, expedition, stardust, sequencer, daily delivery, ship cat, ambience per sector | `SourceData/Tuning/PrototypeTuning.json` | No, becomes DataTables once the values feel right |
 
 `prototype/js/data.js` and `prototype/js/samples.js` are generated. Do not edit them.
+
+## Science content
+
+Three tables carry real-world content, and each row says how well it is checked (`Status`): *Checked* means the
+source page was read, *Reported* means only search results were seen, *Proposed* is a hypothesis, *Simplified* and
+*Fiction* mark where the game differs on purpose. The status is shown on every card. Do not add a *Checked* row
+without opening the page, and do not add a row without a source URL unless it is *Simplified* or *Fiction*. The
+content test enforces both. `docs/SCIENCE_SOURCES.md` lists every row and the known gaps.
+
+Codex entries, protocols and story messages share one unlock rule format: `none`, `visit:SECTOR`, `research:ID`
+or `STAT:AMOUNT` (any stat in `state.stats`, plus `hybrids`, `species` and `minerals`).
+
+The mineral kit only offers candidates that the six tests can tell apart (hardness ranges that overlap count as
+the same), so every sample has exactly one answer. Halite and gypsum cannot be told apart this way and never
+appear together.
 
 ## Sound
 
@@ -67,6 +84,9 @@ loudness again. `ambience` and `wind` are loops; all other sounds play once.
 | `sequenceFor`, `sequencerWait`, `finishSequence` | `AGeneLab` plus a widget | Does not exist |
 | `buyDecor`, `petCat`, `hasCat` | new hub furnishing actors | Does not exist |
 | `dailyStatus`, `claimDaily` | new subsystem using the save timestamps | Does not exist |
+| `unlockMet`, `codexOpen`, `readCodex` | new codex subsystem and widget | Does not exist |
+| `protocolOrder`, `finishProtocol` | new lab bench widget | Does not exist |
+| `mineralCase`, `mineralTest`, `mineralConflict`, `identifyMineral` | new mineral kit widget | Does not exist |
 | `gravity`, `jumpProfile`, `floats` | `UCharacterMovementComponent::GravityScale` on `ASIBCharacter` | Needs a `GravityScale` column in `FSectorDef` |
 | `js/tutorial.js` | new subsystem or widget | Does not exist |
 

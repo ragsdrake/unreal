@@ -10,3 +10,5 @@ Story.Titan,"Orange Skies",research:Research.Titan,"Titan confirmed. Bring a coa
 Story.Expedition,"New Soil",expeditions:1,"New star, new soil. The Star Seeds remember everything you learned."
 Story.Sequence,"First Sequence",sequences:1,"You can read their genes by ear. The lab is very jealous."
 Story.Home,"Settling In",decor:1,"Nice to hear the ship feels like home. Just do not forget the way back to ours."
+Story.Bench,Textbook Method,protocols:1,"That method is in every textbook down here. Nobody has done it at 0.38 g before, though."
+Story.Rocks,Rock Collection,minerals:5,"Five minerals named. Mission Control keeps a rock collection too, but none of ours has a label."

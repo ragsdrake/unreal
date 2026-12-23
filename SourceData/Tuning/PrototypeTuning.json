@@ -247,5 +247,21 @@
     "Sector.LunarCrater": "ambience",
     "Sector.EuropaIce": "wind",
     "Sector.TitanDunes": "wind"
+  },
+  "science": {
+    "mineral": {
+      "firstPoints": 3,
+      "repeatPoints": 1,
+      "cooldownSeconds": 120,
+      "decoys": 4
+    },
+    "tests": [
+      "streak",
+      "hardness",
+      "luster",
+      "magnet",
+      "acid",
+      "color"
+    ]
   }
 }

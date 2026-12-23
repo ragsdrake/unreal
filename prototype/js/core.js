@@ -45,7 +45,7 @@
         location: hubRow,
         boulders: {},
         lastSessionAt: now,
-        news: 4,
+        news: 5,
       });
     }
 
@@ -61,7 +61,7 @@
       const completed = Object.values(state.contracts.completed).reduce((sum, n) => sum + n, 0);
       state.stats = Object.assign({ harvests: 0, jumps: 0, machines: state.machines.length, finds: 0, radiant: 0,
         events: 0, trades: 0, contracts: completed, relics: 0, planted: 0, expeditions: 0, stardust: 0, sequences: 0,
-        decor: 0, dailies: 0, pets: 0 }, state.stats);
+        decor: 0, dailies: 0, pets: 0, protocols: 0, codex: 0 }, state.stats);
       state.achievements = state.achievements || {};
       state.radiantFound = state.radiantFound || {};
       state.trade = state.trade || { visit: -1, offers: [], used: [] };
@@ -71,6 +71,9 @@
       state.sequencer = state.sequencer || { level: 0, round: 0, readyAt: 0 };
       state.daily = state.daily || { last: 0, streak: 0 };
       state.cat = state.cat || { readyAt: 0 };
+      state.visited = state.visited || {};
+      if (state.location) state.visited[state.location] = true;
+      state.science = state.science || { read: {}, protocols: {}, minerals: { found: {}, round: 0, readyAt: 0 } };
       fillContracts(state);
       return state;
     }
@@ -454,6 +457,7 @@
     function statValue(state, stat) {
       if (stat === 'species') return state.discovered.length;
       if (stat === 'hybrids') return state.hybrids.length;
+      if (stat === 'minerals') return Object.keys(state.science.minerals.found).length;
       return state.stats[stat] || 0;
     }
 
@@ -538,12 +542,20 @@
       return { gains, points };
     }
 
+    // One rule format for story messages, codex entries and protocols: none, research:ID, visit:SECTOR or STAT:AMOUNT.
+    function unlockMet(state, rule) {
+      if (!rule || rule === 'none') return true;
+      const [kind, arg] = rule.split(':');
+      if (kind === 'research') return !!state.research.done[arg];
+      if (kind === 'visit') return !!state.visited[arg];
+      return statValue(state, kind) >= Number(arg);
+    }
+
     // ---------- story ----------
     function nextMessage(state) {
       return data.story.find((m) => {
         if (state.story.read.includes(m.id)) return false;
-        const [kind, arg] = m.trigger.split(':');
-        return kind === 'research' ? !!state.research.done[arg] : statValue(state, kind) >= Number(arg);
+        return unlockMet(state, m.trigger);
       }) || null;
     }
 
@@ -636,6 +648,115 @@
       return status;
     }
 
+    // ---------- science: codex, lab protocols and the mineral kit ----------
+    const codexOpen = (state) => data.codex.filter((e) => unlockMet(state, e.unlock));
+    const codexNew = (state) => codexOpen(state).filter((e) => !state.science.read[e.id]);
+
+    function readCodex(state, id) {
+      const entry = data.codex.find((e) => e.id === id);
+      if (!entry || !unlockMet(state, entry.unlock) || state.science.read[id]) return false;
+      state.science.read[id] = true;
+      state.stats.codex += 1;
+      return true;
+    }
+
+    const protocolDef = (id) => data.protocols.find((p) => p.id === id);
+
+    // The scrambled order stays the same until the protocol has been finished, so closing the panel cannot re-roll it.
+    function protocolOrder(state, id) {
+      const def = protocolDef(id);
+      const runs = (state.science.protocols[id] || {}).runs || 0;
+      const rand = makeStream(hashString(state.entropy + ':protocol:' + id + ':' + runs));
+      const order = def.steps.map((_, i) => i);
+      for (let tries = 0; tries < 20; tries++) {
+        for (let i = order.length - 1; i > 0; i--) {
+          const j = Math.floor(rand() * (i + 1));
+          [order[i], order[j]] = [order[j], order[i]];
+        }
+        if (order.some((value, i) => value !== i)) break;
+      }
+      return order;
+    }
+
+    function finishProtocol(state, id) {
+      const def = protocolDef(id);
+      if (!def || !unlockMet(state, def.unlock)) return null;
+      const entry = state.science.protocols[id] || (state.science.protocols[id] = { runs: 0, solved: false });
+      const first = !entry.solved;
+      entry.runs += 1;
+      entry.solved = true;
+      if (first) {
+        state.research.points += def.points;
+        state.stats.protocols += 1;
+      }
+      return { first, points: first ? def.points : 0 };
+    }
+
+    const MINERAL_TESTS = ['streak', 'hardness', 'luster', 'magnet', 'acid', 'color'];
+    const hardnessText = ([low, high]) => 'Mohs ' + (low === high ? low : low + ' to ' + high);
+    const mineralDef = (id) => data.minerals.find((m) => m.id === id);
+
+    function mineralTest(id, test) {
+      const m = mineralDef(id);
+      return test === 'hardness' ? hardnessText(m.hardness) : m[test];
+    }
+
+    // True when a test would tell the two minerals apart (hardness ranges that overlap count as the same).
+    function testsDiffer(a, b, test) {
+      if (test === 'hardness') return a.hardness[0] > b.hardness[1] || b.hardness[0] > a.hardness[1];
+      if (test === 'color') return a.colorKey !== b.colorKey;
+      return a[test] !== b[test];
+    }
+
+    const mineralsDiffer = (a, b) => MINERAL_TESTS.some((test) => testsDiffer(a, b, test));
+    const mineralWait = (state, now) => Math.max(0, Math.ceil((state.science.minerals.readyAt - now) / 1000));
+
+    // A sample and its candidates. The candidates can always be told apart by the tests, so the answer is certain.
+    function mineralCase(state) {
+      const run = state.science.minerals;
+      const rand = makeStream(hashString(state.entropy + ':mineral:' + run.round));
+      const pick = (list) => list[Math.floor(rand() * list.length)];
+      const unfound = data.minerals.filter((m) => !run.found[m.id]);
+      const truth = pick(unfound.length ? unfound : data.minerals);
+      const others = data.minerals.filter((m) => m !== truth && mineralsDiffer(m, truth));
+      const alike = (m) => MINERAL_TESTS.filter((test) => !testsDiffer(m, truth, test)).length;
+      const ranked = others.slice().sort((a, b) => alike(b) - alike(a));
+      // The closest look-alike always joins; the rest are random.
+      const decoys = [pick(ranked.slice(0, 3))];
+      const rest = others.filter((m) => !decoys.includes(m));
+      while (decoys.length < tuning.science.mineral.decoys && rest.length) {
+        decoys.push(rest.splice(Math.floor(rand() * rest.length), 1)[0]);
+      }
+      const candidates = [truth, ...decoys];
+      for (let i = candidates.length - 1; i > 0; i--) {
+        const j = Math.floor(rand() * (i + 1));
+        [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+      }
+      return { id: truth.id, candidates: candidates.map((m) => m.id) };
+    }
+
+    // Why a guess is wrong: the first test already run that shows a difference, or null if the tests do not tell yet.
+    function mineralConflict(truthId, guessId, ran) {
+      const truth = mineralDef(truthId);
+      const guess = mineralDef(guessId);
+      const test = ran.find((t) => testsDiffer(truth, guess, t));
+      return test ? { test, seen: mineralTest(truthId, test), expected: mineralTest(guessId, test) } : null;
+    }
+
+    function identifyMineral(state, guessId, now) {
+      if (mineralWait(state, now)) return null;
+      const run = state.science.minerals;
+      const sample = mineralCase(state);
+      if (guessId !== sample.id) return { correct: false };
+      const first = !run.found[sample.id];
+      const points = first ? tuning.science.mineral.firstPoints : tuning.science.mineral.repeatPoints;
+      run.found[sample.id] = true;
+      run.round += 1;
+      run.readyAt = now + tuning.science.mineral.cooldownSeconds * 1000;
+      state.research.points += points;
+      return { correct: true, first, points };
+    }
+
     // ---------- new expedition (prestige) ----------
     const canExpedition = (state) => !!state.research.done[tuning.expedition.requires];
     const starSeedsFor = (state) => Object.keys(state.research.done).length
@@ -647,10 +768,10 @@
       if (!canExpedition(state)) return 0;
       const gained = starSeedsFor(state);
       const { discovered, hybrids, radiantFound, achievements, stats, story, suit, tutorial, decor, sequencer, daily,
-        cat } = state;
+        cat, science, visited } = state;
       const stardust = state.ledger[tuning.stardust.resource];
       Object.assign(state, newState(now), { discovered, hybrids, radiantFound, achievements, stats, story, suit,
-        tutorial, decor, sequencer, daily, cat, starSeeds: state.starSeeds + gained });
+        tutorial, decor, sequencer, daily, cat, science, visited, starSeeds: state.starSeeds + gained });
       if (stardust) state.ledger[tuning.stardust.resource] = stardust;
       state.stats.expeditions += 1;
       return gained;
@@ -666,6 +787,7 @@
       const factor = state.autopilot ? tuning.hull.autopilotDamageFactor : 1;
       state.hull = Math.max(0, state.hull - tuning.hull.damagePerJump * factor);
       state.location = sectorRow;
+      state.visited[sectorRow] = true;
       state.stats.jumps += 1;
       track(state, 'visit:' + sectorRow, 1);
       if (sectorRow !== hubRow && state.seeds[sectorRow] === undefined) {
@@ -706,6 +828,7 @@
       for (const key of Object.keys(state.wild)) state.wild[key] -= seconds * 1000;
       for (const planter of Object.values(state.planters)) planter.plantedAt -= seconds * 1000;
       state.sequencer.readyAt -= seconds * 1000;
+      state.science.minerals.readyAt -= seconds * 1000;
       state.cat.readyAt -= seconds * 1000;
       if (state.daily.last) state.daily.last -= seconds * 1000;
     }
@@ -800,7 +923,8 @@
       contractStatus, claim, researchBlocker, research, recover, hasCompanion, yieldFactor, statValue,
       checkAchievements, unlockedSuits, traderVisit, traded, trade, eventOf, takeEventLoot, nextMessage, readMessage,
       canExpedition, starSeedsFor, newExpedition, catchStardust, sequenceFor, sequencerWait, finishSequence, buyDecor,
-      hasCat, petCat, dailyStatus, claimDaily };
+      hasCat, petCat, dailyStatus, claimDaily, unlockMet, codexOpen, codexNew, readCodex, protocolOrder, finishProtocol,
+      mineralTest, mineralCase, mineralConflict, identifyMineral, mineralWait, mineralsDiffer, hardnessText };
   }
 
   const api = { createGame, hashString, makeStream };

@@ -15,3 +15,6 @@ Ach.StarCatcher,"Star Catcher","Catch 50 Stardust.",stardust,50,suit:Lilac
 Ach.GeneReader,"Gene Reader","Solve 5 gene sequences.",sequences,5,yield:0.03
 Ach.Home,"Home Sweet Ship","Buy 4 furnishings.",decor,4,yield:0.03
 Ach.Regular,"Regular","Collect 7 daily deliveries.",dailies,7,suit:Coral
+Ach.Scholar,Scholar,Read 15 codex entries.,codex,15,yield:0.03
+Ach.BenchTech,Bench Technician,Solve all 6 lab protocols.,protocols,6,suit:Snow
+Ach.Cabinet,Full Cabinet,Identify all 12 minerals.,minerals,12,yield:0.05

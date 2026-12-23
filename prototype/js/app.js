@@ -65,6 +65,8 @@
   let parents = [];
   let newHybrid = null;
   let seq = null;
+  // The version the player last saw, kept for the What's New card because the save moves on at once.
+  let newsSince = 5;
   let announcedDaily = false;
   const catHome = data.decor.find((d) => d.look === 'cat');
   const cat = {};
@@ -589,7 +591,255 @@
     toast('New expedition! +' + gained + ' Star Seeds.');
   }
 
+  // ---------- science: codex, lab bench, mineral kit ----------
+  const STATUS_TEXT = { Checked: 'Source page read', Reported: 'From search results', Proposed: 'Hypothesis',
+    Simplified: 'Game simplification', Fiction: 'Game fiction' };
+  const TEST_LABEL = { streak: 'Streak plate', hardness: 'Hardness picks', luster: 'Luster', magnet: 'Magnet',
+    acid: 'Dilute acid', color: 'Color' };
+  const SCIENCE_TABS = ['Codex', 'Lab Bench', 'Minerals', 'Cabinet'];
+  let scienceTab = SCIENCE_TABS[0];
+  let codexSelected = null;
+  let bench = null;
+  let benchShown = null;
+  let mineralRun = { round: -1, tests: [], note: '', last: null };
+
+  function statusBadge(status) {
+    const node = element('span', 'badge ' + status.toLowerCase(), STATUS_TEXT[status]);
+    node.title = status === 'Checked' ? 'We opened the source page and read it.'
+      : status === 'Reported' ? 'We saw this in search results and summaries, but did not open the page ourselves.'
+        : status === 'Proposed' ? 'A scientific proposal that still needs testing.'
+          : status === 'Simplified' ? 'The game bends reality here on purpose.' : 'Not real: invented for the game.';
+    return node;
+  }
+
+  function sourceLine(item) {
+    const line = element('p', 'note source');
+    line.append('Source: ');
+    if (item.url) {
+      const link = element('a', null, item.source);
+      Object.assign(link, { href: item.url, target: '_blank', rel: 'noopener noreferrer' });
+      line.append(link);
+    } else {
+      line.append(item.source);
+    }
+    return line;
+  }
+
+  function codexTab(body) {
+    const open = new Set(game.codexOpen(state).map((e) => e.id));
+    body.append(element('p', 'note', help['topic.science']));
+    body.append(element('p', null, open.size + ' of ' + data.codex.length + ' entries unlocked · '
+      + state.stats.codex + ' read'));
+    for (const category of ['Biology', 'Geology', 'Reality Check']) {
+      body.append(element('h3', null, category));
+      for (const entry of data.codex.filter((e) => e.category === category)) {
+        const card = element('div', 'card codex');
+        if (!open.has(entry.id)) {
+          card.append(element('p', 'locked', entry.title), element('p', 'note', 'Locked · ' + entry.hint));
+          body.append(card);
+          continue;
+        }
+        const isNew = !state.science.read[entry.id];
+        const selected = codexSelected === entry.id;
+        const head = button((isNew ? '● ' : '') + entry.title, () => {
+          codexSelected = selected ? null : entry.id;
+          if (game.readCodex(state, entry.id)) sound('collect');
+          refresh();
+        }, { className: 'btn ghost codexHead', pressed: selected, silent: false });
+        card.append(head);
+        if (selected) card.append(element('p', null, entry.text), statusBadge(entry.status), sourceLine(entry));
+        body.append(card);
+      }
+    }
+  }
+
+  function startBench(id) {
+    bench = { id, order: game.protocolOrder(state, id), next: 0, mistakes: 0, hint: false };
+    benchShown = null;
+    renderPanel();
+  }
+
+  function pickStep(index) {
+    const def = data.protocols.find((p) => p.id === bench.id);
+    if (index !== bench.next) {
+      bench.mistakes += 1;
+      bench.hint = bench.mistakes >= 2;
+      sound('deny');
+      return renderPanel();
+    }
+    bench.next += 1;
+    bench.hint = false;
+    if (bench.next < def.steps.length) {
+      sound('collect');
+      return renderPanel();
+    }
+    const { mistakes } = bench;
+    const result = game.finishProtocol(state, bench.id);
+    benchShown = bench.id;
+    bench = null;
+    sound('success');
+    toast(def.title + ' complete'
+      + (result.first ? ': +' + result.points + ' Research Points' : '')
+      + (mistakes ? ' (' + mistakes + ' wrong ' + (mistakes === 1 ? 'try' : 'tries') + ')' : ' without a mistake') + '.');
+    refresh();
+  }
+
+  function stepList(def, count) {
+    const list = element('ol', 'steps');
+    def.steps.slice(0, count).forEach((step) => {
+      const li = element('li');
+      li.append(element('strong', null, step.text), element('span', 'note', step.why));
+      list.append(li);
+    });
+    return list;
+  }
+
+  function benchTab(body) {
+    body.append(element('p', 'note', 'Put the steps of a real lab method in order. Wrong tries cost nothing. The first '
+      + 'success pays Research Points, and every method shows why each step comes where it does.'));
+    if (bench) {
+      const def = data.protocols.find((p) => p.id === bench.id);
+      body.append(element('h3', null, def.title), element('p', 'note', def.intro));
+      body.append(element('p', null, 'Step ' + (bench.next + 1) + ' of ' + def.steps.length));
+      if (bench.next) body.append(stepList(def, bench.next));
+      const choices = element('div', 'stack');
+      for (const index of bench.order.filter((i) => i >= bench.next)) {
+        choices.append(button(def.steps[index].text, () => pickStep(index), { className: 'btn ghost step', silent: true }));
+      }
+      body.append(choices);
+      if (bench.hint) {
+        const words = def.steps[bench.next].text.split(' ').slice(0, 3).join(' ');
+        body.append(element('p', 'note', 'Hint: the next step begins “' + words + '…”'));
+      } else if (bench.mistakes) {
+        body.append(element('p', 'note', 'Not yet. Think about what that step needs to have happened first.'));
+      }
+      body.append(button('Stop', () => { bench = null; renderPanel(); }, { className: 'btn ghost' }));
+      return;
+    }
+    for (const category of ['Biology', 'Geology']) {
+      body.append(element('h3', null, category));
+      for (const def of data.protocols.filter((p) => p.category === category)) {
+        const solved = state.science.protocols[def.id]?.solved;
+        const card = element('div', 'card');
+        card.append(element('p', null, (solved ? '✓ ' : '') + def.title));
+        if (!game.unlockMet(state, def.unlock)) {
+          card.append(element('p', 'note', 'Locked · ' + def.hint));
+        } else {
+          card.append(element('p', 'note', def.intro), statusBadge(def.status),
+            button(solved ? 'Practice again' : 'Start · +' + def.points + ' Research Points', () => startBench(def.id),
+              { className: solved ? 'btn ghost' : 'btn' }));
+          if (solved) {
+            const show = benchShown === def.id;
+            card.append(button(show ? 'Hide steps' : 'Show steps', () => { benchShown = show ? null : def.id; renderPanel(); },
+              { className: 'btn ghost' }));
+            if (show) card.append(stepList(def, def.steps.length), sourceLine(def));
+          }
+        }
+        body.append(card);
+      }
+    }
+  }
+
+  function mineralTab(body) {
+    body.append(element('p', 'note', 'A sample from the reference collection sits on the bench. Run tests, compare them '
+      + 'with the five candidates, then name it. Every test is free.'));
+    const run = state.science.minerals;
+    if (mineralRun.round !== run.round) mineralRun = { round: run.round, tests: [], note: '', last: mineralRun.last };
+    if (mineralRun.last) {
+      const m = data.minerals.find((x) => x.id === mineralRun.last.id);
+      const card = element('div', 'card');
+      card.append(element('p', null, 'Correct: ' + m.name + ' (+' + mineralRun.last.points + ' Research Points)'),
+        element('p', 'note', m.fact), statusBadge(m.status), sourceLine(m));
+      body.append(card);
+    }
+    const wait = game.mineralWait(state, Date.now());
+    if (wait) {
+      body.append(element('p', 'note', 'The next sample arrives in ' + timeText(wait) + '.'));
+      return;
+    }
+    const sample = game.mineralCase(state);
+    body.append(element('h3', null, 'Tests'));
+    const chips = element('div', 'chips');
+    for (const test of data.tuning.science.tests) {
+      chips.append(button(TEST_LABEL[test], () => {
+        if (!mineralRun.tests.includes(test)) mineralRun.tests.push(test);
+        mineralRun.note = '';
+        mineralRun.last = null;
+        renderPanel();
+      }, { className: 'chip', pressed: mineralRun.tests.includes(test) }));
+    }
+    body.append(chips);
+    if (mineralRun.tests.length) {
+      const table = element('dl', 'help');
+      for (const test of mineralRun.tests) table.append(element('dt', null, TEST_LABEL[test]),
+        element('dd', null, game.mineralTest(sample.id, test)));
+      body.append(table);
+    }
+    body.append(element('h3', null, 'It is…'));
+    const guesses = element('div', 'chips');
+    for (const id of sample.candidates) {
+      const m = data.minerals.find((x) => x.id === id);
+      guesses.append(button(m.name, () => guessMineral(sample, id), { className: 'chip', silent: true }));
+    }
+    body.append(guesses);
+    if (mineralRun.note) body.append(element('p', 'note', mineralRun.note));
+  }
+
+  function guessMineral(sample, id) {
+    const result = game.identifyMineral(state, id, Date.now());
+    if (!result) return;
+    const name = data.minerals.find((m) => m.id === id).name;
+    if (result.correct) {
+      mineralRun.last = { id, points: result.points };
+      sound('success');
+      toast((result.first ? 'New mineral: ' : 'Identified: ') + name + ' (+' + result.points + ' Research Points)');
+      return refresh();
+    }
+    sound('deny');
+    const why = game.mineralConflict(sample.id, id, mineralRun.tests);
+    mineralRun.note = why
+      ? 'Not ' + name + ': the ' + TEST_LABEL[why.test].toLowerCase() + ' gave “' + why.seen + '”, but ' + name
+        + ' gives “' + why.expected + '”.'
+      : 'Not ' + name + ', but your tests so far cannot rule it out. Run another test.';
+    renderPanel();
+  }
+
+  function cabinetTab(body) {
+    const found = state.science.minerals.found;
+    body.append(element('p', 'note', 'Minerals you have identified. Each shows what the tests would tell you.'));
+    body.append(element('p', null, Object.keys(found).length + ' of ' + data.minerals.length + ' identified'));
+    const list = element('div', 'cabinet');
+    for (const m of data.minerals) {
+      const has = found[m.id];
+      const row = element('div', 'mineral');
+      const swatch = element('span', 'swatch' + (has ? '' : ' unknown'));
+      if (has) swatch.style.background = m.swatch;
+      const text = element('div');
+      text.append(element('strong', null, has ? m.name : '???'));
+      if (has) {
+        text.append(element('p', 'note', game.hardnessText(m.hardness) + ' · streak ' + m.streak.toLowerCase() + ' · '
+          + m.luster.toLowerCase() + ' · ' + m.magnet.toLowerCase() + ' · ' + m.acid.toLowerCase()),
+        element('p', 'note', m.fact), statusBadge(m.status), sourceLine(m));
+      }
+      row.append(swatch, text);
+      list.append(row);
+    }
+    body.append(list);
+  }
+
   const panels = {
+    science(body) {
+      const tabs = element('div', 'chips');
+      for (const tab of SCIENCE_TABS) {
+        tabs.append(button(tab + (tab === 'Codex' && game.codexNew(state).length ? ' (' + game.codexNew(state).length + ')' : ''),
+          () => { scienceTab = tab; renderPanel(); $('sheet').scrollTop = 0; },
+          { className: 'chip', pressed: scienceTab === tab }));
+      }
+      body.append(tabs);
+      ({ Codex: codexTab, 'Lab Bench': benchTab, Minerals: mineralTab, Cabinet: cabinetTab })[scienceTab](body);
+      return 'Science';
+    },
+
     sound(body) {
       body.append(element('p', 'note', help['topic.sound']));
       const toggle = (label, key) => button(label + ': ' + (audio.settings[key] ? 'On' : 'Off'), () => {
@@ -779,11 +1029,14 @@
 
     news(body) {
       const list = element('ul', 'fleet');
-      for (const line of ['Sound, in two sets you can compare: see Sound below.', 'Catch stardust while you jump.',
-        'Gene Sequencer: a memory game in the Gene Lab.', 'Furnishings and a ship cat at the Cargo Terminal.',
-        'A delivery waits on deck every day.']) {
-        list.append(element('li', null, line));
+      const lines = ['Science: a codex of real biology and geology, each entry marked by how well we checked it.',
+        'Lab Bench: put the steps of real methods in order, from DNA extraction to dating rocks.',
+        'Mineral kit: identify minerals by streak, hardness, magnet and more.'];
+      if (!(newsSince >= 4)) {
+        lines.push('Also new: sound in two sets (see Sound), stardust to catch while you jump, the Gene Sequencer, '
+          + 'furnishings with a ship cat, and a daily delivery.');
       }
+      for (const line of lines) list.append(element('li', null, line));
       body.append(list, button('Got it', () => { closePanel(); refresh(); }));
       return "What's New";
     },
@@ -875,7 +1128,7 @@
         ['Plants', help['topic.plants']], ['Upgrades', help['topic.upgrades']], ['Meteorites', help['topic.meteors']],
         ['Gravity', help['topic.gravity']], ['Hull', help['topic.hull']], ['World events', help['topic.events']],
         ['Radiant plants', help['topic.radiant']], ['New expedition', help['topic.expedition']],
-        ['Stardust', help['topic.stardust']], ['Sound', help['topic.sound']]]);
+        ['Stardust', help['topic.stardust']], ['Sound', help['topic.sound']], ['Science', help['topic.science']]]);
       section('Ship', stations.filter((s) => s.id).map((s) => [s.label, help['station.' + s.id]])
         .concat([['Missions', help['station.missions']], ['Logbook', help['station.logbook']],
           ['Trader', help['station.trader']], ['Gene Sequencer', help['station.sequencer']],
@@ -960,6 +1213,8 @@
       }
       body.append(element('h3', null, 'Gene Sequencer'), element('p', 'note', help['station.sequencer']),
         button('Open Sequencer', () => showPanel('sequencer'), { className: 'btn ghost' }));
+      body.append(element('h3', null, 'Lab Bench'), element('p', 'note', 'Practice real lab methods such as DNA extraction and PCR.'),
+        button('Open Lab Bench', () => { scienceTab = 'Lab Bench'; showPanel('science'); }, { className: 'btn ghost' }));
       return 'Gene Lab';
     },
 
@@ -1320,6 +1575,8 @@
     renderActions();
     const ready = state.contracts.active.filter((c) => game.contractStatus(state, c).ready).length;
     $('missionsButton').textContent = ready ? 'Missions (' + ready + ')' : 'Missions';
+    const unread = game.codexNew(state).length;
+    $('scienceButton').textContent = unread ? 'Science (' + unread + ')' : 'Science';
     renderPanel();
     updateGuide();
     save();
@@ -1782,6 +2039,7 @@
   $('tutorialNext').addEventListener('click', () => { emit('ack'); refresh(); });
   $('help').addEventListener('click', () => showPanel('help'));
   $('soundButton').addEventListener('click', () => showPanel('sound'));
+  $('scienceButton').addEventListener('click', () => showPanel('science'));
   $('skip').addEventListener('click', () => {
     game.skip(state, 3600);
     const exported = game.runExport(state, Date.now());
@@ -1814,12 +2072,13 @@
       showPanel('welcome');
     } else {
       // Returning players hear about the new content once.
-      if (!(state.news >= 4)) showPanel('news');
+      newsSince = state.news;
+      if (!(state.news >= 5)) showPanel('news');
       if (saved && report.awaySeconds > 30 && Object.keys(report.gains).length) {
         toast('While you were away: ' + gainText(report.gains));
       }
     }
-    state.news = 4;
+    state.news = 5;
     save();
     setInterval(heartbeat, data.heartbeatSeconds * 1000);
     window.addEventListener('pagehide', save);
