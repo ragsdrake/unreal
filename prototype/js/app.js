@@ -612,16 +612,19 @@
     return node;
   }
 
+  // A card that rests on several pages lists one name per link: names split by "; ", links by spaces.
   function sourceLine(item) {
+    const urls = item.url ? item.url.split(' ') : [];
+    const names = urls.length > 1 ? item.source.split('; ') : [item.source];
     const line = element('p', 'note source');
-    line.append('Source: ');
-    if (item.url) {
-      const link = element('a', null, item.source);
-      Object.assign(link, { href: item.url, target: '_blank', rel: 'noopener noreferrer' });
+    line.append(urls.length > 1 ? 'Sources: ' : 'Source: ');
+    names.forEach((name, i) => {
+      if (i) line.append(' · ');
+      if (!urls[i]) return line.append(name);
+      const link = element('a', null, name);
+      Object.assign(link, { href: urls[i], target: '_blank', rel: 'noopener noreferrer' });
       line.append(link);
-    } else {
-      line.append(item.source);
-    }
+    });
     return line;
   }
 

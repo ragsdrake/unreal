@@ -389,9 +389,14 @@ test('codex, protocols and minerals are well formed and honest about their evide
     if (entry.unlock !== 'none') assert.ok(entry.hint, entry.id + ' needs a hint');
     // Anything we claim is "Checked" or "Reported" must say where it comes from.
     if (['Checked', 'Reported', 'Proposed'].includes(entry.status)) assert.match(entry.url, /^https:\/\//, entry.id);
+    // Several links need one name each, or a card would show a link under the wrong name.
+    const urls = entry.url ? entry.url.split(' ') : [];
+    for (const url of urls) assert.match(url, /^https:\/\/\S+$/, entry.id);
+    if (urls.length > 1) assert.equal(entry.source.split('; ').length, urls.length, entry.id);
   };
   data.codex.forEach(check);
   data.protocols.forEach(check);
+  data.minerals.forEach((m) => check({ unlock: 'none', ...m }));
   assert.ok(new Set(data.codex.map((e) => e.id)).size === data.codex.length);
   assert.ok(data.codex.length >= 25 && data.protocols.length >= 6 && data.minerals.length >= 12);
   for (const entry of data.codex) assert.ok(['Biology', 'Geology', 'Reality Check'].includes(entry.category), entry.id);

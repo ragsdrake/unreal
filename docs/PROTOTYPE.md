@@ -45,7 +45,8 @@ Three tables carry real-world content, and each row says how well it is checked 
 source page was read, *Reported* means only search results were seen, *Proposed* is a hypothesis, *Simplified* and
 *Fiction* mark where the game differs on purpose. The status is shown on every card. Do not add a *Checked* row
 without opening the page, and do not add a row without a source URL unless it is *Simplified* or *Fiction*. The
-content test enforces both. `docs/SCIENCE_SOURCES.md` lists every row and the known gaps.
+content test enforces the URL. A row that rests on several pages puts the links in `Url` separated by spaces and one
+name per link in `Source`, separated by `; `. `docs/SCIENCE_SOURCES.md` lists every row and the known gaps.
 
 Codex entries, protocols and story messages share one unlock rule format: `none`, `visit:SECTOR`, `research:ID`
 or `STAT:AMOUNT` (any stat in `state.stats`, plus `hybrids`, `species` and `minerals`).

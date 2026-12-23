@@ -1107,11 +1107,11 @@
     {
       "id": "Codex.Veggie",
       "category": "Biology",
-      "title": "Veggie: the first space salad",
-      "text": "Veggie is a collapsible plant chamber on the International Space Station with a light panel of red, blue and green LEDs. Red and blue drive growth; green mostly makes the leaves look natural to people. The first test crop was 'Outredgeous' red romaine lettuce, grown for 33 days. Astronauts first ate space-grown lettuce in August 2015.",
-      "status": "Reported",
-      "source": "NPR, 10 Aug 2015",
-      "url": "https://www.npr.org/sections/thetwo-way/2015/08/10/431239435/one-small-bite-for-man-nasa-astronauts-to-eat-space-grown-food",
+      "title": "Veggie: salad from orbit",
+      "text": "Veggie is a plant chamber on the International Space Station with a light panel of red, blue and green LEDs. Red and blue light drive growth; the green LEDs mainly help people see the plants naturally. In 2015 'Outredgeous' red romaine lettuce grew there for 33 days, and on 10 August astronauts ate it: the first time NASA cleared its crew to eat what they had grown. Russian cosmonauts had eaten station-grown greens before.",
+      "status": "Checked",
+      "source": "Scientific American, 2015",
+      "url": "https://www.scientificamerican.com/article/astronauts-take-first-bites-of-lettuce-grown-in-space/",
       "unlock": "harvests:1",
       "hint": "Harvest a plant"
     },
@@ -1130,10 +1130,10 @@
       "id": "Codex.Perchlorate",
       "category": "Biology",
       "title": "Perchlorate in Martian soil",
-      "text": "NASA's Phoenix lander reported perchlorate in Martian soil in 2008. A 2021 study (Oze et al.) found that perchlorate stopped seeds germinating in a Mars soil simulant, and that rinsing the soil did not remove all of it. Phoenix scientist Samuel Kounaves cautioned against simply calling it toxic: some Earth plants tolerate it, and even table salt is toxic in large doses.",
-      "status": "Reported",
-      "source": "Oze et al., Soil Systems, 2021",
-      "url": "https://www.mdpi.com/2571-8789/5/3/37",
+      "text": "NASA's Phoenix lander detected perchlorate in Martian soil in 2008. A 2021 study (Oze et al.) found that perchlorate stopped seeds germinating in a Mars soil simulant, and that rinsing did not remove all of it. Yet it is not simply a poison: some Earth microbes use it as fuel and some plants thrive on it. Phoenix scientist Peter Smith said that in itself it is neither good nor bad for life.",
+      "status": "Checked",
+      "source": "Oze et al., Soil Systems, 2021; Spaceflight Now, 2008; Scientific American, 2008",
+      "url": "https://www.mdpi.com/2571-8789/5/3/37 https://spaceflightnow.com/mars/phoenix/080805telecon.html https://www.scientificamerican.com/article/perchlorate-life-mars-phoenix/",
       "unlock": "visit:Sector.MarsSurface",
       "hint": "Visit Mars Surface"
     },
@@ -1141,7 +1141,7 @@
       "id": "Codex.RedMars",
       "category": "Biology",
       "title": "Why is Mars red?",
-      "text": "Mars' red dust was long blamed on hematite. A February 2025 study (Valantinas et al., Nature Communications) proposes that the dust is mostly ferrihydrite, an iron oxide that contains water, which would mean it formed while Mars was still cold and wet. The authors say the idea still needs testing, ideally with samples brought to Earth.",
+      "text": "Which mineral paints Mars red? Hematite was among those considered. A February 2025 study (Valantinas et al., Nature Communications) proposes that ferrihydrite, a water-rich iron mineral, is the main culprit, which would mean it formed while Mars was still cool and wet. Samples brought back to Earth could test the idea.",
       "status": "Proposed",
       "source": "NASA/JPL, 2025",
       "url": "https://www.jpl.nasa.gov/news/nasa-new-study-on-why-mars-is-red-supports-potentially-habitable-past/",
@@ -1163,10 +1163,10 @@
       "id": "Codex.Nanopore",
       "category": "Biology",
       "title": "Reading DNA through a pore",
-      "text": "A nanopore sequencer reads the bases of a DNA strand as it passes through a nanometer-sized protein pore. On the space station, the first runs gave roughly 280,000 reads, against roughly 130,000 on the ground, and NASA's team found no loss in performance in orbit.",
-      "status": "Reported",
-      "source": "NASA Technical Reports Server",
-      "url": "https://ntrs.nasa.gov/citations/20200001658",
+      "text": "A nanopore sequencer reads DNA by measuring how an electric current changes as a strand passes through a tiny protein pore in a membrane. In nine runs on the space station it produced about 280,000 reads, against about 130,000 from the ground controls, and the team found performance in orbit comparable to or better than on Earth.",
+      "status": "Checked",
+      "source": "Castro-Wallace et al., Scientific Reports, 2017",
+      "url": "https://escholarship.org/content/qt04n6093d/qt04n6093d.pdf",
       "unlock": "sequences:3",
       "hint": "Solve 3 gene sequences"
     },
@@ -1175,9 +1175,9 @@
       "category": "Biology",
       "title": "Four letters",
       "text": "DNA is written in four chemical building blocks called bases: adenine (A), cytosine (C), guanine (G) and thymine (T). Sequencing means finding their order. The Gene Sequencer in the lab uses the same four letters.",
-      "status": "Reported",
+      "status": "Checked",
       "source": "NHGRI fact sheet: DNA Sequencing",
-      "url": "https://www.genome.gov/about-genomics/fact-sheets/DNA-Sequencing",
+      "url": "https://www.genome.gov/about-genomics/fact-sheets/DNA-Sequencing-Fact-Sheet",
       "unlock": "sequences:1",
       "hint": "Solve a gene sequence"
     },
@@ -1185,10 +1185,10 @@
       "id": "Codex.Crispr",
       "category": "Biology",
       "title": "CRISPR: programmable scissors",
-      "text": "Emmanuelle Charpentier and Jennifer Doudna received the 2020 Nobel Prize in Chemistry for a method of genome editing. Charpentier found that CRISPR/Cas is an ancient bacterial immune system that cuts the DNA of viruses. The two researchers then fused its RNA parts into one guide RNA that can be programmed to send the Cas9 enzyme to a chosen DNA sequence.",
-      "status": "Reported",
-      "source": "Nobel Prize in Chemistry 2020",
-      "url": "https://www.nobelprize.org/prizes/chemistry/2020/popular-information/",
+      "text": "Emmanuelle Charpentier and Jennifer Doudna shared the 2020 Nobel Prize in Chemistry for CRISPR-Cas9 genome editing. Bacteria use the Cas9 enzyme to cut up the DNA of invading viruses. The two researchers joined its two guide RNA pieces into a single RNA that can be designed to target any gene.",
+      "status": "Checked",
+      "source": "UC Berkeley News, 2020",
+      "url": "https://news.berkeley.edu/2020/10/07/jennifer-doudna-wins-2020-nobel-prize-in-chemistry/",
       "unlock": "hybrids:1",
       "hint": "Crossbreed a hybrid"
     },
@@ -1196,10 +1196,10 @@
       "id": "Codex.Petunia",
       "category": "Biology",
       "title": "A plant that glows by itself",
-      "text": "In September 2023 the US Department of Agriculture (APHIS) concluded that Light Bio's bioluminescent petunia is unlikely to pose an increased plant pest risk. The glow comes from genes of the mushroom Neonothopanus nambi: they turn caffeic acid, a molecule plants already make, into luciferin.",
-      "status": "Reported",
-      "source": "USDA APHIS",
-      "url": "https://www.aphis.usda.gov/news/program-update/aphis-issues-regulatory-status-review-response-light-bio-petunia",
+      "text": "In September 2023 the US Department of Agriculture approved Light Bio's glowing petunia for sale, finding that it posed no great risks. The added genes come from the mushroom Neonothopanus nambi: they let the plant turn caffeic acid, which plants make anyway, into luciferin, the molecule that gives off light.",
+      "status": "Checked",
+      "source": "Scientific American: how a petunia glows; Scientific American: the $29 petunia",
+      "url": "https://www.scientificamerican.com/article/how-does-a-bioluminescent-petunia-glow/ https://www.scientificamerican.com/article/this-genetically-engineered-petunia-glows-in-the-dark-and-could-be-yours-for-29/",
       "unlock": "radiant:1",
       "hint": "Harvest a radiant plant"
     },
@@ -1207,10 +1207,10 @@
       "id": "Codex.Stardust",
       "category": "Biology",
       "title": "Catching comet dust",
-      "text": "NASA's Stardust spacecraft flew past comet Wild 2 in 2004 and caught dust in aerogel, a very light silica foam. Its capsule landed in Utah in January 2006. In 2009 NASA reported glycine in the samples, the first time an amino acid was found in a comet.",
-      "status": "Reported",
-      "source": "NASA/JPL Stardust mission",
-      "url": "https://www.jpl.nasa.gov/missions/stardust/",
+      "text": "NASA's Stardust spacecraft flew past comet Wild 2 in January 2004 and caught dust in aerogel, a very light, porous silica-based material. Its sample capsule landed in Utah in January 2006. In 2009 NASA reported glycine in the samples, the first time an amino acid was found in a comet.",
+      "status": "Checked",
+      "source": "NASA: Stardust; NASA/JPL: glycine in a comet, 2009",
+      "url": "https://science.nasa.gov/mission/stardust/ https://www.jpl.nasa.gov/news/nasa-researchers-make-first-discovery-of-lifes-building-block-in-comet/",
       "unlock": "stardust:1",
       "hint": "Catch Stardust"
     },
@@ -1218,8 +1218,8 @@
       "id": "Codex.Felicette",
       "category": "Biology",
       "title": "F\u00e9licette, the space cat",
-      "text": "France launched a stray Paris cat, F\u00e9licette, on a V\u00e9ronique rocket on 18 October 1963. She reached about 157 km and came back alive by parachute. Sources count her as the first, and so far only, cat to fly to space and return. Details such as her coat colour differ between sources.",
-      "status": "Reported",
+      "text": "France launched a stray Paris cat, F\u00e9licette, on a V\u00e9ronique rocket from the Algerian Sahara on 18 October 1963. She reached 154 km and came back alive by parachute. Guinness counts her as the first and only cat to have travelled into space.",
+      "status": "Checked",
       "source": "Guinness World Records",
       "url": "https://www.guinnessworldrecords.com/world-records/779823-first-cat-in-space",
       "unlock": "pets:1",
@@ -1240,10 +1240,10 @@
       "id": "Codex.AsteroidTypes",
       "category": "Geology",
       "title": "Three kinds of asteroid",
-      "text": "C-type asteroids are the most common (over 75 percent of known ones), very dark, made of clay and silicate rock with organic carbon. S-types (about 17 percent) are stony: silicates mixed with nickel-iron, mostly in the inner belt. M-types are mostly metallic iron and nickel and are thought to be the source of metallic meteorites.",
-      "status": "Reported",
-      "source": "NASA NSSDC: Asteroids",
-      "url": "https://nssdc.gsfc.nasa.gov/planetary/text/asteroids.txt",
+      "text": "C-type asteroids are the most common, more than 75 percent of the known ones. They are very dark and probably made of clay and silicate rock. S-types, about 17 percent, are stony: silicates with nickel-iron, and they dominate the inner belt. M-types are metallic, mostly nickel-iron.",
+      "status": "Checked",
+      "source": "NASA: Asteroid facts; NASA NSSDC: Asteroids",
+      "url": "https://science.nasa.gov/solar-system/asteroids/facts/ https://nssdc.gsfc.nasa.gov/planetary/text/asteroids.txt",
       "unlock": "visit:Sector.AsteroidBelt",
       "hint": "Visit the Asteroid Belt"
     },
@@ -1251,10 +1251,10 @@
       "id": "Codex.Psyche",
       "category": "Geology",
       "title": "Psyche: a world of metal",
-      "text": "Psyche is a metal-rich asteroid in the main belt, 2.5 to 3.3 astronomical units from the Sun. It is thought to be 30 to 60 percent metal by volume. NASA's Psyche spacecraft is due to arrive in August 2029; older pages that say 2026 predate the delay.",
-      "status": "Reported",
-      "source": "NASA Psyche mission",
-      "url": "https://science.nasa.gov/mission/psyche/",
+      "text": "Psyche is a metal-rich asteroid in the main belt between Mars and Jupiter, 2.5 to 3.3 astronomical units from the Sun. Scientists think metal may make up 30 to 60 percent of its volume. NASA's Psyche spacecraft is due to begin exploring it in August 2029.",
+      "status": "Checked",
+      "source": "NASA: 16 Psyche; JPL: Psyche press kit; NASA: Psyche mission",
+      "url": "https://science.nasa.gov/solar-system/asteroids/16-psyche/ https://www.jpl.nasa.gov/press-kits/psyche/mission-overview/science/ https://science.nasa.gov/mission/psyche/",
       "unlock": "visit:Sector.AsteroidBelt",
       "hint": "Visit the Asteroid Belt"
     },
@@ -1262,10 +1262,10 @@
       "id": "Codex.Highlands",
       "category": "Geology",
       "title": "Moon rocks: highlands and seas",
-      "text": "The bright lunar highlands are anorthosite, a rock made almost only of calcium-rich plagioclase feldspar. The dark maria are basalt lava plains, and many are rich in ilmenite, an iron-titanium oxide. The Apollo 15 'Genesis Rock' (15415) is 98 percent plagioclase; NASA gives its age as about 4.1 to 4.2 billion years, and metamorphism may have reset that clock, so it may be older.",
-      "status": "Reported",
-      "source": "Lunar and Planetary Institute: Apollo 15 samples",
-      "url": "https://www.lpi.usra.edu/lunar/missions/apollo/apollo_15/samples/",
+      "text": "The bright lunar highlands are anorthositic rock, rich in calcium and aluminum. The dark maria are basalt lava plains with more iron and titanium, some of them loaded with the iron-titanium mineral ilmenite. The Apollo 15 'Genesis Rock' (15415) is an anorthosite with about 98 percent plagioclase feldspar. It is roughly 4 billion years old, but later metamorphism prevents an accurate date.",
+      "status": "Checked",
+      "source": "NASA: Moon composition; Wikipedia: Geology of the Moon; Virtual Microscope: sample 15415",
+      "url": "https://science.nasa.gov/moon/composition/ https://en.wikipedia.org/wiki/Geology_of_the_Moon https://virtualmicroscope.org/node/141",
       "unlock": "visit:Sector.LunarCrater",
       "hint": "Visit Lunar Crater Alpha"
     },
@@ -1284,10 +1284,10 @@
       "id": "Codex.Lcross",
       "category": "Geology",
       "title": "LCROSS: hitting a crater on purpose",
-      "text": "In 2009 NASA's LCROSS probe struck the shadowed crater Cabeus near the Moon's south pole. The plume contained water, and papers in Science in 2010 reported grains of nearly pure ice. The team concluded that the water sits in pockets rather than being spread evenly.",
-      "status": "Reported",
-      "source": "NASA: Moon water and ices",
-      "url": "https://science.nasa.gov/moon/moon-water-and-ices/",
+      "text": "In October 2009 NASA's LCROSS mission crashed a spent rocket stage into Cabeus, a permanently shadowed crater near the Moon's south pole, and measured the debris before the probe hit too. Grains of mostly pure water ice were thrown up into the sunlight. Six papers in Science followed in 2010, and the team concluded that the water sits in pockets rather than being spread evenly.",
+      "status": "Checked",
+      "source": "NASA Ames, 2010; NASA: the Moon's buried treasures; NASA: LCROSS",
+      "url": "https://www.nasa.gov/centers/ames/news/releases/2010/10-89AR.html https://www.nasa.gov/news-release/nasa-missions-uncover-the-moons-buried-treasures https://science.nasa.gov/mission/lcross/",
       "unlock": "visit:Sector.LunarCrater",
       "hint": "Visit Lunar Crater Alpha"
     },
@@ -1307,7 +1307,7 @@
       "category": "Geology",
       "title": "Table salt on Europa",
       "text": "Hubble observations of Europa's yellow region Tara Regio matched sodium chloride, table salt, after radiation. In the lab, ocean-like salts bombarded under Europa-like conditions developed the same spectral features. The authors note that this does not prove the salt came from the ocean below.",
-      "status": "Reported",
+      "status": "Checked",
       "source": "NASA/JPL",
       "url": "https://www.jpl.nasa.gov/news/table-salt-compound-spotted-on-europa/",
       "unlock": "visit:Sector.EuropaIce",
@@ -1329,7 +1329,7 @@
       "category": "Geology",
       "title": "Geysers on ice moons",
       "text": "Cassini found geyser-like jets of water vapor and ice grains rising from the south pole of Saturn's moon Enceladus, along fractures called tiger stripes. In 2008 Cassini flew through the plume and detected water vapor, carbon dioxide, carbon monoxide and organic material. The game's Europa geyser is a dramatization.",
-      "status": "Reported",
+      "status": "Checked",
       "source": "NASA: Cassini at Enceladus",
       "url": "https://science.nasa.gov/mission/cassini/science/enceladus/",
       "unlock": "visit:Sector.EuropaIce",
@@ -1339,10 +1339,10 @@
       "id": "Codex.Titan",
       "category": "Geology",
       "title": "Titan's liquid landscape",
-      "text": "On Saturn's moon Titan, rivers, lakes and seas are filled with liquid methane and ethane, not water. NASA describes methane and ethane condensing and falling as rain that refills them; our search did not find a direct observation of rain reaching the surface, so the game's methane rain is a dramatization.",
-      "status": "Reported",
-      "source": "NASA: Dragonfly sets sights on Titan",
-      "url": "https://science.nasa.gov/solar-system/nasas-dragonfly-mission-sets-sights-on-titans-mysteries/",
+      "text": "On Saturn's moon Titan, rivers, lakes and seas hold liquid methane and ethane, not water. Methane condenses into clouds, rains down and fills the lakes and seas. In 2011 NASA reported that Cassini had seen the ground darken after a storm, most likely soaked by methane rain. The game's steady drizzle is a dramatization.",
+      "status": "Checked",
+      "source": "NASA: Titan facts; NASA/JPL: rains on Titan; NASA: Dragonfly",
+      "url": "https://science.nasa.gov/saturn/moons/titan/facts/ https://www.jpl.nasa.gov/news/cassini-sees-seasonal-rains-transform-titans-surface/ https://science.nasa.gov/solar-system/nasas-dragonfly-mission-sets-sights-on-titans-mysteries/",
       "unlock": "visit:Sector.TitanDunes",
       "hint": "Visit Titan Dunes"
     },
@@ -1361,10 +1361,10 @@
       "id": "Codex.Rovers",
       "category": "Geology",
       "title": "How a rover reads a rock",
-      "text": "Perseverance's SuperCam fires a pulsed laser at a tiny spot and reads the glowing plasma (laser-induced breakdown spectroscopy); a second laser gives Raman spectra that reveal molecules. PIXL focuses an X-ray beam on a spot, and the elements there glow with their own X-rays, mapped at sub-millimeter scale.",
-      "status": "Reported",
-      "source": "NASA/JPL: laser and microphone",
-      "url": "https://www.jpl.nasa.gov/news/all-about-the-laser-and-microphone-atop-mars-2020-nasas-next-rover/",
+      "text": "Perseverance's SuperCam fires a pulsed laser at a small spot of rock and reads the glowing plasma (laser-induced breakdown spectroscopy); a second laser gives Raman spectra that reveal molecules. PIXL uses X-ray fluorescence point by point, stepping about 100 microns at a time to map the chemicals in an area the size of a postage stamp.",
+      "status": "Checked",
+      "source": "NASA/JPL: SuperCam; NASA/JPL: PIXL",
+      "url": "https://www.jpl.nasa.gov/news/all-about-the-laser-and-microphone-atop-mars-2020-nasas-next-rover/ https://www.jpl.nasa.gov/news/nasas-new-mars-rover-will-use-x-rays-to-hunt-fossils/",
       "unlock": "visit:Sector.MarsSurface",
       "hint": "Visit Mars Surface"
     },
@@ -1372,10 +1372,10 @@
       "id": "Codex.DustDevils",
       "category": "Geology",
       "title": "Dust devils with sound",
-      "text": "Perseverance's microphone recorded the first sounds of a Martian dust devil, which passed over the rover on 27 September 2021. A later study reported 55 electrical events recorded by SuperCam, sixteen of them while dust devils passed directly over the rover.",
-      "status": "Reported",
-      "source": "NASA: Sounds from beyond",
-      "url": "https://www.nasa.gov/missions/mars-2020-perseverance/perseverance-rover/nasa-rover-detects-electric-sparks-in-mars-dust-devils-storms/",
+      "text": "On 27 September 2021 a dust devil passed directly over Perseverance, and its microphone recorded the first sounds of one on Mars. A later study reported 55 electrical events recorded by SuperCam, sixteen of them while dust devils passed directly over the rover.",
+      "status": "Checked",
+      "source": "NASA/JPL: dust devil audio; NASA: electric sparks",
+      "url": "https://www.jpl.nasa.gov/images/pia25657-nasas-perseverance-records-a-martian-dust-devil/ https://www.nasa.gov/missions/mars-2020-perseverance/perseverance-rover/nasa-rover-detects-electric-sparks-in-mars-dust-devils-storms/",
       "unlock": "visit:Sector.MarsSurface",
       "hint": "Visit Mars Surface"
     },
@@ -1439,7 +1439,7 @@
       "category": "Reality Check",
       "title": "Where the resources come from",
       "text": "Water ice: Europa's ice shell and ocean, and ice in the Moon's shadowed craters. Methane: Titan's lakes and seas. Iron and silicates: S-type and M-type asteroids hold silicates with nickel-iron and metal. The Moon, Titan and asteroid entries have the details, and the Europa entry is linked here. How fast a machine gathers these resources is a game number.",
-      "status": "Reported",
+      "status": "Checked",
       "source": "NASA: Europa up close (more in the linked entries)",
       "url": "https://science.nasa.gov/mission/europa-clipper/why-europa-europa-up-close/",
       "unlock": "visit:Sector.EuropaIce",
@@ -1454,12 +1454,12 @@
       "intro": "The classic salt-and-ethanol method. Put the six steps in order.",
       "steps": [
         {
-          "text": "Break the tissue apart by grinding it in buffer",
-          "why": "The cells must be opened before anything else can reach the DNA."
+          "text": "Cut up a small piece of tissue and put it in buffer",
+          "why": "Small pieces let the buffer and enzymes reach the cells."
         },
         {
           "text": "Add detergent (SDS)",
-          "why": "Detergent dissolves the fatty cell membranes and releases the DNA."
+          "why": "SDS breaks the cells open and lets the DNA out."
         },
         {
           "text": "Add Proteinase K and RNase",
@@ -1467,21 +1467,21 @@
         },
         {
           "text": "Add salt",
-          "why": "DNA's backbone is negatively charged; positive ions from the salt neutralize it, so it dissolves less well in water."
+          "why": "DNA's backbone is negatively charged; positive ions from the salt neutralize it, so the DNA can come out of solution."
         },
         {
-          "text": "Add ice-cold ethanol",
-          "why": "DNA does not dissolve in alcohol, so the neutralized strands clump together and become visible."
+          "text": "Add cold ethanol",
+          "why": "Alcohol makes the DNA fall out of solution, often as white strands you can see."
         },
         {
           "text": "Spin down the DNA, wash it with 70% ethanol and dissolve it in buffer",
-          "why": "The wash removes leftover salt; the buffer brings the clean DNA back into solution."
+          "why": "The wash cleans the DNA pellet; the buffer brings the DNA back into solution."
         }
       ],
       "points": 4,
-      "status": "Reported",
-      "source": "JoVE: DNA extraction",
-      "url": "https://www.jove.com/v/10814",
+      "status": "Checked",
+      "source": "University of Oslo: DNA extraction; Qamar et al., 2016; Wikipedia: Ethanol precipitation",
+      "url": "https://www.mn.uio.no/ibv/english/people/aca/jentoft/sop-038-high-salt-dna-extraction.pdf https://pmc.ncbi.nlm.nih.gov/articles/PMC6169501 https://en.wikipedia.org/wiki/Ethanol_precipitation",
       "unlock": "sequences:1",
       "hint": "Solve a gene sequence"
     },
@@ -1493,15 +1493,15 @@
       "steps": [
         {
           "text": "Mix template DNA, primers, nucleotides and a heat-stable polymerase (Taq) in a tube",
-          "why": "Everything the copying needs is in one tube. Taq comes from a hot-spring bacterium, so it survives the heat."
+          "why": "Everything the copying needs is in one tube. Taq comes from Thermus aquaticus, a heat-loving bacterium, so it survives the heat."
         },
         {
           "text": "Heat to about 95 \u00b0C (denature)",
           "why": "The two strands of the double helix come apart and become templates."
         },
         {
-          "text": "Cool to about 55 to 65 \u00b0C (anneal)",
-          "why": "The short primers bind to the matching spots on each strand."
+          "text": "Cool to around 55 \u00b0C (anneal)",
+          "why": "The short primers bind to their matching spots. A common rule is about 5 \u00b0C below the primers' melting point."
         },
         {
           "text": "Warm to about 72 \u00b0C (extend)",
@@ -1509,13 +1509,13 @@
         },
         {
           "text": "Repeat the three temperatures 25 to 40 times",
-          "why": "The number of copies roughly doubles every cycle, so even a single starting molecule can be amplified."
+          "why": "The number of copies roughly doubles every cycle: 30 doublings would be about a billion."
         }
       ],
       "points": 4,
-      "status": "Reported",
-      "source": "NHGRI fact sheet: PCR",
-      "url": "https://www.genome.gov/about-genomics/fact-sheets/Polymerase-Chain-Reaction-Fact-Sheet",
+      "status": "Checked",
+      "source": "Addgene: PCR protocol; NHGRI fact sheet: PCR",
+      "url": "https://www.addgene.org/protocols/pcr/ https://www.genome.gov/about-genomics/fact-sheets/Polymerase-Chain-Reaction-Fact-Sheet",
       "unlock": "sequences:3",
       "hint": "Solve 3 gene sequences"
     },
@@ -1527,11 +1527,11 @@
       "steps": [
         {
           "text": "Pour melted agarose and let it set into a gel",
-          "why": "The gel is a tangle of fibers that acts like a sieve."
+          "why": "The set gel acts like a filter for DNA."
         },
         {
           "text": "Load the DNA samples into the wells",
-          "why": "Each sample starts as a thin line at one end of the gel."
+          "why": "Every sample starts at the same end of the gel."
         },
         {
           "text": "Switch on the electric field",
@@ -1539,17 +1539,17 @@
         },
         {
           "text": "Wait while the fragments move",
-          "why": "Short fragments squeeze through the gel faster than long ones, so they travel farther."
+          "why": "Short fragments move through the gel faster than long ones, so they travel farther."
         },
         {
           "text": "Stain the gel and compare the bands with a size ladder",
-          "why": "Each band is a group of fragments of one length; the ladder shows how long."
+          "why": "Each band is a group of fragments of one length; the ladder shows how long. Some labs add the dye to the gel before pouring instead."
         }
       ],
       "points": 4,
-      "status": "Reported",
-      "source": "NHGRI: Genetics in the Laboratory",
-      "url": "https://www.genome.gov/Pages/Education/Modules/GeneticsInTheLaboratory.pdf",
+      "status": "Checked",
+      "source": "Addgene: agarose gel protocol; NHGRI: Genetics in the Laboratory",
+      "url": "https://www.addgene.org/protocols/gel-electrophoresis/ https://www.genome.gov/Pages/Education/Modules/GeneticsInTheLaboratory.pdf",
       "unlock": "sequences:3",
       "hint": "Solve 3 gene sequences"
     },
@@ -1560,28 +1560,28 @@
       "intro": "Micropropagation grows many identical plants from one small piece. Put the five stages in order.",
       "steps": [
         {
-          "text": "Choose a healthy donor plant",
-          "why": "Every clone carries the donor's genes, so the donor has to be good."
+          "text": "Select the donor plant",
+          "why": "Every clone carries the donor's genes, so pick it with care."
         },
         {
           "text": "Surface-sterilize a piece and place it on sterile medium",
-          "why": "A dip in 70% ethanol and a disinfectant kills microbes. Too little leaves contamination; too much kills the tissue."
+          "why": "Usually detergent and bleach, sometimes alcohol or a fungicide. The aim is a clean culture."
         },
         {
           "text": "Multiply shoots on medium with more cytokinin than auxin",
-          "why": "A high cytokinin-to-auxin ratio makes the piece branch into many shoots."
+          "why": "A high cytokinin-to-auxin ratio is used to multiply shoots."
         },
         {
           "text": "Move the shoots to medium with more auxin than cytokinin",
-          "why": "A high auxin-to-cytokinin ratio makes shoots grow roots."
+          "why": "Auxin makes the shoots grow roots."
         },
         {
-          "text": "Harden the plantlets off and move them into soil",
-          "why": "Plantlets from a sealed, humid dish need time to adapt to normal air."
+          "text": "Harden the plantlets off and move them into potting mix",
+          "why": "Plantlets from a sealed, humid dish need time to adapt to drier air and brighter light."
         }
       ],
       "points": 4,
-      "status": "Reported",
+      "status": "Checked",
       "source": "UF/IFAS: Micropropagation",
       "url": "https://propg.ifas.ufl.edu/09-tissue-culture/01-types/04-tctypes-micropropagation.html",
       "unlock": "harvests:5",
@@ -1594,24 +1594,24 @@
       "intro": "A thin section is a slice of rock about 30 micrometers thick, thin enough for light to pass through. Put the steps in order.",
       "steps": [
         {
-          "text": "Saw a flat slab (billet) from the rock",
-          "why": "A flat starting face is needed for everything that follows."
+          "text": "Saw a small flat block (billet) from the rock",
+          "why": "A flat starting face is needed for everything that follows. Crumbly rock is first soaked in epoxy so no grains fall out."
         },
         {
           "text": "Grind and polish one face flat",
           "why": "This face will be glued down, so it has to be flat."
         },
         {
-          "text": "Glue the polished face to a glass slide with epoxy",
-          "why": "Now the slide holds the rock while the other side is thinned. Crumbly rock is soaked in epoxy first so grains do not fall out."
+          "text": "Glue that face to a glass slide with epoxy",
+          "why": "The slide now holds the rock while the other side is thinned."
         },
         {
           "text": "Saw off the excess and grind the rock down to 30 micrometers",
-          "why": "Go slowly and keep turning the slide so the surface stays flat."
+          "why": "Go slowly and keep checking under the microscope: the interference colors show how thick the slice still is."
         },
         {
-          "text": "Polish the section and add a cover slip",
-          "why": "A polished, covered section protects the thin slice and gives a clear image."
+          "text": "Finish the surface: polish it or add a cover slip",
+          "why": "A cover slip suits light microscopy. NASA leaves it off lunar sections, because they are also studied with electron and ion beams."
         },
         {
           "text": "Look at it under a polarizing microscope",
@@ -1619,9 +1619,9 @@
         }
       ],
       "points": 4,
-      "status": "Reported",
-      "source": "NASA Curation: thin section procedure (SPP 60)",
-      "url": "https://astromaterials.jsc.nasa.gov/lunar/catalogs/special/18_SPP60_prep_thinsections.pdf",
+      "status": "Checked",
+      "source": "NASA Curation: thin sections (SPP 60); Dickinson College: How to make a thin section; Sonoma State: thin sections; Wikipedia: Thin section",
+      "url": "https://astromaterials.jsc.nasa.gov/lunar/catalogs/special/18_SPP60_prep_thinsections.pdf https://www.dickinson.edu/download/downloads/id/1639/thinsectionstutorial https://geology.sonoma.edu/node/115 https://en.wikipedia.org/wiki/Thin_section",
       "unlock": "visit:Sector.LunarCrater",
       "hint": "Visit Lunar Crater Alpha"
     },
@@ -1636,26 +1636,26 @@
           "why": "The zircon crystals must be freed from the surrounding rock."
         },
         {
-          "text": "Separate the heavy grains, for example on a Wilfley table",
-          "why": "Zircon is dense, so it collects with the heavy fraction."
+          "text": "Separate the heavy minerals with magnets and dense liquids",
+          "why": "Zircon is dense, so it stays with the heavy fraction, while magnets pull out magnetic minerals."
         },
         {
-          "text": "Pick and mount the zircon grains",
-          "why": "Single crystals are measured one at a time."
+          "text": "Hand-pick zircon grains under a microscope",
+          "why": "Single crystals are chosen one by one."
         },
         {
           "text": "Measure uranium and lead isotopes (ion probe or laser ablation mass spectrometry)",
-          "why": "Zircon takes up uranium when it forms but almost no lead, so lead found now came from decay."
+          "why": "Zircon takes up uranium when it forms but strongly rejects lead, so the lead found now came from decay."
         },
         {
-          "text": "Compare the uranium-238 to lead-206 and uranium-235 to lead-207 ratios with the known decay rates",
-          "why": "Two decay chains give two independent ages; if they agree, the age is reliable."
+          "text": "Compare the two ages: uranium-238 to lead-206 and uranium-235 to lead-207",
+          "why": "Two decay chains give two independent clocks. If they agree, the ages are called concordant; lost lead shows up as disagreement."
         }
       ],
       "points": 4,
-      "status": "Reported",
-      "source": "USGS: uranium-lead geochronology",
-      "url": "https://pubs.usgs.gov/of/2003/0236/appendix2.html",
+      "status": "Checked",
+      "source": "MIT Isotope Lab: sample preparation; Wikipedia: Uranium\u2013lead dating",
+      "url": "https://isolab.mit.edu/laboratory/facilities/sample-preparation https://en.wikipedia.org/wiki/Uranium%E2%80%93lead_dating",
       "unlock": "visit:Sector.AsteroidBelt",
       "hint": "Visit the Asteroid Belt"
     }
@@ -1671,7 +1671,7 @@
       "streak": "White",
       "luster": "Glassy",
       "magnet": "Not attracted",
-      "acid": "No reaction",
+      "acid": "No fizz",
       "color": "Clear, tinted by impurities",
       "colorKey": "light",
       "swatch": "#cfd8ea",
@@ -1695,9 +1695,9 @@
       "colorKey": "light",
       "swatch": "#e8e4d4",
       "fact": "Calcite defines 3 on the Mohs scale, and carbonates such as calcite fizz in cold dilute hydrochloric acid.",
-      "status": "Reported",
-      "source": "Minerals Education Coalition: Calcite",
-      "url": "https://mineralseducationcoalition.org/minerals-database/calcite/"
+      "status": "Checked",
+      "source": "Wikipedia: Calcite; Geology.com: acid test; LibreTexts: magnetism",
+      "url": "https://en.wikipedia.org/wiki/Calcite https://geology.com/minerals/acid-test.shtml https://geo.libretexts.org/Bookshelves/Geology/Mineralogy_(Perkins_et_al.)/03:_Mineral_Properties/3.7:_Magnetism"
     },
     {
       "id": "Mineral.Dolomite",
@@ -1714,9 +1714,9 @@
       "colorKey": "light",
       "swatch": "#e3cfd0",
       "fact": "Dolomite looks like calcite but is a little harder and reacts only weakly with cold dilute acid.",
-      "status": "Reported",
-      "source": "Minerals Education Coalition: Dolomite",
-      "url": "https://mineralseducationcoalition.org/minerals-database/dolomite/"
+      "status": "Checked",
+      "source": "Wikipedia: Dolomite; Geology.com: acid test; LibreTexts: magnetism",
+      "url": "https://en.wikipedia.org/wiki/Dolomite_(mineral) https://geology.com/minerals/acid-test.shtml https://geo.libretexts.org/Bookshelves/Geology/Mineralogy_(Perkins_et_al.)/03:_Mineral_Properties/3.7:_Magnetism"
     },
     {
       "id": "Mineral.Magnetite",
@@ -1728,7 +1728,7 @@
       "streak": "Black",
       "luster": "Metallic",
       "magnet": "Attracted",
-      "acid": "No reaction",
+      "acid": "No fizz",
       "color": "Black",
       "colorKey": "black",
       "swatch": "#3a3d46",
@@ -1747,7 +1747,7 @@
       "streak": "Red to red-brown",
       "luster": "Metallic",
       "magnet": "Not attracted",
-      "acid": "No reaction",
+      "acid": "No fizz",
       "color": "Steel-gray to red-brown",
       "colorKey": "redgray",
       "swatch": "#a2503c",
@@ -1766,7 +1766,7 @@
       "streak": "Black or brown",
       "luster": "Metallic",
       "magnet": "Not attracted",
-      "acid": "No reaction",
+      "acid": "No fizz",
       "color": "Brass-yellow",
       "colorKey": "brass",
       "swatch": "#d8b64a",
@@ -1785,14 +1785,14 @@
       "streak": "Black",
       "luster": "Metallic",
       "magnet": "Weakly attracted",
-      "acid": "No reaction",
+      "acid": "No fizz",
       "color": "Black or steel-gray",
       "colorKey": "black",
       "swatch": "#2e3138",
-      "fact": "Many lunar mare basalts hold a lot of ilmenite, an iron-titanium oxide.",
-      "status": "Reported",
-      "source": "Lunar and Planetary Institute: Apollo 15 samples",
-      "url": "https://www.lpi.usra.edu/lunar/missions/apollo/apollo_15/samples/"
+      "fact": "Some lunar mare basalts are especially rich in ilmenite, an iron-titanium oxide.",
+      "status": "Checked",
+      "source": "Wikipedia: Ilmenite; Wikipedia: Geology of the Moon",
+      "url": "https://en.wikipedia.org/wiki/Ilmenite https://en.wikipedia.org/wiki/Geology_of_the_Moon"
     },
     {
       "id": "Mineral.Olivine",
@@ -1804,7 +1804,7 @@
       "streak": "White",
       "luster": "Glassy",
       "magnet": "Not attracted",
-      "acid": "No reaction",
+      "acid": "No fizz",
       "color": "Olive-green",
       "colorKey": "green",
       "swatch": "#9bb04f",
@@ -1823,14 +1823,14 @@
       "streak": "White",
       "luster": "Glassy",
       "magnet": "Not attracted",
-      "acid": "No reaction",
+      "acid": "No fizz",
       "color": "Colorless or white",
       "colorKey": "light",
       "swatch": "#f0efe9",
       "fact": "Halite is rock salt, sodium chloride. Hubble data matched sodium chloride to a region of Europa.",
-      "status": "Reported",
-      "source": "NASA/JPL: table salt on Europa",
-      "url": "https://www.jpl.nasa.gov/news/table-salt-compound-spotted-on-europa/"
+      "status": "Checked",
+      "source": "Wikipedia: Halite; NASA/JPL: table salt on Europa; LibreTexts: magnetism",
+      "url": "https://en.wikipedia.org/wiki/Halite https://www.jpl.nasa.gov/news/table-salt-compound-spotted-on-europa/ https://geo.libretexts.org/Bookshelves/Geology/Mineralogy_(Perkins_et_al.)/03:_Mineral_Properties/3.7:_Magnetism"
     },
     {
       "id": "Mineral.Gypsum",
@@ -1842,7 +1842,7 @@
       "streak": "White",
       "luster": "Glassy",
       "magnet": "Not attracted",
-      "acid": "No reaction",
+      "acid": "No fizz",
       "color": "Colorless or white",
       "colorKey": "light",
       "swatch": "#ece8dc",
@@ -1861,14 +1861,14 @@
       "streak": "White",
       "luster": "Glassy",
       "magnet": "Not attracted",
-      "acid": "No reaction",
+      "acid": "No fizz",
       "color": "White to gray",
       "colorKey": "light",
       "swatch": "#d6d9de",
-      "fact": "Lunar highland rock is made almost entirely of plagioclase feldspar; the Apollo 15 Genesis Rock is 98 percent plagioclase.",
-      "status": "Reported",
-      "source": "Wikipedia: Plagioclase",
-      "url": "https://en.wikipedia.org/wiki/Plagioclase"
+      "fact": "Lunar highland rock is anorthosite, rich in plagioclase feldspar; the Apollo 15 Genesis Rock is about 98 percent plagioclase.",
+      "status": "Checked",
+      "source": "Wikipedia: Plagioclase; Virtual Microscope: sample 15415; Wikipedia: Geology of the Moon; LibreTexts: magnetism",
+      "url": "https://en.wikipedia.org/wiki/Plagioclase https://virtualmicroscope.org/node/141 https://en.wikipedia.org/wiki/Geology_of_the_Moon https://geo.libretexts.org/Bookshelves/Geology/Mineralogy_(Perkins_et_al.)/03:_Mineral_Properties/3.7:_Magnetism"
     },
     {
       "id": "Mineral.Kamacite",
@@ -1880,7 +1880,7 @@
       "streak": "Gray",
       "luster": "Metallic",
       "magnet": "Attracted",
-      "acid": "No reaction",
+      "acid": "No fizz",
       "color": "Steel-gray",
       "colorKey": "gray",
       "swatch": "#8e939d",
