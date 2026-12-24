@@ -364,7 +364,10 @@
       if (!state.discovered.includes(id)) return false;
       state.stats.planted += 1;
       const rand = makeStream(hashString(state.entropy + ':plant:' + state.stats.planted));
-      state.planters[index] = { species: id, plantedAt: now, radiant: rand() < tuning.botany.radiantChance };
+      // Nobody should sit and wait in the tutorial, so its plant is nearly grown when it goes in.
+      const head = state.tutorial?.active ? Math.max(0, speciesOf(state, id).grow - tuning.tutorial.growSeconds) : 0;
+      state.planters[index] = { species: id, plantedAt: now - head * 1000,
+        radiant: rand() < tuning.botany.radiantChance };
       return true;
     }
 
@@ -674,6 +677,9 @@
       if (kind === 'genome') return state.spliceLevel >= Number(arg);
       return statValue(state, kind) >= Number(arg);
     }
+
+    // Buttons and numbers appear once they mean something (tuning.reveal).
+    const visible = (state, key) => unlockMet(state, tuning.reveal[key]);
 
     // ---------- journey (DT_Journey): the next step is the first goal that is not done ----------
     const withProgress = (state, goal) => {
@@ -1082,7 +1088,7 @@
       return { size, theme, tiles, pads, boulders, decor, floaters, wild };
     }
 
-    return { newState, readSave, prepare, multiplier, rateOf, pendingYield, collect, collectWhere, missingFor, trySpend,
+    return { visible, newState, readSave, prepare, multiplier, rateOf, pendingYield, collect, collectWhere, missingFor, trySpend,
       deploy, repair, jumpSeconds, arrive, isShuttle, tripCost, jumpBlocker, refuel, has, geneStatus, tickGene,
       runGene, gelCase, pickLane, finishGene, crossPreview, journey, nextGoal, sequencerOpen, runExport, resume, gather, skip, gravity, floats, jumpProfile,
       layout, speedFactor, storageFactor, maxLevel, planterCount, hasDrone, lockOf, upgradeCost, upgrade, speciesOf,

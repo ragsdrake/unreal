@@ -76,16 +76,18 @@ def build():
         },
         "geneSteps": [
             {"id": key, "name": row["DisplayName"], "kind": row["Kind"], "seconds": float(row["Seconds"]),
-             "costs": cost_map(row["Costs"]), "what": row["What"], "why": row["Why"], "card": row["Card"], "action": row["Action"]}
+             "costs": cost_map(row["Costs"]), "what": row["What"], "why": row["Why"], "card": row["Card"],
+             "action": row["Action"], "easy": row["Easy"], "button": row["Button"], "icon": row["Icon"]}
             for key, row in rows("DT_GeneSteps.csv")
         ],
         "journey": [
             {"id": key, "chapter": row["Chapter"], "title": row["Title"], "doneWhen": row["DoneWhen"],
-             "how": row["How"]}
+             "icon": row["Icon"], "how": row["How"]}
             for key, row in rows("DT_Journey.csv")
         ],
         "tutorial": [
-            {"id": key, "where": row["Where"], "target": row["Target"], "doneWhen": row["DoneWhen"], "text": row["Text"]}
+            {"id": key, "where": row["Where"], "action": row["Action"], "doneWhen": row["DoneWhen"], "icon": row["Icon"],
+             "text": row["Text"]}
             for key, row in rows("DT_Tutorial.csv")
         ],
         "help": {key: row["Text"] for key, row in rows("DT_HelpTexts.csv")},

@@ -9,6 +9,7 @@
       if (kind === 'at') return state.location === arg;
       if (kind === 'deployed') return state.machines.some((m) => m.machineRow === arg);
       if (kind === 'planted') return Object.keys(state.planters || {}).length > 0;
+      if (kind === 'harvested') return (state.stats?.harvests || 0) > 0;
       return false;
     }
 

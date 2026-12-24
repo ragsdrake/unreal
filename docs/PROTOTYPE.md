@@ -11,7 +11,7 @@ Open `prototype/index.html` in a browser. No server or build step is needed.
 ```bash
 python3 tools/build_prototype_data.py     # after editing SourceData/ or Config/DefaultGame.ini
 python3 tools/build_science_sources.py    # after editing the codex, protocol or mineral tables
-node --test prototype/tests/*.test.js     # game rules, content and tutorial
+node --test prototype/tests/*.test.js     # game rules, content, tutorial and the yellow arrow
 ```
 
 ## One source of truth
@@ -80,6 +80,25 @@ Every sound is one row in `DT_Sounds` and exists as a synth recipe. Sounds with 
 `SampleGain` scales the recorded file so both sets are equally loud. After changing a recipe or a file, compare the
 loudness again. `ambience` and `wind` are loops; all other sounds play once.
 
+## Young players
+
+The aim is that a six-year-old can play without reading much.
+
+- **One yellow arrow** (`js/guide.js`) names the single next tap, from the first second to the last journey goal. It
+  is pure logic over the game state. `tests/guide.test.js` plays the whole game doing only what it says, so a change
+  that leaves the arrow pointing at nothing fails there. The tutorial steps (`DT_Tutorial`: `Where`, `Action`) go
+  through the same routing.
+- **On screen** `app.js` turns that action into a yellow ring on the button, or an arrow and a pulsing ring on the
+  ground, plus one short sentence (`say.*` in `DT_HelpTexts`, at most nine words).
+- **Read aloud** with the browser's own voice (`speechSynthesis`, English). The speaker button repeats the sentence.
+- **Pictures** (`js/icons.js`, drawn here) stand for every resource, world, job and button.
+- **Less at once:** buttons and numbers appear when `tuning.reveal` says they mean something. Longer explanations
+  sit behind *Why?*. Science, sound, the test button and the save reset are under *Grown-ups*, together with three
+  switches (read aloud, yellow arrow, show all buttons). These are stored in `sib.prefs.v1`, apart from the save.
+- **No waiting at the start:** while the tutorial runs, a planted seed is ripe after `tutorial.growSeconds`.
+
+Not checked with a child yet. All text is English, as the project requires.
+
 ## Module map
 
 | Prototype (`js/core.js`) | Unreal class | State in C++ |
@@ -115,6 +134,7 @@ loudness again. `ambience` and `wind` are loops; all other sounds play once.
 | `mineralCase`, `mineralTest`, `mineralConflict`, `identifyMineral` | new mineral kit widget | Does not exist |
 | `gravity`, `jumpProfile`, `floats` | `UCharacterMovementComponent::GravityScale` on `ASIBCharacter` | Needs a `GravityScale` column in `FSectorDef` |
 | `js/tutorial.js` | new subsystem or widget | Does not exist |
+| `js/guide.js`, `visible` | new guidance subsystem and widget | Does not exist |
 
-`js/render.js`, `js/space.js`, `js/audio.js` and `js/app.js` are presentation and input. Nothing in them is meant to
-be ported.
+`js/render.js`, `js/space.js`, `js/audio.js`, `js/icons.js` and `js/app.js` are presentation and input. Nothing in them
+is meant to be ported.

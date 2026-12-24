@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Space Idle Botanist</title>
-<meta name="claude:search" content="A playable test of Space Idle Botanist, a space idle farming and mining game with a tutorial. Jump to planets, moons and asteroids in low gravity, deploy and upgrade machines, grow and crossbreed alien plants, and research new worlds. Isometric block diorama look with a moving space backdrop.">
+<meta name="claude:search" content="A playable test of Space Idle Botanist, a space idle farming and mining game with a picture tutorial for young players. Jump to planets, moons and asteroids in low gravity, deploy and upgrade machines, grow and crossbreed alien plants, and research new worlds. Isometric block diorama look with a moving space backdrop.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Nunito+Sans:wght@400;700&display=swap">
 <link rel="stylesheet" href="css/style.css">
 </head>
@@ -15,13 +15,26 @@
     <div class="status"><span id="gravity">Gravity 1.00 g</span><span id="hull">[Hull Integrity: 85%]</span><span id="points">Research 0</span><span id="autopilot">[Autopilot: Disengaged]</span></div>
   </div>
   <ul class="ledger" id="ledger" aria-label="Resources"></ul>
-  <button type="button" class="hint" id="hint"></button>
-  <div class="tutorial" id="tutorial" hidden role="status">
-    <p><strong id="tutorialCount"></strong> <span id="tutorialText"></span></p>
-    <div class="tutorial-actions">
-      <button type="button" class="btn small" id="tutorialNext" hidden>Finish</button>
-      <button type="button" class="link" id="tutorialSkip">Skip tutorial</button>
+  <div class="guidecard" id="guidecard">
+    <div class="goal" id="goal">
+      <span class="picture" id="goalIcon" aria-hidden="true"></span>
+      <div class="lines">
+        <p class="say" id="say" role="status"></p>
+        <button type="button" class="hint" id="hint"></button>
+      </div>
     </div>
+    <div class="tutorial" id="tutorial" hidden>
+      <span class="picture" id="tutorialIcon" aria-hidden="true"></span>
+      <div class="lines">
+        <p class="say" id="tutorialText" role="status"></p>
+        <p class="meta"><span id="tutorialDots" aria-hidden="true"></span> <span id="tutorialCount"></span></p>
+        <div class="tutorial-actions">
+          <button type="button" class="btn small" id="tutorialNext" data-guide="finish" hidden>Finish</button>
+          <button type="button" class="link" id="tutorialSkip">Skip tutorial</button>
+        </div>
+      </div>
+    </div>
+    <button type="button" class="speaker" id="speakButton" aria-label="Read it to me"></button>
   </div>
 </header>
 
@@ -31,7 +44,7 @@
   <section class="sheet" id="sheet" hidden aria-labelledby="sheetTitle">
     <div class="row">
       <h2 id="sheetTitle"></h2>
-      <button type="button" class="btn ghost small" id="sheetClose">Close</button>
+      <button type="button" class="btn ghost small" id="sheetClose" data-guide="close">✕ Close</button>
     </div>
     <div id="sheetBody"></div>
   </section>
@@ -48,20 +61,26 @@
 <footer>
   <nav class="actions" id="actions" aria-label="Actions"></nav>
   <div class="row test">
+    <button type="button" class="link" id="help">How to Play</button>
+    <button type="button" class="link" id="grownups" aria-expanded="false" aria-controls="adult">Grown-ups</button>
+  </div>
+  <div class="adult" id="adult" hidden>
+    <button type="button" class="switch" id="prefVoice">Read aloud</button>
+    <button type="button" class="switch" id="prefArrow">Yellow arrow</button>
+    <button type="button" class="switch" id="prefAll">Show all buttons</button>
+    <button type="button" class="link" id="scienceButton">Science</button>
+    <button type="button" class="link" id="soundButton">Sound</button>
+    <button type="button" class="link" id="skip">Test: skip 1 hour</button>
+    <button type="button" class="link" id="reset">Reset save</button>
     <span>Click or W A S D · E use · Space jump</span>
-    <span>
-      <button type="button" class="link" id="help">Help</button>
-      <button type="button" class="link" id="scienceButton">Science</button>
-      <button type="button" class="link" id="soundButton">Sound</button>
-      <button type="button" class="link" id="skip">Test: skip 1 hour</button>
-      <button type="button" class="link" id="reset">Reset save</button>
-    </span>
   </div>
 </footer>
 
 <script src="js/data.js"></script>
 <script src="js/samples.js"></script>
 <script src="js/core.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/guide.js"></script>
 <script src="js/tutorial.js"></script>
 <script src="js/space.js"></script>
 <script src="js/render.js"></script>

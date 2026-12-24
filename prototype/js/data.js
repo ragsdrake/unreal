@@ -213,7 +213,10 @@
       "what": "Snip fresh leaf pieces from your crops.",
       "why": "The leaf cells hold the plant's DNA, so they are the raw material.",
       "card": "",
-      "action": "Collect Tissue"
+      "action": "Collect Tissue",
+      "easy": "Cut a tiny piece of leaf.",
+      "button": "Cut Leaf",
+      "icon": "biomass"
     },
     {
       "id": "GeneStep.Extract",
@@ -226,7 +229,10 @@
       "what": "Break the cells open and get the DNA out of the green mush.",
       "why": "Detergent opens the cells. Salt and cold alcohol make the DNA fall out of solution.",
       "card": "Protocol.DnaExtraction",
-      "action": "Extract DNA"
+      "action": "Extract DNA",
+      "easy": "Get the plant code out.",
+      "button": "Get Code",
+      "icon": "lab"
     },
     {
       "id": "GeneStep.Pcr",
@@ -239,7 +245,10 @@
       "what": "Make many copies of the one gene you want.",
       "why": "Heat separates the two strands, short primers mark the target and a heat-proof enzyme builds new copies, round after round.",
       "card": "Protocol.Pcr",
-      "action": "Run PCR"
+      "action": "Run PCR",
+      "easy": "Copy the code many times.",
+      "button": "Copy",
+      "icon": "mix"
     },
     {
       "id": "GeneStep.Gel",
@@ -252,7 +261,10 @@
       "what": "Check that you copied the right piece: compare its band with a size ladder.",
       "why": "An electric field pulls DNA through the gel. Short pieces travel farther than long ones.",
       "card": "Protocol.Gel",
-      "action": "Run Gel"
+      "action": "Run Gel",
+      "easy": "Find the right piece.",
+      "button": "Look",
+      "icon": "find"
     },
     {
       "id": "GeneStep.Splice",
@@ -265,162 +277,187 @@
       "what": "Put the copied gene into the plant and grow the new line.",
       "why": "The game shortens this to seconds and always succeeds. Real gene editing is far slower and less predictable.",
       "card": "Codex.Crispr",
-      "action": "Splice Genome"
+      "action": "Splice Genome",
+      "easy": "Give it to your plant!",
+      "button": "Grow It",
+      "icon": "plant"
     }
   ],
   "journey": [
     {
       "id": "Journey.Iron",
-      "chapter": "Earth Base",
-      "title": "Break 3 rocks for Iron Ore",
+      "chapter": "Earth",
+      "title": "Hit 3 rocks",
       "doneWhen": "gathered:3",
+      "icon": "iron",
       "how": "Walk to a grey rock with a yellow tip and use it. Each break gives Iron Ore; the rock recovers after a moment."
     },
     {
       "id": "Journey.Generator",
-      "chapter": "Earth Base",
-      "title": "Deploy a Thermal Generator",
+      "chapter": "Earth",
+      "title": "Build a power machine",
       "doneWhen": "machine:Machine.ThermalGenerator",
+      "icon": "energy",
       "how": "Click an empty blinking pad. Energy Cells power new machines and fuel your jumps."
     },
     {
       "id": "Journey.Extractor",
-      "chapter": "Earth Base",
-      "title": "Deploy a Mineral Extractor",
+      "chapter": "Earth",
+      "title": "Build an iron drill",
       "doneWhen": "machine:Machine.MineralExtractor",
+      "icon": "build",
       "how": "It drills Iron Ore on its own, also while the game is closed."
     },
     {
       "id": "Journey.Sample",
-      "chapter": "Earth Base",
-      "title": "Take a seed from a wild plant",
+      "chapter": "Earth",
+      "title": "Get a flower seed",
       "doneWhen": "samples:1",
+      "icon": "flower",
       "how": "Walk to a plant marked New plant. You get its seed for the Greenhouse."
     },
     {
       "id": "Journey.Harvest",
-      "chapter": "Aboard the Ship",
-      "title": "Harvest a crop in the Greenhouse",
+      "chapter": "Your Ship",
+      "title": "Pick your first plant",
       "doneWhen": "harvests:1",
+      "icon": "hand",
       "how": "Go aboard, open the Greenhouse, plant a seed, wait until it is ripe and harvest it."
     },
     {
       "id": "Journey.Genome",
-      "chapter": "Aboard the Ship",
-      "title": "Finish a Genome Project",
+      "chapter": "Your Ship",
+      "title": "Make plants stronger",
       "doneWhen": "genome:1",
+      "icon": "lab",
       "how": "Open the Gene Lab and follow the five steps. Each one says what it does and what it costs."
     },
     {
       "id": "Journey.Contract",
-      "chapter": "Aboard the Ship",
-      "title": "Complete a contract",
+      "chapter": "Your Ship",
+      "title": "Finish a job",
       "doneWhen": "contracts:1",
+      "icon": "tasks",
       "how": "Open Missions. Contracts are small jobs that pay Research Points."
     },
     {
       "id": "Journey.Orbit",
-      "chapter": "Aboard the Ship",
-      "title": "Research Launch Thrusters",
+      "chapter": "Your Ship",
+      "title": "Unlock space",
       "doneWhen": "research:Research.Orbit",
+      "icon": "lock",
       "how": "Open Missions and look under Flight Routes. You need Research Points and Iron Ore."
     },
     {
       "id": "Journey.VisitOrbit",
-      "chapter": "Earth Orbit",
-      "title": "Jump to Earth Orbit",
+      "chapter": "Space",
+      "title": "Fly into space",
       "doneWhen": "visit:Sector.EarthOrbit",
+      "icon": "orbit",
       "how": "Open the Pilot Console, pick Earth Orbit and start the jump drive. Jumps cost Energy Cells."
     },
     {
       "id": "Journey.Cross",
-      "chapter": "Earth Orbit",
-      "title": "Crossbreed two species",
+      "chapter": "Space",
+      "title": "Mix two plants",
       "doneWhen": "hybrids:1",
+      "icon": "mix",
       "how": "In the Gene Lab, open Crossbreed, pick two parents and check the preview first."
     },
     {
       "id": "Journey.Moon",
       "chapter": "Moon and Mars",
-      "title": "Research Lunar Transfer",
+      "title": "Unlock the Moon",
       "doneWhen": "research:Research.Moon",
+      "icon": "lock",
       "how": "Keep completing contracts for Research Points."
     },
     {
       "id": "Journey.VisitMoon",
       "chapter": "Moon and Mars",
-      "title": "Land on the Moon",
+      "title": "Fly to the Moon",
       "doneWhen": "visit:Sector.LunarCrater",
+      "icon": "moon",
       "how": "Lunar Crater Alpha has its own plant and ancient relics."
     },
     {
       "id": "Journey.Mars",
       "chapter": "Moon and Mars",
-      "title": "Research the Interplanetary Drive",
+      "title": "Unlock Mars",
       "doneWhen": "research:Research.Mars",
+      "icon": "lock",
       "how": "Upgraded machines make the costs come in faster."
     },
     {
       "id": "Journey.VisitMars",
       "chapter": "Moon and Mars",
-      "title": "Land on Mars",
+      "title": "Fly to Mars",
       "doneWhen": "visit:Sector.MarsSurface",
+      "icon": "mars",
       "how": "Watch for dust devils and jump into one."
     },
     {
       "id": "Journey.Belt",
-      "chapter": "Asteroid Belt",
-      "title": "Research the Debris Radar",
+      "chapter": "Space Rocks",
+      "title": "Unlock the space rocks",
       "doneWhen": "research:Research.Belt",
+      "icon": "lock",
       "how": "The last route before the outer moons."
     },
     {
       "id": "Journey.Silicate",
-      "chapter": "Asteroid Belt",
-      "title": "Deploy a Silicate Harvester",
+      "chapter": "Space Rocks",
+      "title": "Build a crystal drill",
       "doneWhen": "machine:Machine.SilicateHarvester",
+      "icon": "silicate",
       "how": "Silicate is the building material for Botany Pods."
     },
     {
       "id": "Journey.Pod",
-      "chapter": "Asteroid Belt",
-      "title": "Deploy a Botany Pod",
+      "chapter": "Space Rocks",
+      "title": "Build a plant pod",
       "doneWhen": "machine:Machine.BotanyPod",
+      "icon": "biomass",
       "how": "Botany Pods grow Biomass without you. They fit in Earth Orbit, on Mars, Europa and Titan."
     },
     {
       "id": "Journey.Europa",
-      "chapter": "Outer Moons",
-      "title": "Research Cryo Shielding",
+      "chapter": "Far Moons",
+      "title": "Unlock the ice moon",
       "doneWhen": "research:Research.Europa",
+      "icon": "lock",
       "how": "Europa lies behind the belt."
     },
     {
       "id": "Journey.VisitEuropa",
-      "chapter": "Outer Moons",
-      "title": "Reach Europa",
+      "chapter": "Far Moons",
+      "title": "Fly to the ice moon",
       "doneWhen": "visit:Sector.EuropaIce",
+      "icon": "europa",
       "how": "Bring Silicate and plenty of Energy Cells as fuel."
     },
     {
       "id": "Journey.Titan",
-      "chapter": "Outer Moons",
-      "title": "Research Haze Radar",
+      "chapter": "Far Moons",
+      "title": "Unlock the orange moon",
       "doneWhen": "research:Research.Titan",
+      "icon": "lock",
       "how": "You need Water Ice from Europa."
     },
     {
       "id": "Journey.VisitTitan",
-      "chapter": "Outer Moons",
-      "title": "Reach Titan",
+      "chapter": "Far Moons",
+      "title": "Fly to the orange moon",
       "doneWhen": "visit:Sector.TitanDunes",
+      "icon": "titan",
       "how": "The fuel tank needs Water Ice as well."
     },
     {
       "id": "Journey.Expedition",
-      "chapter": "A New Star",
-      "title": "Launch a New Expedition",
+      "chapter": "New Star",
+      "title": "Start a new trip",
       "doneWhen": "expeditions:1",
+      "icon": "star",
       "how": "Open the Logbook. You start over with a permanent yield bonus."
     }
   ],
@@ -428,72 +465,98 @@
     {
       "id": "Tut.Walk",
       "where": "Sector.Earth",
-      "target": "",
+      "action": "walk",
       "doneWhen": "moved",
-      "text": "This is Earth Base, your starting point. Click or tap the ground, or use W A S D, to walk."
+      "icon": "walk",
+      "text": "Tap the ground. You walk there!"
     },
     {
       "id": "Tut.Rock",
       "where": "Sector.Earth",
-      "target": "rock",
+      "action": "rock",
       "doneWhen": "gathered",
-      "text": "Grey rocks hold Iron Ore. Walk to one and break it."
+      "icon": "iron",
+      "text": "Tap a grey rock. You get iron!"
     },
     {
       "id": "Tut.Pad",
       "where": "Sector.Earth",
-      "target": "pad",
+      "action": "pad",
       "doneWhen": "panel:pad",
-      "text": "Machines stand on the blinking pads. Click an empty one."
+      "icon": "pad",
+      "text": "Tap a blue square."
     },
     {
       "id": "Tut.Deploy",
       "where": "Sector.Earth",
-      "target": "deploy.Machine.ThermalGenerator",
+      "action": "build:Machine.ThermalGenerator",
       "doneWhen": "deployed:Machine.ThermalGenerator",
-      "text": "Press [Deploy Thermal Generator]. It makes Energy Cells, your fuel for jumps, even while the game is closed."
+      "icon": "build",
+      "text": "Tap Build. Your machine makes power!"
     },
     {
       "id": "Tut.Sample",
       "where": "Sector.Earth",
-      "target": "wild",
+      "action": "sample",
       "doneWhen": "sampled",
-      "text": "Walk to a wild plant marked New plant and take its seed."
+      "icon": "flower",
+      "text": "Tap a flower. You get a seed!"
     },
     {
       "id": "Tut.Board",
       "where": "Sector.Earth",
-      "target": "action.return",
+      "action": "ship",
       "doneWhen": "at:Sector.Hub",
-      "text": "Press Board Ship to go aboard."
+      "icon": "ship",
+      "text": "Tap Go to Ship."
+    },
+    {
+      "id": "Tut.Greenhouse",
+      "where": "Sector.Hub",
+      "action": "plants",
+      "doneWhen": "panel:greenhouse",
+      "icon": "plant",
+      "text": "Tap Plants."
     },
     {
       "id": "Tut.Plant",
       "where": "Sector.Hub",
-      "target": "station.greenhouse",
+      "action": "plant",
       "doneWhen": "planted",
-      "text": "Open the Greenhouse and plant a seed. Plants keep growing while you are away."
+      "icon": "plant",
+      "text": "Tap Plant. Seeds go into the pots!"
+    },
+    {
+      "id": "Tut.Harvest",
+      "where": "Sector.Hub",
+      "action": "harvest",
+      "doneWhen": "harvested",
+      "icon": "hand",
+      "text": "Wait a little. Then tap Pick!"
     },
     {
       "id": "Tut.Lab",
       "where": "Sector.Hub",
-      "target": "station.lab",
+      "action": "lab",
       "doneWhen": "panel:lab",
-      "text": "Open the Gene Lab. It shows each step of making better plants and what it does."
+      "icon": "lab",
+      "text": "Tap Lab. Here plants get stronger."
     },
     {
       "id": "Tut.Missions",
       "where": "",
-      "target": "action.missions",
+      "action": "tasks",
       "doneWhen": "panel:missions",
-      "text": "Open Missions. Contracts give Research Points, and research opens one world after another."
+      "icon": "tasks",
+      "text": "Tap Tasks. Jobs give you stars."
     },
     {
       "id": "Tut.Done",
       "where": "",
-      "target": "",
+      "action": "done",
       "doneWhen": "ack",
-      "text": "The goal line under your resources always shows your next step. Tap it to see the whole journey."
+      "icon": "star",
+      "text": "Follow the yellow arrow. Have fun!"
     }
   ],
   "help": {
@@ -537,7 +600,51 @@
     "station.science": "Science: the codex explains the real biology and geology behind the game, the lab bench lets you practice real lab methods, and the mineral kit teaches rock identification. Tap Science at the bottom.",
     "topic.science": "Every codex entry shows how well it is checked: Checked means the source page was read, Reported means we saw it in search results only, Proposed is a hypothesis, Simplified and Fiction mark where the game differs from reality. Entries unlock as you play.",
     "topic.travel": "Returning to the ship and flying home to Earth Base are free. Every other jump costs the fuel shown in the flight plan and wears the hull.",
-    "topic.genome": "A Genome Project has five steps: tissue, DNA, PCR, gel check and splicing. Each finished project raises all Biomass yields."
+    "topic.genome": "A Genome Project has five steps: tissue, DNA, PCR, gel check and splicing. Each finished project raises all Biomass yields.",
+    "say.walk": "Tap the ground.",
+    "say.rock": "Tap a grey rock.",
+    "say.pad": "Tap a blue square.",
+    "say.build": "Tap Build.",
+    "say.sample": "Tap the flower.",
+    "say.ship": "Tap Go to Ship.",
+    "say.close": "Tap Close.",
+    "say.greenhouse": "Tap Plants.",
+    "say.plant": "Tap Plant.",
+    "say.harvest": "Tap Pick.",
+    "say.lab": "Tap Lab.",
+    "say.genome": "Tap Stronger.",
+    "say.gene": "Tap the big button.",
+    "say.gel": "Tap the line as high as the yellow one.",
+    "say.missions": "Tap Tasks.",
+    "say.claim": "Tap Get Prize.",
+    "say.research": "Tap Unlock.",
+    "say.pilot": "Tap Fly.",
+    "say.choose": "Tap {name}.",
+    "say.go": "Tap GO!",
+    "say.cross": "Tap Mix.",
+    "say.parentA": "Tap a plant.",
+    "say.parentB": "Tap another plant.",
+    "say.mix": "Tap Mix Them!",
+    "say.collect": "Tap Pick Up.",
+    "say.refuel": "Tap Make Fuel.",
+    "say.wait": "Wait a little.",
+    "say.machine": "Tap your machine.",
+    "say.upgrade": "Tap Make Better.",
+    "say.colorgame": "Tap Color Game.",
+    "say.colors": "Watch the colors. Then tap them!",
+    "say.find": "Watch the sky. Tap what falls down!",
+    "say.found": "Tap it!",
+    "say.logbook": "Tap Book.",
+    "say.expedition": "Tap New Trip.",
+    "say.welcome": "Tap Start.",
+    "say.done": "You did it all! Play how you like.",
+    "howto.walk": "Tap the ground to walk.",
+    "howto.rock": "Tap rocks to get iron.",
+    "howto.build": "Tap a blue square to build.",
+    "howto.flower": "Tap flowers to get seeds.",
+    "howto.plant": "Grow plants in the pots.",
+    "howto.fly": "Unlock a planet. Then fly!",
+    "howto.arrow": "Lost? Follow the yellow arrow."
   },
   "flora": {
     "Flora.ShipSprout": {
@@ -3450,7 +3557,21 @@
       "Research.Moon",
       "Research.Mars",
       "Research.Belt"
-    ]
+    ],
+    "tutorial": {
+      "growSeconds": 6
+    },
+    "reveal": {
+      "station.lab": "planted:1",
+      "action.missions": "planted:1",
+      "station.cargo": "jumps:1",
+      "station.workshop": "jumps:1",
+      "action.logbook": "samples:1",
+      "action.collect": "machines:1",
+      "action.navigation": "research:Research.Orbit",
+      "hud.points": "planted:1",
+      "hud.ship": "jumps:1"
+    }
   }
 };
   if (typeof module !== 'undefined') module.exports = data; else root.SIB_DATA = data;

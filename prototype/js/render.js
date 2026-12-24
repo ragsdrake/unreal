@@ -127,10 +127,19 @@
       }
     }
 
-    // Bouncing block arrow that points the tutorial at something.
-    function marker(x, y, z, t) {
+    // Bouncing block arrow over the next thing to tap, with a ring pulsing where the finger should go.
+    function marker(x, y, z, t, tapZ) {
+      if (tapZ !== undefined) {
+        const [tx, ty] = project(x, y, tapZ);
+        const pulse = (t * 1.2) % 1;
+        ctx.strokeStyle = 'rgba(246,211,122,' + (1 - pulse).toFixed(2) + ')';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.ellipse(tx, ty, view.tw * (0.2 + pulse * 0.45), view.th * (0.2 + pulse * 0.45), 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       const [sx, sy] = project(x, y, z);
-      const unit = Math.max(4, view.tw / 11);
+      const unit = Math.max(5, view.tw / 9);
       const top = sy - unit * 8 + Math.round(Math.sin(t * 5) * 2) * (unit / 2);
       const rows = [[2, 0], [2, 1], [2, 2], [8, 3], [6, 4], [4, 5], [2, 6]];
       ctx.fillStyle = '#1d2140';

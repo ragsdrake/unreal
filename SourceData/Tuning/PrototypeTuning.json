@@ -290,5 +290,19 @@
     "Research.Moon",
     "Research.Mars",
     "Research.Belt"
-  ]
+  ],
+  "tutorial": {
+    "growSeconds": 6
+  },
+  "reveal": {
+    "station.lab": "planted:1",
+    "action.missions": "planted:1",
+    "station.cargo": "jumps:1",
+    "station.workshop": "jumps:1",
+    "action.logbook": "samples:1",
+    "action.collect": "machines:1",
+    "action.navigation": "research:Research.Orbit",
+    "hud.points": "planted:1",
+    "hud.ship": "jumps:1"
+  }
 }
