@@ -27,8 +27,7 @@ Das ZIP hat `index.html` ganz oben, lädt nichts von fremden Servern und enthäl
 3. **Title:** `Space Idle Botanist`. **Short description:** die Kurzbeschreibung unten.
 4. **Classification:** Games. **Kind of project:** HTML.
 5. **Release status:** „In development“. Musik fehlt noch, und das Spiel wächst weiter.
-6. **Pricing:** „$0 or donate“. Browserspiele laufen auf itch.io in der Regel auf Spendenbasis. Lies vorher den
-   Abschnitt „Geld“ unten.
+6. **Pricing:** für den Start **No payments**. Später „$0 or donate“, vorher [RECHT.md](RECHT.md) lesen.
 7. **Uploads:** das ZIP hochladen und **This file will be played in the browser** ankreuzen.
 8. **Embed options:**
    - Embed in page, Viewport **960 × 640**
@@ -36,14 +35,16 @@ Das ZIP hat `index.html` ganz oben, lädt nichts von fremden Servern und enthäl
    - **Mobile friendly** an, Orientierung „Default“
    - **Automatically start on page load** aus (Ton geht in Browsern ohnehin erst nach einem Klick)
    - **SharedArrayBuffer** aus
-9. **Description:** den englischen und den deutschen Text unten einfügen.
+9. **Description:** den englischen und den deutschen Text unten einfügen, darunter Impressum und Datenschutz mit
+   deinen Angaben.
 10. **Genre:** Simulation. **Tags:** `idle`, `space`, `farming`, `cozy`, `isometric`, `educational`.
     **Languages:** English, German.
 11. **AI generation disclosure:** **Yes**, mit **Graphics, Sound, Text & Dialog, Code**. Code, Texte,
     Übersetzung und Zeichenroutinen sind mit KI entstanden, der zweite Klangsatz mit ElevenLabs.
 12. Titelbild und Screenshots hochladen.
 13. **Visibility:** zuerst **Draft** speichern, auf der Seite selbst testen (PC und Handy, Ton, Sprache,
-    Neuladen behält den Spielstand), dann auf **Public** stellen.
+    Neuladen behält den Spielstand). Vor **Public** die Checkliste in [RECHT.md](RECHT.md) abhaken, auch die
+    Sound-Frage zum GitHub-Repo.
 
 ## Seitentext
 
@@ -81,13 +82,31 @@ Das ZIP hat `index.html` ganz oben, lädt nichts von fremden Servern und enthäl
 > Steuerung: Klicken oder Tippen. Oder W A S D zum Laufen, E zum Benutzen, Leertaste zum Springen.
 > Dein Spielstand bleibt in diesem Browser.
 
+**Impressum** (Platzhalter in eckigen Klammern ersetzen)
+
+> Impressum: [Vorname Nachname], [Straße Hausnummer], [PLZ Ort]. E-Mail: [E-Mail-Adresse]
+
+**Datenschutz (DE)**
+
+> Das Spiel speichert Spielstand und Einstellungen nur in deinem Browser. Es setzt keine Cookies, hat kein
+> Tracking und schickt uns nichts. Zum Vorlesen nutzt es die Stimmen deines Browsers. Hat dein Gerät keine
+> passende Stimme, kann der Browser den Text an seinen Anbieter schicken. Die Seite betreibt itch.io, dafür gilt
+> die Datenschutzerklärung von itch.io. Verantwortlich: siehe Impressum.
+
+**Privacy (EN)**
+
+> The game keeps your save and settings in your browser only. It sets no cookies, has no tracking and sends us
+> nothing. It reads aloud with your browser's voices. If your device has no matching voice, the browser may send
+> the text to its provider. itch.io runs this page under its own privacy policy. Responsible: see Impressum.
+
 ## Geld
 
 - Pay what you want: Du kannst 0 als Minimum lassen. itch.io nimmt standardmäßig 10 %, einstellbar.
 - Für Auszahlungen verlangt itch.io Zahlungsdaten im Konto.
-- In Deutschland: Sobald du Geld annimmst, können Gewerbeanmeldung, Steuer- und Impressumspflichten gelten.
-  Das ist keine Rechtsberatung, kläre es vorher. Mehr in `docs/PUBLISHING.md`.
-- Die ElevenLabs-Klänge wurden mit einem bezahlten Tarif erzeugt und dürfen kommerziell genutzt werden.
+- In Deutschland: Name und Anschrift gehören auch ohne Geld auf die Seite. Sobald du Geld annimmst, kommen
+  Gewerbe und Steuer dazu. Einzelheiten in [RECHT.md](RECHT.md), keine Rechtsberatung.
+- Die ElevenLabs-Klänge wurden mit einem bezahlten Tarif erzeugt und dürfen kommerziell genutzt werden, aber nicht
+  als einzelne Audiodateien weitergegeben werden.
 
 ## Bekannte Grenzen
 

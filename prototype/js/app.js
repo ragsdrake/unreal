@@ -304,8 +304,10 @@
       voice.cancel();
       const line = new SpeechSynthesisUtterance(text);
       line.lang = lang === 'de' ? 'de-DE' : 'en-US';
-      // Some browsers keep their English voice unless one is picked by hand.
-      line.voice = voice.getVoices().find((v) => v.lang.replace('_', '-').startsWith(lang)) || null;
+      // Some browsers keep their English voice unless one is picked by hand. A voice on the device comes first,
+      // because an online voice sends the sentence to its provider.
+      const voices = voice.getVoices().filter((v) => v.lang.replace('_', '-').startsWith(lang));
+      line.voice = voices.find((v) => v.localService) || voices[0] || null;
       line.rate = 0.9;
       voice.speak(line);
     }, 350);

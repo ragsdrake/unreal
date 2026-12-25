@@ -32,6 +32,7 @@
 - **German (prototype only):** `SourceData/Localization/de.json` maps each English sentence to German; `js/i18n.js` looks it up, the build script writes `js/de.js`. Language follows the browser, the button at the bottom switches. A test fails when a text has no German entry.
 - **Station and start world (prototype only):** five station looks (`js/hub.js`, default White Lab as the user chose, changed in *Repair* or *Grown-ups*), planters under glass houses, and Earth Base on a meadow with trees that stand on the ground.
 - **itch.io package:** `tools/build_itch.py` builds `dist/itch/space-idle-botanist-itch.zip` (fonts bundled, no outside requests, no test button). Upload steps and page text in `docs/ITCH.md`, cover and screenshots in `docs/itch/`. Not uploaded yet; the user does that.
+- **Legal and platform:** `docs/RECHT.md` (research, not legal advice). itch.io first; CrazyGames does not fit (13+ audience, kids content rejected). The user still has to supply Impressum data and decide about the public repo (LEGAL-001).
 - **Sound (prototype only):** 25 sounds in `DT_Sounds`, each synthesized from `SourceData/Audio/SynthRecipes.json`; 12 of them also recorded with ElevenLabs. Switchable and comparable in the *Sound* panel, loudness matched by measurement.
 
 ## 2. Known Bugs & Performance Bottlenecks
@@ -42,6 +43,8 @@
 - **KID-001 (OPEN):** the young-player layer was checked by a browser script that taps only what is marked, not by a child. German text and speech now exist; the browser voice differs per device and may be missing.
 - **GUIDE-001 (FIXED, 2026-12-25):** the yellow arrow could loop for ever before a far building trip, because the flight and the building were paid from the same stock and only one was checked. Now both are gathered first (materials, then fuel, then Iron Ore).
 - **SAVE-001 (OPEN):** the save lives in browser storage. Forum reports say saves of itch.io games can be lost after a new upload or in some browsers (not reproduced). A backup and restore function would cover it.
+- **LEGAL-001 (OPEN, before publishing):** the GitHub repo is public and holds the ElevenLabs takes as single MP3 files; their Sound Effects terms forbid passing output on as isolated audio files. Fix: make the repo private (deleting the files leaves them in history). User decision.
+- **LEGAL-002 (OPEN, before publishing):** name and address (§ 18 MStV) and the privacy note must go on the itch.io page; templates in `docs/ITCH.md`.
 - **I18N-001 (OPEN):** the German texts were not proofread by a second person. Source citations stay in their original language.
 - **DEVICE-001 (OPEN):** layout and frame time were only checked in headless Chromium (nine window sizes; 4x CPU throttle for speed). No real phone or other browser yet.
 - **AUDIO-001 (OPEN):** no sound has been listened to by a person. The ElevenLabs takes were picked and both sets balanced by length and level measurements only. Wanted: user verdict per sound in the *Sound* panel.
@@ -53,7 +56,7 @@
 
 ## 3. Next Immediate Steps
 
-0. User uploads the ZIP to itch.io following `docs/ITCH.md` (as a draft first), tests on PC and phone, picks a station look as the default.
+0. User makes the repo private (LEGAL-001), uploads the ZIP to itch.io following `docs/ITCH.md` (as a draft first, "No payments"), tests on PC and phone, adds Impressum and privacy note before going public.
    Let a child of about six play the start without help and note where they stop (KID-001).
    User playtests the new beginning (start planet, flight plan, Genome Project), listens to both sound sets (AUDIO-001); adjust balance in `SourceData/`. Then port the content that stays (PORT-001). The grey-box trailer (`tools/trailer/`) shows the version before all three content updates and has no sound.
    - Music is still missing.
