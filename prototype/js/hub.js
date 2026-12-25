@@ -16,7 +16,9 @@
       trim: '#8d96c4', glow: '#8fd8bd', frame: '#c3ccdf', engine: '#20254a' },
   ];
   // The garden suits a botanist's ship, so it is what a new station looks like.
-  const byId = (id) => DESIGNS.find((d) => d.id === id) || DESIGNS[1];
+  // Shown until the player picks one.
+  const DEFAULT = 'lab';
+  const byId = (id) => DESIGNS.find((d) => d.id === id) || DESIGNS.find((d) => d.id === DEFAULT);
   const COLS = 8;
   const HEIGHT = 2.4;
   const SPACE = '#161a38';
