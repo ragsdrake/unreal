@@ -2,6 +2,7 @@
 (function (root) {
   'use strict';
 
+  const { t } = typeof module !== 'undefined' ? require('./i18n.js') : root.SIB_I18N;
   const HOUR_SECONDS = 3600;
   // Raised when a save needs converting; upgradeSave brings older ones up to date.
   const SAVE_VERSION = 2;
@@ -53,6 +54,24 @@
       });
     }
 
+    // A hybrid takes the first word of one parent and the second of the other: "Deck Daisy lumen".
+    // German plant names join their two words with a hyphen, and so do their hybrids.
+    function hybridName(first, second, epithet) {
+      const words = (species) => species.name.split(/[ -]/);
+      const join = (first.name + second.name).includes('-') ? '-' : ' ';
+      return words(first)[0] + join + (words(second)[1] || words(second)[0]) + ' ' + epithet;
+    }
+
+    // Names are kept in the save; rebuilding them lets them follow the player's language.
+    function renameHybrids(state) {
+      for (const hybrid of state.hybrids) {
+        const [first, second] = (hybrid.parents || []).map((id) => speciesOf(state, id));
+        if (!first || !second) continue;
+        hybrid.epithet = hybrid.epithet || hybrid.name.split(' ').pop();
+        hybrid.name = hybridName(first, second, hybrid.epithet);
+      }
+    }
+
     // Fills in whatever an older save does not have yet.
     function prepare(state) {
       state.planters = state.planters || {};
@@ -73,6 +92,7 @@
       state.radiantFound = state.radiantFound || {};
       state.trade = state.trade || { visit: -1, offers: [], used: [] };
       state.story = state.story || { read: [] };
+      renameHybrids(state);
       state.starSeeds = state.starSeeds || 0;
       state.decor = state.decor || {};
       state.sequencer = state.sequencer || { level: 0, round: 0, readyAt: 0 };
@@ -426,10 +446,10 @@
     }
 
     function crossBlocker(state, a, b) {
-      if (!a || !b || a === b) return 'Pick two different species.';
-      if (state.hybrids.length >= tuning.botany.maxHybrids) return 'The seed vault is full.';
+      if (!a || !b || a === b) return t('Pick two different species.');
+      if (state.hybrids.length >= tuning.botany.maxHybrids) return t('The seed vault is full.');
       const generation = Math.max(speciesOf(state, a).generation || 0, speciesOf(state, b).generation || 0);
-      return generation >= tuning.botany.maxGeneration ? 'These genes are too unstable to cross again.' : '';
+      return generation >= tuning.botany.maxGeneration ? t('These genes are too unstable to cross again.') : '';
     }
 
     // What a cross of these two could look like, before paying for it.
@@ -461,9 +481,11 @@
       const mutated = rand() < rules.mutationChance;
       let accent = mutated ? pick(Object.keys(rules.colors)) : second.accent;
       if (accent === first.color) accent = second.color;
+      const epithet = pick(rules.epithets);
       const hybrid = {
         id: 'Hybrid.' + number,
-        name: first.name.split(' ')[0] + ' ' + second.name.split(' ')[1] + ' ' + pick(rules.epithets),
+        name: hybridName(first, second, epithet),
+        epithet,
         shape: mutated ? pick(rules.shapes) : pick([first.shape, second.shape]),
         color: first.color,
         accent,
@@ -529,10 +551,14 @@
 
     function researchBlocker(state, id) {
       const def = data.research[id];
-      if (has(state, id)) return 'Done.';
-      if (def.requires && !has(state, def.requires)) return 'Needs ' + data.research[def.requires].name + ' first.';
-      if (state.research.points < def.points) return (def.points - state.research.points) + ' more points needed.';
-      return Object.keys(missingFor(state, def.costs)).length ? 'Resources missing.' : '';
+      if (has(state, id)) return t('Done.');
+      if (def.requires && !has(state, def.requires)) {
+        return t('Needs {name} first.', { name: data.research[def.requires].name });
+      }
+      if (state.research.points < def.points) {
+        return t('{n} more points needed.', { n: def.points - state.research.points });
+      }
+      return Object.keys(missingFor(state, def.costs)).length ? t('Resources missing.') : '';
     }
 
     function research(state, id, now) {
@@ -835,7 +861,7 @@
     }
 
     const MINERAL_TESTS = ['streak', 'hardness', 'luster', 'magnet', 'acid', 'color'];
-    const hardnessText = ([low, high]) => 'Mohs ' + (low === high ? low : low + ' to ' + high);
+    const hardnessText = ([low, high]) => (low === high ? 'Mohs ' + low : t('Mohs {low} to {high}', { low, high }));
     const mineralDef = (id) => data.minerals.find((m) => m.id === id);
 
     function mineralTest(id, test) {
@@ -910,10 +936,10 @@
       if (!canExpedition(state)) return 0;
       const gained = starSeedsFor(state);
       const { discovered, hybrids, radiantFound, achievements, stats, story, suit, tutorial, decor, sequencer, daily,
-        cat, science, visited } = state;
+        cat, science, visited, station } = state;
       const stardust = state.ledger[tuning.stardust.resource];
       Object.assign(state, newState(now), { discovered, hybrids, radiantFound, achievements, stats, story, suit,
-        tutorial, decor, sequencer, daily, cat, science, visited, starSeeds: state.starSeeds + gained });
+        tutorial, decor, sequencer, daily, cat, science, visited, station, starSeeds: state.starSeeds + gained });
       if (stardust) state.ledger[tuning.stardust.resource] = stardust;
       state.stats.expeditions += 1;
       return gained;
@@ -927,10 +953,10 @@
       : data.routes[sectorRow].costs);
 
     function jumpBlocker(state, sectorRow) {
-      if (sectorRow === state.location) return 'You are already here.';
+      if (sectorRow === state.location) return t('You are already here.');
       const lock = lockOf(state, sectorRow);
-      if (lock) return 'Needs research: ' + data.research[lock].name + '.';
-      return Object.keys(missingFor(state, tripCost(sectorRow))).length ? 'Not enough fuel.' : '';
+      if (lock) return t('Needs research: {name}.', { name: data.research[lock].name });
+      return Object.keys(missingFor(state, tripCost(sectorRow))).length ? t('Not enough fuel.') : '';
     }
 
     // Iron Ore turned into fuel by hand, for when no generator is running yet.

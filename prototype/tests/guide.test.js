@@ -88,6 +88,25 @@ test('following only the arrow finishes the whole journey', () => {
   }
 });
 
+test('a far building trip is only started with enough for the flight and the machine', () => {
+  // Flying to Europa costs Silicate, and the Ice Drill there costs Silicate too.
+  for (const [goalWorld, machine] of [['Sector.AsteroidBelt', 'Machine.SilicateHarvester'], ['Sector.EuropaIce', 'Machine.IceDrill']]) {
+    const state = game.newState(T0);
+    for (const id of Object.keys(data.research)) state.research.done[id] = true;
+    game.arrive(state, hubRow, T0);
+    const trip = game.tripCost(goalWorld);
+    const costs = data.machines[machine].costs;
+    for (const resource of Object.keys(data.resources)) state.ledger[resource] = (trip[resource] || 0) + (costs[resource] || 0);
+    const short = Object.keys(trip).find((resource) => costs[resource]) || Object.keys(trip)[0];
+    state.ledger[short] -= 1;
+    const action = guide.toAction(state, T0, { do: 'build', world: goalWorld, arg: machine, pad: 0, costs });
+    assert.notStrictEqual(action.arg, goalWorld, 'set off for ' + goalWorld + ' one ' + short + ' short');
+    state.ledger[short] += 1;
+    const ready = guide.toAction(state, T0, { do: 'build', world: goalWorld, arg: machine, pad: 0, costs });
+    assert.deepStrictEqual([ready.do, ready.arg], ['fly', goalWorld]);
+  }
+});
+
 test('the arrow always has something to say, from the first second', () => {
   const state = game.newState(T0);
   const first = guide.next(state, T0);

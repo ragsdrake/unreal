@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Space Idle Botanist</title>
 <meta name="claude:search" content="A playable test of Space Idle Botanist, a space idle farming and mining game with a picture tutorial for young players. Jump to planets, moons and asteroids in low gravity, deploy and upgrade machines, grow and crossbreed alien plants, and research new worlds. Isometric block diorama look with a moving space backdrop.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Nunito+Sans:wght@400;700&display=swap">
+<link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -62,12 +62,14 @@
   <nav class="actions" id="actions" aria-label="Actions"></nav>
   <div class="row test">
     <button type="button" class="link" id="help">How to Play</button>
+    <button type="button" class="link" id="langButton" translate="no">Deutsch</button>
     <button type="button" class="link" id="grownups" aria-expanded="false" aria-controls="adult">Grown-ups</button>
   </div>
   <div class="adult" id="adult" hidden>
     <button type="button" class="switch" id="prefVoice">Read aloud</button>
     <button type="button" class="switch" id="prefArrow">Yellow arrow</button>
     <button type="button" class="switch" id="prefAll">Show all buttons</button>
+    <button type="button" class="link" id="looksButton">Station Look</button>
     <button type="button" class="link" id="scienceButton">Science</button>
     <button type="button" class="link" id="soundButton">Sound</button>
     <button type="button" class="link" id="skip">Test: skip 1 hour</button>
@@ -78,12 +80,15 @@
 
 <script src="js/data.js"></script>
 <script src="js/samples.js"></script>
+<script src="js/de.js"></script>
+<script src="js/i18n.js"></script>
 <script src="js/core.js"></script>
 <script src="js/icons.js"></script>
 <script src="js/guide.js"></script>
 <script src="js/tutorial.js"></script>
 <script src="js/space.js"></script>
 <script src="js/render.js"></script>
+<script src="js/hub.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/app.js"></script>
 </body>

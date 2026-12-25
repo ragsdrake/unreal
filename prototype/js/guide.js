@@ -32,10 +32,11 @@
         .find((i) => now >= (state.wild[world + ':' + i] || 0));
     }
 
-    // Energy first and Iron Ore last: making fuel by hand uses up iron.
-    function firstMissing(state, costs) {
+    // Energy first and Iron Ore last: making fuel by hand uses up iron. Before a far flight the order is
+    // materials, Energy, Iron, because fetching a material may itself take a flight that uses up fuel.
+    function firstMissing(state, costs, fuelRank = 0) {
       const missing = game.missingFor(state, costs);
-      const order = (row) => (row === FUEL ? 0 : row === IRON ? 2 : 1);
+      const order = (row) => (row === FUEL ? fuelRank : row === IRON ? 2 : 1);
       const resource = Object.keys(missing).sort((a, b) => order(a) - order(b))[0];
       return resource ? { resource, amount: costs[resource] } : null;
     }
@@ -80,7 +81,7 @@
       }
       const missing = firstMissing(state, data.machines[row].costs);
       if (missing) return obtain(state, now, missing.resource, missing.amount, depth + 1);
-      return { do: 'build', world, arg: row, pad: freePad(state, world) };
+      return { do: 'build', world, arg: row, pad: freePad(state, world), costs: data.machines[row].costs };
     }
 
     function research(state, now, id, depth) {
@@ -195,10 +196,13 @@
     // Turns "do this over there" into the next flight, if there is somewhere else to be first.
     function route(state, now, action, depth) {
       if (!action.world || action.world === state.location) return action.do === 'visit' ? WAIT : action;
-      // The fuel for the far leg is checked before setting off, not after the hop to the ship.
+      // The fuel for the far leg is checked before setting off, not after the hop to the ship. The flight
+      // and what gets built there are paid from the same stock, so both have to be on board.
       if (action.world !== hubRow && action.world !== startRow) {
         if (!open(state, action.world) || depth > 2) return WAIT;
-        const missing = firstMissing(state, game.tripCost(action.world));
+        const need = { ...game.tripCost(action.world) };
+        for (const [resource, amount] of Object.entries(action.costs || {})) need[resource] = (need[resource] || 0) + amount;
+        const missing = firstMissing(state, need, 1.5);
         if (missing) return route(state, now, obtain(state, now, missing.resource, missing.amount, 0), depth + 1);
       }
       // Between two worlds the way leads through the ship, which is free.

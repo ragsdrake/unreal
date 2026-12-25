@@ -36,13 +36,16 @@ CrazyGames [technical limits](https://docs.crazygames.com/requirements/technical
 
 Small web games often earn little. Treat the first release as a test of whether people come back.
 
+## itch.io
+
+The package and the upload steps are ready: [ITCH.md](ITCH.md). `tools/build_itch.py` builds the ZIP, ships the fonts
+with the game and leaves out "Test: skip 1 hour".
+
 ## Missing before a portal release
 
 - More content. Playtime and return visits decide, and the loop is currently short.
 - Music. Sound effects, ambience and a mute switch exist.
-- Remove "Test: skip 1 hour"; move "Reset save" into a settings panel.
-- Portrait phone layout with a larger play area.
-- Ship fonts with the game instead of loading them from Google.
+- A way to back up and restore the save.
 - CrazyGames SDK: gameplay start/stop, saves through the Data module, ads.
 
 ## Legal (Germany, not tax advice)

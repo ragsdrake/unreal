@@ -1,12 +1,14 @@
 (function () {
   'use strict';
 
-  const data = window.SIB_DATA;
+  const { t, num, lang } = window.SIB_I18N;
+  const data = window.SIB_I18N.localize(window.SIB_DATA);
   const game = window.SIB_CORE.createGame(data);
   const tutorial = window.SIB_TUTORIAL.createTutorial(data.tutorial);
   const guide = window.SIB_GUIDE.createGuide(data, game);
   const icons = window.SIB_ICONS;
   const { icon } = icons;
+  const hub = window.SIB_HUB;
   const { createRenderer, props, flora, THEMES } = window.SIB_RENDER;
   const tuning = data.tuning;
   const hubRow = tuning.hubRow;
@@ -14,7 +16,7 @@
   const help = data.help;
   const SAVE_KEY = 'sib.save.v1';
   const PREFS_KEY = 'sib.prefs.v1';
-  const NEWS = 7;
+  const NEWS = 8;
   const HUB = { cols: 8, rows: 7, wing: 2 };
   const events = tuning.events;
   const BIOMASS = tuning.botany.resource;
@@ -120,14 +122,14 @@
     Object.entries(costs).map(([row, n]) => n + ' ' + resourceName(row)).join(', ');
   const gainText = (gains) =>
     Object.entries(gains).map(([row, n]) => '+' + n + ' ' + resourceName(row)).join(', ');
-  const rateText = (row, rate) => (rate * 60).toFixed(1).replace(/\.0$/, '') + ' ' + resourceName(row) + '/min';
-  const hullText = () => '[Hull Integrity: ' + Math.round(state.hull) + '%]';
-  const autopilotText = () => '[Autopilot: ' + (state.autopilot ? 'Engaged' : 'Disengaged') + ']';
+  const rateText = (row, rate) => num(rate * 60, 1).replace(/[.,]0$/, '') + ' ' + resourceName(row) + t('/min');
+  const hullText = () => t('[Hull Integrity: {n}%]', { n: Math.round(state.hull) });
+  const autopilotText = () => (state.autopilot ? t('[Autopilot: Engaged]') : t('[Autopilot: Disengaged]'));
   const tileOf = () => [Math.floor(player.x), Math.floor(player.y)];
   const speciesName = (id) => game.speciesOf(state, id).name;
   const hubRows = () => HUB.rows + (game.planterCount(state) > tuning.botany.planters ? HUB.wing : 0);
-  const timeText = (seconds) => (seconds < 60 ? seconds + ' s'
-    : Math.floor(seconds / 60) + ' min' + (seconds % 60 ? ' ' + (seconds % 60) + ' s' : ''));
+  const timeText = (seconds) => (seconds < 60 ? t('{s} s', { s: seconds })
+    : t('{m} min', { m: Math.floor(seconds / 60) }) + (seconds % 60 ? ' ' + t('{s} s', { s: seconds % 60 }) : ''));
   const lookOf = (id) => {
     const species = game.speciesOf(state, id);
     return { shape: species.shape, color: tuning.botany.colors[species.color], accent: tuning.botany.colors[species.accent] };
@@ -301,7 +303,9 @@
       if (!voice || (!again && (!audio.settings.on || !prefs.voice || document.hidden))) return;
       voice.cancel();
       const line = new SpeechSynthesisUtterance(text);
-      line.lang = 'en-US';
+      line.lang = lang === 'de' ? 'de-DE' : 'en-US';
+      // Some browsers keep their English voice unless one is picked by hand.
+      line.voice = voice.getVoices().find((v) => v.lang.replace('_', '-').startsWith(lang)) || null;
       line.rate = 0.9;
       voice.speak(line);
     }, 350);
@@ -330,7 +334,7 @@
     let sentence = target.say;
     if (step) {
       if (!target.detour && target.say !== say('wait')) sentence = step.text;
-      $('tutorialCount').textContent = 'Tutorial ' + (state.tutorial.step + 1) + ' of ' + tutorial.count;
+      $('tutorialCount').textContent = t('Tutorial {a} of {b}', { a: state.tutorial.step + 1, b: tutorial.count });
       $('tutorialDots').textContent = '●'.repeat(state.tutorial.step + 1)
         + '○'.repeat(tutorial.count - state.tutorial.step - 1);
       $('tutorialText').textContent = sentence;
@@ -340,7 +344,7 @@
     } else {
       const goal = game.nextGoal(state);
       $('hint').textContent = goal ? goal.title + (goal.progress ? ' (' + goal.progress + ')' : '') + ' ›'
-        : 'All done! ›';
+        : t('All done!') + ' ›';
       $('say').textContent = sentence;
       setIcon($('goalIcon'), goal ? goal.icon : 'star');
     }
@@ -413,7 +417,7 @@
       finds.push({ x: tile.x, y: tile.y, kind, event, group, born: performance.now() });
     }
     toast(event ? event.message
-      : kind === 'pod' ? 'A supply pod is drifting by. Grab it!' : 'A meteorite is coming down!');
+      : kind === 'pod' ? t('A supply pod is drifting by. Grab it!') : t('A meteorite is coming down!'));
     const [first] = finds;
     if (kind !== 'meteor') sound(event?.kind === 'launch' ? 'launch' : 'star');
     else {
@@ -441,7 +445,7 @@
   }
 
   function collectFind(find, byCompanion) {
-    if (!finds.includes(find)) { sound('deny'); return floatText(find.x + 0.5, find.y + 0.5, 'Too late'); }
+    if (!finds.includes(find)) { sound('deny'); return floatText(find.x + 0.5, find.y + 0.5, t('Too late')); }
     finds = finds.filter((f) => f !== find);
     const z = groundAt(find.x, find.y) + 0.6;
     let text;
@@ -449,7 +453,7 @@
     if (find.event) {
       const loot = game.takeEventLoot(state, state.location, !find.group.taken, Date.now());
       find.group.taken = true;
-      text = loot.points ? '+' + loot.points + ' Research Points' : gainText(loot.gains);
+      text = loot.points ? t('+{n} Research Points', { n: loot.points }) : gainText(loot.gains);
       if (find.event.kind === 'launch' && !byCompanion) {
         sound('launch');
         player.jumpStart = performance.now();
@@ -458,12 +462,12 @@
     } else {
       const loot = game.recover(state, Math.random);
       text = '+' + loot.amount + ' ' + resourceName(loot.resource);
-      extra = ', +' + loot.points + ' Research Points.'
-        + (loot.species ? ' New seed: ' + speciesName(loot.species) + '!' : '');
+      extra = ', ' + t('+{n} Research Points', { n: loot.points }) + '.'
+        + (loot.species ? ' ' + t('New seed: {name}!', { name: speciesName(loot.species) }) : '');
     }
     sound('collect');
     floatText(find.x + 0.5, find.y + 0.5, text);
-    toast((byCompanion ? 'Sprig fetched ' : '') + text + extra);
+    toast((byCompanion ? t('Sprig fetched {what}', { what: text }) : text) + extra);
     burst(find.x + 0.5, find.y + 0.5, z, ['#f6d37a', '#f4efe6'], 16);
     if (!finds.length) scheduleFind();
     refresh();
@@ -560,7 +564,7 @@
   function approach(o) {
     if (blocked()) return;
     const path = findPath((x, y) => touches(o, x, y) && walkable(x, y));
-    if (!path) { sound('deny'); return toast('No way there.'); }
+    if (!path) { sound('deny'); return toast(t('No way there.')); }
     closePanel();
     player.path = path;
     player.then = () => use(o);
@@ -587,7 +591,8 @@
     }
     if (total) {
       sound(golden ? 'radiant' : 'harvest');
-      toast((golden ? 'Radiant harvest! +' : 'Harvested: +') + total + ' ' + resourceName(BIOMASS));
+      const what = { n: total, name: resourceName(BIOMASS) };
+      toast(golden ? t('Radiant harvest! +{n} {name}', what) : t('Harvested: +{n} {name}', what));
     }
     refresh();
     if (total) emit('harvested');
@@ -603,15 +608,15 @@
 
   function takeSample(o) {
     const result = game.sample(state, state.location, o.wildIndex, Date.now());
-    if (!result) { sound('deny'); return floatText(o.x + 0.5, o.y + 0.5, 'Regrowing'); }
+    if (!result) { sound('deny'); return floatText(o.x + 0.5, o.y + 0.5, t('Regrowing')); }
     sound('harvest');
     if (result.found) {
       // The seed just found is the one that goes into the pots next.
       selectedSeed = result.species;
-      toast('New seed: ' + speciesName(result.species) + '!');
+      toast(t('New seed: {name}!', { name: speciesName(result.species) }));
     }
     emit('sampled');
-    floatText(o.x + 0.5, o.y + 0.5, result.found ? 'New seed!' : '+' + result.biomass + ' ' + resourceName(BIOMASS));
+    floatText(o.x + 0.5, o.y + 0.5, result.found ? t('New seed!') : '+' + result.biomass + ' ' + resourceName(BIOMASS));
     burst(o.x + 0.5, o.y + 0.5, o.z + 0.6, [o.look.color, o.look.accent], 12);
     refresh();
   }
@@ -630,7 +635,7 @@
       const amount = game.gather(state, state.location, o.boulderIndex, Date.now());
       sound(amount ? 'rock' : 'deny');
       floatText(o.x + 0.5, o.y + 0.5,
-        amount ? '+' + amount + ' ' + resourceName(tuning.handGather.resource) : 'Recovering');
+        amount ? '+' + amount + ' ' + resourceName(tuning.handGather.resource) : t('Recovering'));
       if (amount) burst(o.x + 0.5, o.y + 0.5, o.z + 0.5, [o.theme.rock, o.theme.rock, '#f6d37a'], 14);
       refresh();
       if (amount) emit('gathered');
@@ -690,7 +695,7 @@
       node.append(icon(picture), element('b', null, String(amount)), element('span', null, name));
       row.append(node);
     };
-    if (stars) chip('star', stars, 'Stars', state.research.points < stars);
+    if (stars) chip('star', stars, t('Stars'), state.research.points < stars);
     for (const [resource, amount] of Object.entries(costs)) {
       chip(icons.RESOURCES[resource], amount, resourceName(resource), (state.ledger[resource] || 0) < amount);
     }
@@ -716,6 +721,20 @@
       const card = element('figure');
       card.append(icon(picture, 'huge'), element('figcaption', null, help[key]));
       grid.append(card);
+    }
+    return grid;
+  }
+
+  // The five looks of the ship, each shown with its wall and floor color.
+  function lookPicker() {
+    const grid = element('div', 'looks');
+    for (const design of hub.DESIGNS) {
+      const chip = button('', () => { state.station = design.id; refresh(); },
+        { className: 'chip', pressed: hub.byId(state.station).id === design.id });
+      const paint = element('i', 'paint');
+      paint.style.background = 'linear-gradient(135deg, ' + design.back + ' 50%, ' + design.floor[0] + ' 50%)';
+      chip.append(paint, element('span', null, t(design.name)));
+      grid.append(chip);
     }
     return grid;
   }
@@ -803,7 +822,8 @@
 
   const bonusText = (bonus) => {
     const [kind, value] = bonus.split(':');
-    return kind === 'yield' ? '+' + Math.round(value * 100) + '% all yields' : value + ' suit color';
+    return kind === 'yield' ? t('+{n}% all yields', { n: Math.round(value * 100) })
+      : t('{color} suit color', { color: t(value) });
   };
 
   function launchExpedition() {
@@ -817,7 +837,7 @@
     if (!gained) return;
     sound('success');
     resetScene();
-    toast('New expedition! +' + gained + ' Star Seeds.');
+    toast(t('New expedition! +{n} Star Seeds.', { n: gained }));
   }
 
   // ---------- science: codex, lab bench, mineral kit ----------
@@ -833,11 +853,11 @@
   let mineralRun = { round: -1, tests: [], note: '', last: null };
 
   function statusBadge(status) {
-    const node = element('span', 'badge ' + status.toLowerCase(), STATUS_TEXT[status]);
-    node.title = status === 'Checked' ? 'We opened the source page and read it.'
-      : status === 'Reported' ? 'We saw this in search results and summaries, but did not open the page ourselves.'
-        : status === 'Proposed' ? 'A scientific proposal that still needs testing.'
-          : status === 'Simplified' ? 'The game bends reality here on purpose.' : 'Not real: invented for the game.';
+    const node = element('span', 'badge ' + status.toLowerCase(), t(STATUS_TEXT[status]));
+    node.title = status === 'Checked' ? t('We opened the source page and read it.')
+      : status === 'Reported' ? t('We saw this in search results and summaries, but did not open the page ourselves.')
+        : status === 'Proposed' ? t('A scientific proposal that still needs testing.')
+          : status === 'Simplified' ? t('The game bends reality here on purpose.') : t('Not real: invented for the game.');
     return node;
   }
 
@@ -846,7 +866,7 @@
     const urls = item.url ? item.url.split(' ') : [];
     const names = urls.length > 1 ? item.source.split('; ') : [item.source];
     const line = element('p', 'note source');
-    line.append(urls.length > 1 ? 'Sources: ' : 'Source: ');
+    line.append((urls.length > 1 ? t('Sources:') : t('Source:')) + ' ');
     names.forEach((name, i) => {
       if (i) line.append(' · ');
       if (!urls[i]) return line.append(name);
@@ -860,14 +880,14 @@
   function codexTab(body) {
     const open = new Set(game.codexOpen(state).map((e) => e.id));
     body.append(element('p', 'note', help['topic.science']));
-    body.append(element('p', null, open.size + ' of ' + data.codex.length + ' entries unlocked · '
-      + state.stats.codex + ' read'));
+    body.append(element('p', null, t('{open} of {total} entries unlocked · {read} read',
+      { open: open.size, total: data.codex.length, read: state.stats.codex })));
     for (const category of ['Biology', 'Geology', 'Reality Check']) {
-      body.append(element('h3', null, category));
+      body.append(element('h3', null, t(category)));
       for (const entry of data.codex.filter((e) => e.category === category)) {
         const card = element('div', 'card codex');
         if (!open.has(entry.id)) {
-          card.append(element('p', 'locked', entry.title), element('p', 'note', 'Locked · ' + entry.hint));
+          card.append(element('p', 'locked', entry.title), element('p', 'note', t('Locked · {hint}', { hint: entry.hint })));
           body.append(card);
           continue;
         }
@@ -910,9 +930,10 @@
     benchShown = bench.id;
     bench = null;
     sound('success');
-    toast(def.title + ' complete'
-      + (result.first ? ': +' + result.points + ' Research Points' : '')
-      + (mistakes ? ' (' + mistakes + ' wrong ' + (mistakes === 1 ? 'try' : 'tries') + ')' : ' without a mistake') + '.');
+    toast(t('{title} complete', { title: def.title })
+      + (result.first ? ': ' + t('+{n} Research Points', { n: result.points }) : '')
+      + (!mistakes ? ' ' + t('without a mistake')
+        : ' (' + (mistakes === 1 ? t('1 wrong try') : t('{n} wrong tries', { n: mistakes })) + ')') + '.');
     refresh();
   }
 
@@ -927,12 +948,11 @@
   }
 
   function benchTab(body) {
-    body.append(element('p', 'note', 'Put the steps of a real lab method in order. Wrong tries cost nothing. The first '
-      + 'success pays Research Points, and every method shows why each step comes where it does.'));
+    body.append(element('p', 'note', t('Put the steps of a real lab method in order. Wrong tries cost nothing. The first success pays Research Points, and every method shows why each step comes where it does.')));
     if (bench) {
       const def = data.protocols.find((p) => p.id === bench.id);
       body.append(element('h3', null, def.title), element('p', 'note', def.intro));
-      body.append(element('p', null, 'Step ' + (bench.next + 1) + ' of ' + def.steps.length));
+      body.append(element('p', null, t('Step {a} of {b}', { a: bench.next + 1, b: def.steps.length })));
       if (bench.next) body.append(stepList(def, bench.next));
       const choices = element('div', 'stack');
       for (const index of bench.order.filter((i) => i >= bench.next)) {
@@ -941,28 +961,28 @@
       body.append(choices);
       if (bench.hint) {
         const words = def.steps[bench.next].text.split(' ').slice(0, 3).join(' ');
-        body.append(element('p', 'note', 'Hint: the next step begins “' + words + '…”'));
+        body.append(element('p', 'note', t('Hint: the next step begins “{words}…”', { words })));
       } else if (bench.mistakes) {
-        body.append(element('p', 'note', 'Not yet. Think about what that step needs to have happened first.'));
+        body.append(element('p', 'note', t('Not yet. Think about what that step needs to have happened first.')));
       }
-      body.append(button('Stop', () => { bench = null; renderPanel(); }, { className: 'btn ghost' }));
+      body.append(button(t('Stop'), () => { bench = null; renderPanel(); }, { className: 'btn ghost' }));
       return;
     }
     for (const category of ['Biology', 'Geology']) {
-      body.append(element('h3', null, category));
+      body.append(element('h3', null, t(category)));
       for (const def of data.protocols.filter((p) => p.category === category)) {
         const solved = state.science.protocols[def.id]?.solved;
         const card = element('div', 'card');
         card.append(element('p', null, (solved ? '✓ ' : '') + def.title));
         if (!game.unlockMet(state, def.unlock)) {
-          card.append(element('p', 'note', 'Locked · ' + def.hint));
+          card.append(element('p', 'note', t('Locked · {hint}', { hint: def.hint })));
         } else {
           card.append(element('p', 'note', def.intro), statusBadge(def.status),
-            button(solved ? 'Practice again' : 'Start · +' + def.points + ' Research Points', () => startBench(def.id),
+            button(solved ? t('Practice again') : t('Start · +{n} Research Points', { n: def.points }), () => startBench(def.id),
               { className: solved ? 'btn ghost' : 'btn' }));
           if (solved) {
             const show = benchShown === def.id;
-            card.append(button(show ? 'Hide steps' : 'Show steps', () => { benchShown = show ? null : def.id; renderPanel(); },
+            card.append(button(show ? t('Hide steps') : t('Show steps'), () => { benchShown = show ? null : def.id; renderPanel(); },
               { className: 'btn ghost' }));
             if (show) card.append(stepList(def, def.steps.length), sourceLine(def));
           }
@@ -973,27 +993,26 @@
   }
 
   function mineralTab(body) {
-    body.append(element('p', 'note', 'A sample from the reference collection sits on the bench. Run tests, compare them '
-      + 'with the five candidates, then name it. Every test is free.'));
+    body.append(element('p', 'note', t('A sample from the reference collection sits on the bench. Run tests, compare them with the five candidates, then name it. Every test is free.')));
     const run = state.science.minerals;
     if (mineralRun.round !== run.round) mineralRun = { round: run.round, tests: [], note: '', last: mineralRun.last };
     if (mineralRun.last) {
       const m = data.minerals.find((x) => x.id === mineralRun.last.id);
       const card = element('div', 'card');
-      card.append(element('p', null, 'Correct: ' + m.name + ' (+' + mineralRun.last.points + ' Research Points)'),
+      card.append(element('p', null, t('Correct: {name} (+{n} Research Points)', { name: m.name, n: mineralRun.last.points })),
         element('p', 'note', m.fact), statusBadge(m.status), sourceLine(m));
       body.append(card);
     }
     const wait = game.mineralWait(state, Date.now());
     if (wait) {
-      body.append(element('p', 'note', 'The next sample arrives in ' + timeText(wait) + '.'));
+      body.append(element('p', 'note', t('The next sample arrives in {time}.', { time: timeText(wait) })));
       return;
     }
     const sample = game.mineralCase(state);
-    body.append(element('h3', null, 'Tests'));
+    body.append(element('h3', null, t('Tests')));
     const chips = element('div', 'chips');
     for (const test of data.tuning.science.tests) {
-      chips.append(button(TEST_LABEL[test], () => {
+      chips.append(button(t(TEST_LABEL[test]), () => {
         if (!mineralRun.tests.includes(test)) mineralRun.tests.push(test);
         mineralRun.note = '';
         mineralRun.last = null;
@@ -1003,11 +1022,11 @@
     body.append(chips);
     if (mineralRun.tests.length) {
       const table = element('dl', 'help');
-      for (const test of mineralRun.tests) table.append(element('dt', null, TEST_LABEL[test]),
+      for (const test of mineralRun.tests) table.append(element('dt', null, t(TEST_LABEL[test])),
         element('dd', null, game.mineralTest(sample.id, test)));
       body.append(table);
     }
-    body.append(element('h3', null, 'It is…'));
+    body.append(element('h3', null, t('It is…')));
     const guesses = element('div', 'chips');
     for (const id of sample.candidates) {
       const m = data.minerals.find((x) => x.id === id);
@@ -1024,22 +1043,26 @@
     if (result.correct) {
       mineralRun.last = { id, points: result.points };
       sound('success');
-      toast((result.first ? 'New mineral: ' : 'Identified: ') + name + ' (+' + result.points + ' Research Points)');
+      const what = { name, n: result.points };
+      toast(result.first ? t('New mineral: {name} (+{n} Research Points)', what)
+        : t('Identified: {name} (+{n} Research Points)', what));
       return refresh();
     }
     sound('deny');
     const why = game.mineralConflict(sample.id, id, mineralRun.tests);
+    // German nouns keep their capital letter inside a sentence; English test names do not.
+    const testName = why && (lang === 'de' ? t(TEST_LABEL[why.test]) : TEST_LABEL[why.test].toLowerCase());
     mineralRun.note = why
-      ? 'Not ' + name + ': the ' + TEST_LABEL[why.test].toLowerCase() + ' gave “' + why.seen + '”, but ' + name
-        + ' gives “' + why.expected + '”.'
-      : 'Not ' + name + ', but your tests so far cannot rule it out. Run another test.';
+      ? t('Not {name}: the {test} gave “{seen}”, but {name} gives “{expected}”.',
+        { name, test: testName, seen: why.seen, expected: why.expected })
+      : t('Not {name}, but your tests so far cannot rule it out. Run another test.', { name });
     renderPanel();
   }
 
   function cabinetTab(body) {
     const found = state.science.minerals.found;
-    body.append(element('p', 'note', 'Minerals you have identified. Each shows what the tests would tell you.'));
-    body.append(element('p', null, Object.keys(found).length + ' of ' + data.minerals.length + ' identified'));
+    body.append(element('p', 'note', t('Minerals you have identified. Each shows what the tests would tell you.')));
+    body.append(element('p', null, t('{a} of {b} identified', { a: Object.keys(found).length, b: data.minerals.length })));
     const list = element('div', 'cabinet');
     for (const m of data.minerals) {
       const has = found[m.id];
@@ -1049,7 +1072,7 @@
       const text = element('div');
       text.append(element('strong', null, has ? m.name : '???'));
       if (has) {
-        text.append(element('p', 'note', game.hardnessText(m.hardness) + ' · streak ' + m.streak.toLowerCase() + ' · '
+        text.append(element('p', 'note', game.hardnessText(m.hardness) + ' · ' + t('streak {color}', { color: m.streak.toLowerCase() }) + ' · '
           + m.luster.toLowerCase() + ' · ' + m.magnet.toLowerCase() + ' · ' + m.acid.toLowerCase()),
         element('p', 'note', m.fact), statusBadge(m.status), sourceLine(m));
       }
@@ -1064,8 +1087,8 @@
     const def = game.tickGene(state, Date.now());
     if (!def) return;
     sound('success');
-    toast('Gene Lab: ' + def.name + ' is done.' + (def.kind === 'gel' ? ' Now read the gel.'
-      : def.kind === 'finish' ? ' The new line is ready.' : ' The next step is waiting.'));
+    toast(t('Gene Lab: {name} is done.', { name: def.name }) + ' ' + (def.kind === 'gel' ? t('Now read the gel.')
+      : def.kind === 'finish' ? t('The new line is ready.') : t('The next step is waiting.')));
   }
 
   function openCard(card) {
@@ -1094,7 +1117,7 @@
       mark.append(element('em', null, String(size)));
       rule.append(mark);
     }
-    rule.append(element('b', null, 'Ladder'));
+    rule.append(element('b', null, t('Ladder')));
     gel.append(rule);
     sample.lanes.forEach((size, i) => {
       const lane = button('', () => {
@@ -1102,11 +1125,11 @@
         if (!result) return;
         sound(result.correct ? 'success' : 'deny');
         gelMisses = result.correct ? 0 : gelMisses + 1;
-        gelNote = result.correct ? '' : 'Not that one. It is too ' + (result.longer ? 'high.' : 'low.');
+        gelNote = result.correct ? '' : result.longer ? t('Not that one. It is too high.') : t('Not that one. It is too low.');
         refresh();
       }, { className: 'lane', silent: true, guide: sample.lanes[i] === sample.target ? 'lane.correct' : null });
-      lane.setAttribute('aria-label', 'Lane ' + (i + 1) + ', band at ' + size + ' base pairs');
-      lane.append(band(size), element('b', null, 'Lane ' + (i + 1)));
+      lane.setAttribute('aria-label', t('Lane {n}, band at {size} base pairs', { n: i + 1, size }));
+      lane.append(band(size), element('b', null, t('Lane {n}', { n: i + 1 })));
       const aim = band(sample.target);
       aim.className = 'aim';
       lane.append(aim);
@@ -1120,14 +1143,14 @@
     const rules = tuning.geneSplice;
     const status = game.geneStatus(state, Date.now());
     const factor = game.multiplier(state, rules.affectsPrefix);
-    body.append(element('p', null, 'Level ' + state.spliceLevel + ' of ' + rules.maxLevel + ' · Biomass x'
-      + factor.toFixed(2)));
-    if (status.done) return body.append(element('p', 'bigtext', 'Your plants are as strong as can be!'));
+    body.append(element('p', null, t('Level {a} of {b} · Biomass x{factor}',
+      { a: state.spliceLevel, b: rules.maxLevel, factor: num(factor, 2) })));
+    if (status.done) return body.append(element('p', 'bigtext', t('Your plants are as strong as can be!')));
     const list = element('ol', 'pipeline');
     data.geneSteps.forEach((step, i) => {
       const li = element('li', i < status.index ? 'done' : i === status.index ? 'current' : null);
       li.title = step.name;
-      li.setAttribute('aria-label', step.name + (i < status.index ? ', done' : ''));
+      li.setAttribute('aria-label', step.name + (i < status.index ? ', ' + t('done') : ''));
       li.append(icon(i < status.index ? 'check' : step.icon));
       list.append(li);
     });
@@ -1143,40 +1166,42 @@
         if (game.runGene(state, Date.now())) sound('splice');
         refresh();
       }, { disabled: short.length > 0, silent: true, guide: 'gene.next' }));
-      if (short.length) body.append(element('p', 'note', 'You need more ' + short.map(resourceName).join(' and ') + '.'));
+      if (short.length) {
+        body.append(element('p', 'note', t('You need more {list}.', { list: short.map(resourceName).join(t(' and ')) })));
+      }
     } else if (phase === 'running') {
-      body.append(progressBar(status.share), thing('wait', 'Wait ' + timeText(status.wait)));
+      body.append(progressBar(status.share), thing('wait', t('Wait {time}', { time: timeText(status.wait) })));
     } else if (def.kind === 'gel') {
       const sample = game.gelCase(state);
-      body.append(element('p', null, 'Which line is as high as the yellow one? Tap it!'), gelPicture(sample));
+      body.append(element('p', null, t('Which line is as high as the yellow one? Tap it!')), gelPicture(sample));
       if (gelNote) body.append(element('p', 'bigtext', gelNote));
     } else {
-      body.append(bigButton(def.button, '[Plant the New Line]', def.icon, () => {
+      body.append(bigButton(def.button, t('[Plant the New Line]'), def.icon, () => {
         if (game.finishGene(state, Date.now())) {
           sound('upgrade');
-          toast('Genome level ' + state.spliceLevel + '! Biomass yield increased.');
+          toast(t('Genome level {n}! Biomass yield increased.', { n: state.spliceLevel }));
           burst(5.8, 0.7, 1.6, ['#a5e6b4', '#d9b8ee'], 22);
         }
         refresh();
       }, { silent: true, guide: 'gene.next' }));
     }
-    const why = [element('h3', null, 'Step ' + (status.index + 1) + ' of ' + data.geneSteps.length + ': ' + def.name),
-      element('p', null, def.what), element('p', 'note', 'What happens: ' + def.why)];
+    const why = [element('h3', null, t('Step {a} of {b}', { a: status.index + 1, b: data.geneSteps.length }) + ': ' + def.name),
+      element('p', null, def.what), element('p', 'note', t('What happens: {why}', { why: def.why }))];
     if (def.kind === 'gel') {
-      why.push(element('p', 'note', 'The yellow line is your gene, ' + game.gelCase(state)?.target
-        + ' bp long (bp = base pairs). The ladder shows known sizes.'));
+      why.push(element('p', 'note', t('The yellow line is your gene, {n} bp long (bp = base pairs). The ladder shows known sizes.',
+        { n: game.gelCase(state)?.target })));
     }
-    if (def.card) why.push(button('How it works for real', () => openCard(def.card), { className: 'btn ghost small' }));
-    body.append(more('gene', 'Why?', ...why));
+    if (def.card) why.push(button(t('How it works for real'), () => openCard(def.card), { className: 'btn ghost small' }));
+    body.append(more('gene', t('Why?'), ...why));
   }
 
   function crossTab(body) {
     const known = state.discovered.includes(cross.a) && state.discovered.includes(cross.b);
     if (!known) cross = { a: state.discovered.includes(cross.a) ? cross.a : null, b: null };
-    body.append(element('p', 'bigtext', 'Mix two plants. You get a new one!'));
-    body.append(element('h3', null, '1. Pick a plant'), speciesChips((id) => id === cross.a,
+    body.append(element('p', 'bigtext', t('Mix two plants. You get a new one!')));
+    body.append(element('h3', null, t('1. Pick a plant')), speciesChips((id) => id === cross.a,
       (id) => { cross = { a: id, b: cross.b === id ? null : cross.b }; }, 'a'));
-    body.append(element('h3', null, '2. Pick another plant'), speciesChips((id) => id === cross.b,
+    body.append(element('h3', null, t('2. Pick another plant')), speciesChips((id) => id === cross.b,
       (id) => { cross = { a: cross.a === id ? null : cross.a, b: id }; }, 'b'));
     const preview = game.crossPreview(state, cross.a, cross.b);
     const price = preview ? game.crossCost(state, cross.a, cross.b) : {};
@@ -1186,13 +1211,13 @@
       pair.append(portraitCopy(cross.a), element('span', null, '+'), portraitCopy(cross.b));
       body.append(pair, costChips(price));
     }
-    body.append(bigButton('Mix Them!', '[Crossbreed Species]', 'mix', () => {
+    body.append(bigButton(t('Mix Them!'), t('[Crossbreed Species]'), 'mix', () => {
       newHybrid = game.crossbreed(state, cross.a, cross.b);
       if (newHybrid) {
         cross = { a: null, b: null };
         selectedSeed = newHybrid.id;
         sound('splice');
-        toast('New species: ' + newHybrid.name);
+        toast(t('New species: {name}', { name: newHybrid.name }));
         burst(5.8, 0.7, 1.6, [tuning.botany.colors[newHybrid.color], tuning.botany.colors[newHybrid.accent]], 26);
       }
       refresh();
@@ -1200,35 +1225,35 @@
     if (preview) {
       const facts = element('ul', 'fleet');
       for (const line of [
-        'Gives ' + preview.yield[0] + ' to ' + preview.yield[1] + ' ' + resourceName(BIOMASS) + ' per harvest',
-        'Ripe after ' + timeText(preview.grow[0]) + ' to ' + timeText(preview.grow[1]),
-        'Shape: ' + preview.shapes.join(' or ') + ' · colors ' + preview.color + ' and ' + preview.accent,
-        Math.round(preview.mutationChance * 100) + '% chance of a mutation with a new shape or color',
-        'Generation ' + preview.generation + ' of ' + tuning.botany.maxGeneration,
+        t('Gives {a} to {b} {name} per harvest', { a: preview.yield[0], b: preview.yield[1], name: resourceName(BIOMASS) }),
+        t('Ripe after {a} to {b}', { a: timeText(preview.grow[0]), b: timeText(preview.grow[1]) }),
+        t('Shape: {shapes} · colors {a} and {b}',
+          { shapes: preview.shapes.map((s) => t(s)).join(t(' or ')), a: t(preview.color), b: t(preview.accent) }),
+        t('{n}% chance of a mutation with a new shape or color', { n: Math.round(preview.mutationChance * 100) }),
+        t('Generation {a} of {b}', { a: preview.generation, b: tuning.botany.maxGeneration }),
       ]) facts.append(element('li', null, line));
-      body.append(more('cross', 'What will it be like?', facts));
+      body.append(more('cross', t('What will it be like?'), facts));
     } else if (cross.a && cross.b) {
       body.append(element('p', 'note', game.crossBlocker(state, cross.a, cross.b)));
     }
     if (newHybrid) {
       const card = element('div', 'card');
-      card.append(portraitCopy(newHybrid.id), element('p', 'bigtext', 'New: ' + newHybrid.name
-        + (newHybrid.mutated ? ' · Mutation!' : '')), element('p', 'note', 'Ripe in ' + timeText(newHybrid.grow)
-        + ', gives ' + game.harvestAmount(state, newHybrid.id) + ' ' + resourceName(BIOMASS) + '.'),
-      button('Plant it', () => showPanel('greenhouse'), { className: 'btn ghost' }));
+      card.append(portraitCopy(newHybrid.id), element('p', 'bigtext', t('New: {name}', { name: newHybrid.name })
+        + (newHybrid.mutated ? ' · ' + t('Mutation!') : '')), element('p', 'note', t('Ripe in {time}, gives {n} {name}.',
+        { time: timeText(newHybrid.grow), n: game.harvestAmount(state, newHybrid.id), name: resourceName(BIOMASS) })),
+      button(t('Plant it'), () => showPanel('greenhouse'), { className: 'btn ghost' }));
       body.append(card);
     }
   }
 
   function sequencerTab(body) {
-    body.append(element('p', 'bigtext', 'Watch the colors. Then tap them!'));
+    body.append(element('p', 'bigtext', t('Watch the colors. Then tap them!')));
     const open = game.sequencerOpen(state);
-    if (!open) body.append(thing('lock', 'First make your plants stronger once.'));
-    body.append(bigButton('Color Game', 'Open Sequencer', 'star', () => showPanel('sequencer'),
+    if (!open) body.append(thing('lock', t('First make your plants stronger once.')));
+    body.append(bigButton(t('Color Game'), t('Open Sequencer'), 'star', () => showPanel('sequencer'),
       { disabled: !open, guide: 'sequencer.open' }));
-    body.append(more('sequencer', 'Why?', element('p', 'note', 'Sequencing means reading the order of the four bases '
-      + 'A, C, G and T. A solved sequence gives Stars and speeds up growing plants.'),
-    button('Open Lab Bench', () => { scienceTab = 'Lab Bench'; showPanel('science'); }, { className: 'btn ghost' })));
+    body.append(more('sequencer', t('Why?'), element('p', 'note', t('Sequencing means reading the order of the four bases A, C, G and T. A solved sequence gives Stars and speeds up growing plants.')),
+    button(t('Open Lab Bench'), () => { scienceTab = 'Lab Bench'; showPanel('science'); }, { className: 'btn ghost' })));
   }
 
   // ---------- missions ----------
@@ -1239,10 +1264,10 @@
     const blocker = game.researchBlocker(state, id);
     card.append(thing(world ? icons.WORLDS[world] : 'build', world ? data.sectors[world].name : def.name),
       costChips(def.costs, def.points),
-      bigButton(world ? 'Unlock' : 'Get', '[Research ' + def.name + ']', blocker ? 'lock' : 'check', () => {
+      bigButton(world ? t('Unlock') : t('Get'), t('[Research {name}]', { name: def.name }), blocker ? 'lock' : 'check', () => {
         if (game.research(state, id, Date.now())) {
           sound('success');
-          toast(def.name + ' researched.');
+          toast(t('{name} researched.', { name: def.name }));
         }
         refresh();
       }, { disabled: !!blocker, guide: 'research.' + id }),
@@ -1254,18 +1279,18 @@
     science(body) {
       const tabs = element('div', 'chips');
       for (const tab of SCIENCE_TABS) {
-        tabs.append(button(tab + (tab === 'Codex' && game.codexNew(state).length ? ' (' + game.codexNew(state).length + ')' : ''),
+        tabs.append(button(t(tab) + (tab === 'Codex' && game.codexNew(state).length ? ' (' + game.codexNew(state).length + ')' : ''),
           () => { scienceTab = tab; renderPanel(); $('sheet').scrollTop = 0; },
           { className: 'chip', pressed: scienceTab === tab }));
       }
       body.append(tabs);
       ({ Codex: codexTab, 'Lab Bench': benchTab, Minerals: mineralTab, Cabinet: cabinetTab })[scienceTab](body);
-      return 'Science';
+      return t('Science');
     },
 
     sound(body) {
       body.append(element('p', 'note', help['topic.sound']));
-      const toggle = (label, key) => button(label + ': ' + (audio.settings[key] ? 'On' : 'Off'), () => {
+      const toggle = (label, key) => button(t(label) + ': ' + (audio.settings[key] ? t('On') : t('Off')), () => {
         audio.set(key, !audio.settings[key]);
         renderPanel();
       }, { className: 'btn ghost', pressed: audio.settings[key] });
@@ -1273,10 +1298,10 @@
       stack.append(toggle('Sound', 'on'), toggle('Ambience', 'ambience'));
       body.append(stack);
       const choices = (title, key, options) => {
-        body.append(element('h3', null, title));
+        body.append(element('h3', null, t(title)));
         const chips = element('div', 'chips');
         for (const [name, value] of options) {
-          chips.append(button(name, () => { audio.set(key, value); renderPanel(); },
+          chips.append(button(t(name), () => { audio.set(key, value); renderPanel(); },
             { className: 'chip', pressed: audio.settings[key] === value }));
         }
         body.append(chips);
@@ -1284,33 +1309,33 @@
       choices('Volume', 'volume', Object.entries(VOLUMES));
       choices('Sound Set', 'set', [['Synth', 'synth'], ['Recorded', 'recorded']]);
 
-      body.append(element('h3', null, 'Compare'));
+      body.append(element('h3', null, t('Compare')));
       const list = element('div', 'compare');
       for (const [id, def] of Object.entries(data.sounds).filter(([id]) => audio.recorded(id))) {
         list.append(element('span', null, def.name),
-          button('Synth', () => audio.play(id, 'synth'), { className: 'chip', silent: true }),
-          button('Recorded', () => audio.play(id, 'recorded'), { className: 'chip', silent: true }));
+          button(t('Synth'), () => audio.play(id, 'synth'), { className: 'chip', silent: true }),
+          button(t('Recorded'), () => audio.play(id, 'recorded'), { className: 'chip', silent: true }));
       }
       body.append(list);
-      body.append(element('h3', null, 'Synth only'));
+      body.append(element('h3', null, t('Synth only')));
       const chips = element('div', 'chips');
       for (const [id, def] of Object.entries(data.sounds).filter(([id, def]) => !audio.recorded(id) && !def.loop)) {
         chips.append(button(def.name, () => audio.play(id, 'synth'), { className: 'chip', silent: true }));
       }
       body.append(chips);
-      return 'Sound';
+      return t('Sound');
     },
 
     sequencer(body) {
-      body.append(button('Back to Lab', () => showPanel('lab'), { className: 'btn ghost small' }));
+      body.append(button(t('Back to Lab'), () => showPanel('lab'), { className: 'btn ghost small' }));
       body.append(element('p', 'note', help['station.sequencer']));
       if (!game.sequencerOpen(state)) {
-        body.append(element('p', null, 'Locked. Finish one Genome Project first.'));
-        return 'Gene Sequencer';
+        body.append(element('p', null, t('Locked. Finish one Genome Project first.')));
+        return t('Gene Sequencer');
       }
       const run = state.sequencer;
       const wait = game.sequencerWait(state, Date.now());
-      body.append(element('p', null, 'Level ' + (run.level + 1) + ' · ' + game.sequenceFor(state).length + ' bases'));
+      body.append(element('p', null, t('Level {n} · {m} bases', { n: run.level + 1, m: game.sequenceFor(state).length })));
       const pads = element('div', 'bases');
       BASES.forEach((letter, value) => {
         const node = button(letter, () => pressBase(value),
@@ -1319,12 +1344,12 @@
         pads.append(node);
       });
       body.append(pads);
-      body.append(element('p', 'note', !seq ? (wait ? 'Ready again in ' + timeText(wait) + '.' : 'Ready.')
-        : seq.phase === 'watch' ? 'Watch the sequence.'
-          : 'Your turn: ' + seq.input + '/' + seq.values.length + ' (keys 1 to 4 work too).'));
-      body.append(button(seq ? 'Running…' : 'Start Sequencing', startSequence,
+      body.append(element('p', 'note', !seq ? (wait ? t('Ready again in {time}.', { time: timeText(wait) }) : t('Ready.'))
+        : seq.phase === 'watch' ? t('Watch the sequence.')
+          : t('Your turn: {a}/{b} (keys 1 to 4 work too).', { a: seq.input, b: seq.values.length })));
+      body.append(button(seq ? t('Running…') : t('Start Sequencing'), startSequence,
         { disabled: !!seq || wait > 0, guide: 'sequencer.start' }));
-      return 'Gene Sequencer';
+      return t('Gene Sequencer');
     },
 
     daily(body) {
@@ -1335,141 +1360,145 @@
       rewards.forEach((reward, i) => {
         const current = (status.streak - 1) % rewards.length === i;
         list.append(element('li', current ? 'today' : null, gainText(reward.items)
-          + (reward.points ? ', +' + reward.points + ' Research Points' : '')));
+          + (reward.points ? ', ' + t('+{n} Research Points', { n: reward.points }) : '')));
       });
       body.append(list);
-      body.append(button(status.ready ? 'Claim Delivery · day ' + status.streak
-        : 'Next delivery in ' + timeText(status.wait), claimDelivery, { disabled: !status.ready, silent: true }));
-      return 'Daily Delivery';
+      body.append(button(status.ready ? t('Claim Delivery · day {n}', { n: status.streak })
+        : t('Next delivery in {time}', { time: timeText(status.wait) }), claimDelivery, { disabled: !status.ready, silent: true }));
+      return t('Daily Delivery');
     },
 
     trader(body) {
       body.append(element('p', 'note', help['station.trader']));
       const visit = game.traderVisit(state, Date.now());
       if (!visit) {
-        body.append(element('p', null, 'The trader has left.'));
-        return 'Trader';
+        body.append(element('p', null, t('The trader has left.')));
+        return t('Trader');
       }
-      body.append(element('p', null, 'Leaving in ' + timeText(visit.leavesIn) + '.'));
+      body.append(element('p', null, t('Leaving in {time}.', { time: timeText(visit.leavesIn) })));
       for (const offer of visit.offers) {
         const card = element('div', 'card');
         const gets = [];
         if (Object.keys(offer.get).length) gets.push(costText(offer.get));
-        if (offer.points) gets.push(offer.points + ' Research Points');
+        if (offer.points) gets.push(t('{n} Research Points', { n: offer.points }));
         if (offer.species) {
           const species = data.flora[offer.species];
-          gets.push(species.name + ' seed (ripe in ' + timeText(species.grow) + ', ' + species.yield + ' Biomass)');
+          gets.push(t('{name} seed (ripe in {time}, {n} Biomass)',
+            { name: species.name, time: timeText(species.grow), n: species.yield }));
           card.append(portrait(offer.species, true));
         }
-        card.append(element('p', null, 'You get: ' + gets.join(', ')),
-          element('p', 'note', 'You give: ' + costText(offer.give)));
+        card.append(element('p', null, t('You get: {list}', { list: gets.join(', ') })),
+          element('p', 'note', t('You give: {list}', { list: costText(offer.give) })));
         const sold = game.traded(state, offer);
-        card.append(button(sold ? 'Done' : 'Trade', () => {
-          if (game.trade(state, offer.id, Date.now())) { sound('collect'); toast('Deal!'); }
+        card.append(button(sold ? t('Done') : t('Trade'), () => {
+          if (game.trade(state, offer.id, Date.now())) { sound('collect'); toast(t('Deal!')); }
           refresh();
         }, { disabled: sold || Object.keys(game.missingFor(state, offer.give)).length > 0 }));
         body.append(card);
       }
-      return 'Trader';
+      return t('Trader');
     },
 
     message(body, message) {
       body.append(element('h3', null, message.title), element('p', null, message.text),
-        button('Close', () => { closePanel(); refresh(); }));
-      return 'Incoming Transmission';
+        button(t('Close'), () => { closePanel(); refresh(); }));
+      return t('Incoming Transmission');
     },
 
     logbook(body) {
       body.append(element('p', 'note', help['station.logbook']));
       const known = Object.keys(data.flora).filter((id) => state.discovered.includes(id)).length;
-      body.append(element('h3', null, 'Herbarium ' + known + '/' + Object.keys(data.flora).length
-        + (state.hybrids.length ? ' + ' + state.hybrids.length + ' hybrids' : '')));
+      body.append(element('h3', null, t('Herbarium {a}/{b}', { a: known, b: Object.keys(data.flora).length })
+        + (state.hybrids.length ? ' + ' + t('{n} hybrids', { n: state.hybrids.length }) : '')));
       const grid = element('div', 'herbarium');
       for (const id of Object.keys(data.flora).concat(state.hybrids.map((h) => h.id))) {
         const found = state.discovered.includes(id);
         const home = data.flora[id]?.home;
         const cell = element('figure', state.radiantFound[id] ? 'golden' : null);
         cell.append(portrait(id, found), element('figcaption', null, found ? speciesName(id)
-          : home === 'Trader' ? 'Sold by the trader' : 'Grows on ' + data.sectors[home].name));
+          : home === 'Trader' ? t('Sold by the trader') : t('Grows on {name}', { name: data.sectors[home].name })));
         grid.append(cell);
       }
       body.append(grid);
 
       const done = data.achievements.filter((a) => state.achievements[a.id]).length;
-      body.append(element('h3', null, 'Achievements ' + done + '/' + data.achievements.length));
+      body.append(element('h3', null, t('Achievements {a}/{b}', { a: done, b: data.achievements.length })));
       const list = element('dl', 'help');
       for (const a of data.achievements) {
         const got = state.achievements[a.id];
         list.append(element('dt', got ? 'earned' : null, (got ? '★ ' : '') + a.name),
           element('dd', null, a.text + ' ' + (got ? '' : Math.min(game.statValue(state, a.stat), a.target) + '/'
-            + a.target + '. ') + 'Reward: ' + bonusText(a.bonus) + '.'));
+            + a.target + '. ') + t('Reward: {bonus}.', { bonus: bonusText(a.bonus) })));
       }
       body.append(list);
 
       const suits = game.unlockedSuits(state);
       if (suits.length) {
-        body.append(element('h3', null, 'Suit Color'));
+        body.append(element('h3', null, t('Suit Color')));
         const chips = element('div', 'chips');
         for (const color of [null, ...suits]) {
-          chips.append(button(color || 'Standard', () => { state.suit = color; refresh(); },
+          chips.append(button(t(color || 'Standard'), () => { state.suit = color; refresh(); },
             { className: 'chip', pressed: (state.suit || null) === color }));
         }
         body.append(chips);
       }
 
-      body.append(element('h3', null, 'New Expedition'), element('p', 'note', help['topic.expedition']));
+      body.append(element('h3', null, t('New Expedition')), element('p', 'note', help['topic.expedition']));
       if (state.starSeeds) {
-        body.append(element('p', null, 'Star Seeds: ' + state.starSeeds + ' (+'
-          + Math.round(state.starSeeds * tuning.expedition.yieldPerStarSeed * 100) + '% all yields)'));
+        body.append(element('p', null, t('Star Seeds: {n}', { n: state.starSeeds }) + ' ('
+          + t('+{n}% all yields', { n: Math.round(state.starSeeds * tuning.expedition.yieldPerStarSeed * 100) }) + ')'));
       }
       if (game.canExpedition(state)) {
         const gain = game.starSeedsFor(state);
-        body.append(button(expeditionArmed ? 'Click again: machines and resources are left behind'
-          : '[Launch New Expedition] +' + gain + ' Star Seeds', launchExpedition, { guide: 'expedition' }));
+        body.append(button(expeditionArmed ? t('Click again: machines and resources are left behind')
+          : t('[Launch New Expedition] +{n} Star Seeds', { n: gain }), launchExpedition, { guide: 'expedition' }));
       } else {
-        body.append(element('p', 'note', 'Unlock ' + data.research[tuning.expedition.requires].name + ' first.'));
+        body.append(element('p', 'note', t('Unlock {name} first.', { name: data.research[tuning.expedition.requires].name })));
       }
 
       const read = data.story.filter((m) => state.story.read.includes(m.id));
       if (read.length) {
-        body.append(element('h3', null, 'Messages'));
+        body.append(element('h3', null, t('Messages')));
         const log = element('dl', 'help');
         for (const m of read) log.append(element('dt', null, m.title), element('dd', null, m.text));
         body.append(log);
       }
-      return 'Logbook';
+      return t('Logbook');
     },
 
     welcome(body) {
-      body.append(element('p', 'bigtext', 'You grow space plants!'),
+      body.append(element('p', 'bigtext', t('You grow space plants!')),
         pictureCards([['walk', 'howto.walk'], ['plant', 'howto.plant'], ['fly', 'howto.fly']]));
       const actions = element('div', 'stack');
-      actions.append(bigButton('Start', 'Start Tutorial', 'check',
+      actions.append(bigButton(t('Start'), t('Start Tutorial'), 'check',
         () => { tutorial.start(state); closePanel(); refresh(); }, { guide: 'welcome.start' }));
-      actions.append(button('Play without it', () => { tutorial.skip(state); closePanel(); refresh(); },
+      actions.append(button(t('Play without it'), () => { tutorial.skip(state); closePanel(); refresh(); },
         { className: 'btn ghost' }));
       body.append(actions);
-      return 'Welcome aboard';
+      return t('Welcome aboard');
     },
 
     news(body) {
       const list = element('ul', 'fleet');
-      const lines = ['Easier for young players: pictures, short words, read aloud and a yellow arrow that shows the '
-        + 'next tap.', 'Buttons appear when they are needed. Grown-ups settings are at the bottom.'];
+      const lines = [t('The game speaks German now. The button at the bottom switches the language.'),
+        t('Five station looks to choose from, a glass greenhouse and a meadow at Earth Base.')];
+      if (!(newsSince >= 7)) {
+        lines.push(t('Easier for young players: pictures, short words, read aloud and a yellow arrow that shows the next tap.'),
+          t('Buttons appear when they are needed. Grown-ups settings are at the bottom.'));
+      }
       if (!(newsSince >= 6)) {
-        lines.push('A start planet: new games begin at Earth Base.',
-          'Flight plan: worlds open one after another through research, and jumps cost Energy Cells.',
-          'The Gene Lab explains every step: a five-step Genome Project and a preview before crossbreeding.');
+        lines.push(t('A start planet: new games begin at Earth Base.'),
+          t('Flight plan: worlds open one after another through research, and jumps cost Energy Cells.'),
+          t('The Gene Lab explains every step: a five-step Genome Project and a preview before crossbreeding.'));
       }
       if (!(newsSince >= 4)) {
-        lines.push('Also new: the Science panel, sound, stardust, the Gene Sequencer, furnishings and a daily delivery.');
+        lines.push(t('Also new: the Science panel, sound, stardust, the Gene Sequencer, furnishings and a daily delivery.'));
       }
       for (const line of lines) list.append(element('li', null, line));
-      body.append(list, element('p', 'note', 'Your save keeps everything you reached. To play the new beginning, '
-        + 'start over from the button below; that erases this save.'));
+      body.append(list, element('p', 'note', t('Your save keeps everything you reached. To play the new beginning, start over from the button below; that erases this save.')));
       const actions = element('div', 'stack');
-      actions.append(button('Keep playing', () => { closePanel(); refresh(); }));
-      actions.append(button(restartArmed ? 'Click again to erase this save' : 'Start over at Earth Base', () => {
+      actions.append(button(t('Keep playing'), () => { closePanel(); refresh(); }));
+      actions.append(button(restartArmed ? t('Click again to erase this save') : t('Start over at Earth Base'), () => {
         if (!restartArmed) {
           restartArmed = true;
           return renderPanel();
@@ -1478,7 +1507,7 @@
         newGame();
       }, { className: 'btn ghost' }));
       body.append(actions);
-      return "What's New";
+      return t("What's New");
     },
 
     journey(body) {
@@ -1490,7 +1519,7 @@
         const part = goals.filter((goal) => goal.chapter === chapter);
         const done = part.filter((goal) => goal.done).length;
         body.append(element('h3', null, (i + 1) + ' · ' + chapter + (done === part.length ? ' ✓' : '')));
-        if (i > now && !done) return body.append(thing('lock', part.length + ' steps, later', 'later'));
+        if (i > now && !done) return body.append(thing('lock', t('{n} steps, later', { n: part.length }), 'later'));
         const list = element('ul', 'journey');
         for (const goal of part) {
           const active = goal === current;
@@ -1499,12 +1528,12 @@
           row.append(icon(goal.done ? 'check' : goal.icon, 'big'), element('span', null,
             goal.title + (active && goal.progress ? ' (' + goal.progress + ')' : '')));
           li.append(row);
-          if (active) li.append(more('goal', 'Tell me more', element('p', 'note', goal.how)));
+          if (active) li.append(more('goal', t('Tell me more'), element('p', 'note', goal.how)));
           list.append(li);
         }
         body.append(list);
       });
-      return 'What to Do';
+      return t('What to Do');
     },
 
     greenhouse(body) {
@@ -1514,9 +1543,9 @@
       const empty = indices.filter((i) => !state.planters[i]);
       const ripe = indices.filter((i) => game.growth(state, i, now) === 1);
       const actions = element('div', 'stack');
-      actions.append(bigButton('Pick (' + ripe.length + ')', null, 'hand', () => harvestAll(ripe),
+      actions.append(bigButton(t('Pick ({n})', { n: ripe.length }), null, 'hand', () => harvestAll(ripe),
         { disabled: !ripe.length, guide: 'harvest.all' }));
-      actions.append(bigButton('Plant (' + empty.length + ')', null, 'plant', () => plantSeeds(empty),
+      actions.append(bigButton(t('Plant ({n})', { n: empty.length }), null, 'plant', () => plantSeeds(empty),
         { disabled: !empty.length, guide: 'plant.all' }));
       body.append(actions);
       const pots = element('div', 'pots');
@@ -1525,105 +1554,106 @@
         const share = game.growth(state, i, now);
         const pot = element('figure', share === 1 ? 'ripe' : null);
         pot.append(planter ? portraitCopy(planter.species) : icon('pot', 'huge'), progressBar(share || 0),
-          element('figcaption', null, !planter ? 'Empty' : share === 1 ? 'Pick me!' : Math.floor(share * 100) + '%'));
-        pot.title = 'Planter ' + (i + 1) + (planter ? ': ' + speciesName(planter.species) : '');
+          element('figcaption', null, !planter ? t('Empty') : share === 1 ? t('Pick me!') : Math.floor(share * 100) + '%'));
+        pot.title = t('Planter {n}', { n: i + 1 }) + (planter ? ': ' + speciesName(planter.species) : '');
         pots.append(pot);
       }
-      body.append(pots, element('h3', null, 'Seeds'),
+      body.append(pots, element('h3', null, t('Seeds')),
         speciesChips((id) => id === selectedSeed, (id) => { selectedSeed = id; }));
-      if (game.hasDrone(state)) body.append(thing('build', 'Harvest Drone: active.'));
+      if (game.hasDrone(state)) body.append(thing('build', t('Harvest Drone: active.')));
       const chosen = game.speciesOf(state, selectedSeed);
-      body.append(more('greenhouse', 'Why?', element('p', 'note', help['station.greenhouse']),
-        element('p', 'note', chosen.name + ': ripe in ' + timeText(chosen.grow) + ', gives '
-          + game.harvestAmount(state, selectedSeed) + ' ' + resourceName(BIOMASS) + '.'),
-        button('Plant one', () => plantSeeds(empty.slice(0, 1)), { disabled: !empty.length, className: 'btn ghost' })));
-      return 'Plants';
+      body.append(more('greenhouse', t('Why?'), element('p', 'note', help['station.greenhouse']),
+        element('p', 'note', t('{plant}: ripe in {time}, gives {n} {name}.', { plant: chosen.name, time: timeText(chosen.grow),
+          n: game.harvestAmount(state, selectedSeed), name: resourceName(BIOMASS) })),
+        button(t('Plant one'), () => plantSeeds(empty.slice(0, 1)), { disabled: !empty.length, className: 'btn ghost' })));
+      return t('Plants');
     },
 
     missions(body) {
       const daily = game.dailyStatus(state, Date.now());
-      body.append(bigButton(daily.ready ? 'Open Gift' : 'Gift in ' + timeText(daily.wait), null, 'cargo',
+      body.append(bigButton(daily.ready ? t('Open Gift') : t('Gift in {time}', { time: timeText(daily.wait) }), null, 'cargo',
         () => showPanel('daily'), { className: daily.ready ? '' : 'ghost' }));
-      body.append(element('h3', null, 'Jobs'));
+      body.append(element('h3', null, t('Jobs')));
       for (const contract of state.contracts.active) {
         const status = game.contractStatus(state, contract);
         const card = element('div', 'card');
         card.append(thing(icons.CONTRACTS[status.def.goal.split(':')[0]], status.def.text),
-          progressBar(status.have / status.amount), element('p', 'note', status.have + ' of ' + status.amount));
+          progressBar(status.have / status.amount), element('p', 'note', t('{a} of {b}', { a: status.have, b: status.amount })));
         const prize = costChips({}, 0);
         const win = (picture, amount, name) => {
           const chip = element('span', 'cost');
           chip.append(icon(picture), element('b', null, '+' + amount), element('span', null, name));
           prize.append(chip);
         };
-        win('star', status.def.points, 'Stars');
+        win('star', status.def.points, t('Stars'));
         for (const [row, amount] of Object.entries(status.def.reward)) win(icons.RESOURCES[row], amount, resourceName(row));
-        card.append(prize, bigButton(status.delivers ? 'Give it' : 'Get Prize', null, status.ready ? 'check' : 'wait',
+        card.append(prize, bigButton(status.delivers ? t('Give it') : t('Get Prize'), null, status.ready ? 'check' : 'wait',
           () => {
             const done = game.claim(state, contract.id);
-            if (done) { sound('success'); toast('Contract complete: +' + done.points + ' Stars.'); }
+            if (done) { sound('success'); toast(t('Contract complete: +{n} Stars.', { n: done.points })); }
             refresh();
           }, { disabled: !status.ready, guide: 'claim.' + contract.id }));
         body.append(card);
       }
       const ids = Object.keys(data.research);
       const isRoute = (id) => data.research[id].effect.startsWith('unlock:');
-      body.append(element('h3', null, 'New Planets'));
+      body.append(element('h3', null, t('New Planets')));
       let shownNext = false;
       for (const id of ids.filter(isRoute)) {
         const def = data.research[id];
         const row = def.effect.split(':')[1];
-        if (game.has(state, id)) body.append(thing('check', data.sectors[row].name + ' is open.', 'done'));
+        if (game.has(state, id)) body.append(thing('check', t('{name} is open.', { name: data.sectors[row].name }), 'done'));
         else if (!shownNext) { body.append(researchCard(id)); shownNext = true; }
         else body.append(thing('lock', data.sectors[row].name, 'later'));
       }
       const done = (id) => (game.has(state, id) ? 1 : 0);
       const upgrades = ids.filter((key) => !isRoute(key)).sort((a, b) => done(a) - done(b)).map((id) => (done(id)
         ? thing('check', data.research[id].name + ': ' + data.research[id].text, 'done') : researchCard(id)));
-      body.append(more('upgrades', 'Better ship', ...upgrades));
-      return 'Tasks';
+      body.append(more('upgrades', t('Better ship'), ...upgrades));
+      return t('Tasks');
     },
 
     help(body) {
       body.append(pictureCards([['walk', 'howto.walk'], ['iron', 'howto.rock'], ['pad', 'howto.build'],
         ['flower', 'howto.flower'], ['plant', 'howto.plant'], ['fly', 'howto.fly'], ['star', 'howto.arrow']]));
-      body.append(button('Restart Tutorial', () => { tutorial.start(state); closePanel(); refresh(); }));
+      body.append(button(t('Restart Tutorial'), () => { tutorial.start(state); closePanel(); refresh(); }));
       const details = [];
       const section = (title, entries) => {
         const list = element('dl', 'help');
         for (const [name, text] of entries) list.append(element('dt', null, name), element('dd', null, text));
         details.push(element('h3', null, title), list);
       };
-      section('Basics', [['Controls', help['topic.controls']], ['Idle production', help['topic.offline']],
+      const named = (entries) => entries.map(([name, text]) => [t(name), text]);
+      section(t('Basics'), named([['Controls', help['topic.controls']], ['Idle production', help['topic.offline']],
         ['Plants', help['topic.plants']], ['Upgrades', help['topic.upgrades']], ['Meteorites', help['topic.meteors']],
         ['Gravity', help['topic.gravity']], ['Hull', help['topic.hull']], ['World events', help['topic.events']],
         ['Radiant plants', help['topic.radiant']], ['New expedition', help['topic.expedition']],
         ['Stardust', help['topic.stardust']], ['Travel', help['topic.travel']], ['Genome Project', help['topic.genome']],
-        ['Sound', help['topic.sound']], ['Science', help['topic.science']]]);
-      section('Ship', stations.filter((s) => s.id).map((s) => [s.label, help['station.' + s.id]])
+        ['Sound', help['topic.sound']], ['Science', help['topic.science']]]));
+      section(t('Ship'), named(stations.filter((s) => s.id).map((s) => [s.label, help['station.' + s.id]])
         .concat([['Tasks', help['station.missions']], ['Book', help['station.logbook']],
           ['Trader', help['station.trader']], ['Gene Sequencer', help['station.sequencer']],
-          ['Furnishings', help['station.furnishings']], ['Daily Delivery', help['station.daily']]]));
-      section('Machines', Object.entries(data.machines).map(([row, def]) => [def.name, help[row]]));
-      section('Resources', Object.entries(data.resources).map(([row, def]) => [def.name, help[row]]));
-      body.append(more('help', 'For grown-ups: all the details', ...details));
-      return 'How to Play';
+          ['Furnishings', help['station.furnishings']], ['Daily Delivery', help['station.daily']]])));
+      section(t('Machines'), Object.entries(data.machines).map(([row, def]) => [def.name, help[row]]));
+      section(t('Resources'), Object.entries(data.resources).map(([row, def]) => [def.name, help[row]]));
+      body.append(more('help', t('For grown-ups: all the details'), ...details));
+      return t('How to Play');
     },
 
     pilot(body) {
       const fuel = tuning.travel.refuelResource;
       if (selectedDestination === state.location) selectedDestination = null;
       const blocker = selectedDestination ? game.jumpBlocker(state, selectedDestination) : '';
-      body.append(thing(icons.RESOURCES[fuel], 'Fuel: ' + (state.ledger[fuel] || 0) + ' ' + resourceName(fuel)));
+      body.append(thing(icons.RESOURCES[fuel], t('Fuel: {n} {name}', { n: state.ledger[fuel] || 0, name: resourceName(fuel) })));
       if (selectedDestination) {
         const price = game.tripCost(selectedDestination);
-        body.append(element('p', 'bigtext', 'To: ' + data.sectors[selectedDestination].name
+        body.append(element('p', 'bigtext', t('To: {name}', { name: data.sectors[selectedDestination].name })
           + (blocker ? ' · ' + blocker : '')));
         if (Object.keys(price).length) body.append(costChips(price));
       }
-      body.append(bigButton('GO!', '[Initialize Jump Drive]', 'fly', startJump,
+      body.append(bigButton(t('GO!'), t('[Initialize Jump Drive]'), 'fly', startJump,
         { disabled: !selectedDestination || !!blocker, guide: 'jump.start' }));
-      const choose = (row) => bigButton(data.sectors[row].name, '[Destination: ' + data.sectors[row].name + ']',
+      const choose = (row) => bigButton(data.sectors[row].name, t('[Destination: {name}]', { name: data.sectors[row].name }),
         icons.WORLDS[row], () => {
           selectedDestination = row;
           renderPanel();
@@ -1632,7 +1662,7 @@
         }, { className: 'ghost', pressed: selectedDestination === row, guide: 'dest.' + row });
       if (state.location !== hubRow) body.append(choose(hubRow));
 
-      body.append(element('h3', null, 'Planets'));
+      body.append(element('h3', null, t('Planets')));
       let shownLock = false;
       for (const row of Object.keys(data.sectors).filter((r) => r !== hubRow)) {
         const def = data.sectors[row];
@@ -1648,37 +1678,37 @@
         if (lock) {
           shownLock = true;
           const need = data.research[lock];
-          card.append(thing('lock', def.name), element('p', 'note', 'Locked. First unlock it in Tasks ('
-            + need.name + ').'), costChips(need.costs, need.points),
-          button('Open Tasks', () => showPanel('missions'), { className: 'btn ghost' }));
+          card.append(thing('lock', def.name), element('p', 'note', t('Locked. First unlock it in Tasks ({name}).',
+            { name: need.name })), costChips(need.costs, need.points),
+          button(t('Open Tasks'), () => showPanel('missions'), { className: 'btn ghost' }));
         } else if (here) {
-          card.append(thing(icons.WORLDS[row], def.name + ' · you are here'));
+          card.append(thing(icons.WORLDS[row], def.name + ' · ' + t('you are here')));
         } else {
           card.append(choose(row));
           if (Object.keys(price).length) card.append(costChips(price));
         }
         const native = game.nativeOf(row);
-        card.append(more('world.' + row, 'About', element('p', 'note', data.routes[row].summary),
-          element('p', 'note', 'Gravity ' + game.gravity(row).toFixed(2) + ' g · Machines: '
-            + def.allowed.map((id) => data.machines[id].name).join(', ') + ' · Wild plant: '
-            + (state.discovered.includes(native) ? data.flora[native].name : 'unknown'))));
+        card.append(more('world.' + row, t('About'), element('p', 'note', data.routes[row].summary),
+          element('p', 'note', t('Gravity {g} g', { g: num(game.gravity(row), 2) }) + ' · ' + t('Machines: {list}',
+            { list: def.allowed.map((id) => data.machines[id].name).join(', ') }) + ' · ' + t('Wild plant: {name}',
+            { name: state.discovered.includes(native) ? data.flora[native].name : t('unknown') }))));
         body.append(card);
       }
 
       const rules = tuning.travel;
-      body.append(element('h3', null, 'Fuel by Hand'), costChips(rules.refuelCost));
-      body.append(bigButton('Make Fuel', '+' + rules.refuelAmount + ' ' + resourceName(fuel), icons.RESOURCES[fuel],
+      body.append(element('h3', null, t('Fuel by Hand')), costChips(rules.refuelCost));
+      body.append(bigButton(t('Make Fuel'), '+' + rules.refuelAmount + ' ' + resourceName(fuel), icons.RESOURCES[fuel],
         () => {
           if (game.refuel(state)) sound('collect');
           refresh();
         }, { className: 'ghost', disabled: Object.keys(game.missingFor(state, rules.refuelCost)).length > 0,
           silent: true, guide: 'refuel' }));
       if (shows('hud.ship')) {
-        body.append(more('autopilot', 'Autopilot', button(autopilotText(),
+        body.append(more('autopilot', t('Autopilot'), button(autopilotText(),
           () => { state.autopilot = !state.autopilot; refresh(); }, { className: 'btn ghost', pressed: state.autopilot }),
-        element('p', 'note', 'Autopilot reduces hull wear per jump.')));
+        element('p', 'note', t('Autopilot reduces hull wear per jump.'))));
       }
-      return 'Fly';
+      return t('Fly');
     },
 
     lab(body) {
@@ -1687,61 +1717,67 @@
         const [label, picture] = LAB_LOOK[tab];
         const chip = button('', () => { labTab = tab; renderPanel(); updateGuide(); $('sheet').scrollTop = 0; },
           { className: 'chip', pressed: labTab === tab, guide: 'tab.' + tab });
-        chip.append(icon(picture), element('span', null, label));
+        chip.append(icon(picture), element('span', null, t(label)));
         tabs.append(chip);
       }
       body.append(tabs);
       ({ Genome: genomeTab, Crossbreed: crossTab, Sequencer: sequencerTab })[labTab](body);
-      return 'Lab';
+      return t('Lab');
     },
 
     cargo(body) {
       body.append(element('p', 'note', help['station.cargo']));
-      body.append(button('[Automated Mineral Export]', () => {
+      body.append(button(t('[Automated Mineral Export]'), () => {
         state.automatedExport = !state.automatedExport;
         game.runExport(state, Date.now());
         refresh();
       }, { className: 'btn ghost', pressed: state.automatedExport }));
-      body.append(element('p', 'note', (state.automatedExport ? 'On. ' : 'Off. ')
-        + 'When on, mineral yields are sent to the ship automatically.'));
+      body.append(element('p', 'note', (state.automatedExport ? t('On.') : t('Off.')) + ' '
+        + t('When on, mineral yields are sent to the ship automatically.')));
       const list = element('ul', 'fleet');
       for (const machine of state.machines) {
         const def = data.machines[machine.machineRow];
         list.append(element('li', null, def.name + ' · ' + data.sectors[machine.sectorRow].name + ' · '
-          + game.pendingYield(state, machine, Date.now()) + ' waiting'));
+          + t('{n} waiting', { n: game.pendingYield(state, machine, Date.now()) })));
       }
-      if (!state.machines.length) list.append(element('li', null, 'No machines deployed yet.'));
+      if (!state.machines.length) list.append(element('li', null, t('No machines deployed yet.')));
       body.append(list);
-      body.append(element('h3', null, 'Furnishings'), element('p', 'note', help['station.furnishings']));
+      body.append(element('h3', null, t('Furnishings')), element('p', 'note', help['station.furnishings']));
       for (const def of data.decor) {
         const card = element('div', 'card');
         card.append(furnishingPicture(def), element('p', null, def.name), element('p', 'note', def.text));
         if (state.decor[def.id]) {
-          card.append(thing('check', 'On board.', 'done'));
+          card.append(thing('check', t('On board.'), 'done'));
         } else {
           const short = game.missingFor(state, def.costs);
-          card.append(costChips(def.costs), button('Buy', () => buyFurnishing(def),
+          card.append(costChips(def.costs), button(t('Buy'), () => buyFurnishing(def),
             { disabled: Object.keys(short).length > 0, className: 'btn ghost', silent: true }));
         }
         body.append(card);
       }
-      return 'Cargo';
+      return t('Cargo');
     },
 
     workshop(body) {
       const rules = tuning.hull;
       body.append(thing('repair', hullText()));
-      body.append(element('p', 'bigtext', 'Fix your ship.'), costChips(rules.repairCost));
-      body.append(bigButton('Repair', '+' + rules.repairAmount + '%', 'repair', () => {
+      body.append(element('p', 'bigtext', t('Fix your ship.')), costChips(rules.repairCost));
+      body.append(bigButton(t('Repair'), '+' + rules.repairAmount + '%', 'repair', () => {
         if (game.repair(state)) {
           sound('upgrade');
           burst(0.6, 5.5, 0.9, ['#f6d37a', '#f4efe6'], 16);
         }
         refresh();
       }, { disabled: state.hull >= rules.max || Object.keys(game.missingFor(state, rules.repairCost)).length > 0 }));
-      body.append(more('workshop', 'Why?', element('p', 'note', help['station.workshop']),
-        element('p', 'note', 'Below ' + rules.lowThreshold + '% the jump drive charges slower.')));
-      return 'Repair';
+      body.append(more('workshop', t('Why?'), element('p', 'note', help['station.workshop']),
+        element('p', 'note', t('Below {n}% the jump drive charges slower.', { n: rules.lowThreshold }))));
+      body.append(element('h3', null, t('Station Look')), lookPicker());
+      return t('Repair');
+    },
+
+    looks(body) {
+      body.append(element('p', 'bigtext', t('Pick your station!')), lookPicker());
+      return t('Station Look');
     },
 
     pad(body, padIndex) {
@@ -1750,22 +1786,22 @@
         const missing = game.missingFor(state, def.costs);
         const card = element('div', 'card');
         card.append(thing(icons.RESOURCES[def.resource], def.name),
-          element('p', 'note', 'Makes ' + resourceName(def.resource) + '.'), costChips(def.costs),
-          bigButton('Build', '[Deploy ' + def.name + ']', 'build', () => deploy(row, padIndex),
+          element('p', 'note', t('Makes {what}.', { what: resourceName(def.resource) })), costChips(def.costs),
+          bigButton(t('Build'), t('[Deploy {name}]', { name: def.name }), 'build', () => deploy(row, padIndex),
             { disabled: Object.keys(missing).length > 0, guide: 'deploy.' + row }),
-          more('machine.' + row, 'Why?', element('p', 'note', help[row] + ' Makes '
-            + rateText(def.resource, def.yieldPerSecond) + '.')));
+          more('machine.' + row, t('Why?'), element('p', 'note', help[row] + ' '
+            + t('Makes {what}.', { what: rateText(def.resource, def.yieldPerSecond) }))));
         body.append(card);
       }
-      return 'New Machine';
+      return t('New Machine');
     },
 
     machine(body, id) {
       const machine = state.machines.find((m) => m.id === id);
       const def = data.machines[machine.machineRow];
       const waiting = game.pendingYield(state, machine, Date.now());
-      body.append(thing(icons.RESOURCES[def.resource], waiting + ' ' + resourceName(def.resource) + ' waiting'));
-      body.append(bigButton('Pick Up', null, 'hand', () => {
+      body.append(thing(icons.RESOURCES[def.resource], t('{n} waiting', { n: waiting + ' ' + resourceName(def.resource) })));
+      body.append(bigButton(t('Pick Up'), null, 'hand', () => {
         const amount = game.collect(state, machine, Date.now());
         sound(amount ? 'collect' : 'deny');
         if (amount) celebrate(machine, amount);
@@ -1773,11 +1809,11 @@
         if (amount) emit('collected');
       }));
       const top = game.maxLevel(state);
-      body.append(element('p', null, 'Level ' + machine.level + ' of ' + top + '.'));
+      body.append(element('p', null, t('Level {a} of {b}.', { a: machine.level, b: top })));
       if (machine.level < top) {
         const price = game.upgradeCost(machine);
         const short = game.missingFor(state, price);
-        body.append(costChips(price), bigButton('Make Better', '[Upgrade to Level ' + (machine.level + 1) + ']', 'build',
+        body.append(costChips(price), bigButton(t('Make Better'), t('[Upgrade to Level {n}]', { n: machine.level + 1 }), 'build',
           () => {
             if (game.upgrade(state, machine, Date.now())) {
               sound('upgrade');
@@ -1787,9 +1823,9 @@
             refresh();
           }, { disabled: Object.keys(short).length > 0, className: 'ghost', guide: 'upgrade' }));
       }
-      body.append(more('machine', 'Why?', element('p', 'note', help[machine.machineRow]),
-        element('p', 'note', 'Makes ' + rateText(def.resource, game.rateOf(state, machine)) + '. Storage holds '
-          + def.maxOfflineHours + ' hours of production.')));
+      body.append(more('machine', t('Why?'), element('p', 'note', help[machine.machineRow]),
+        element('p', 'note', t('Makes {what}.', { what: rateText(def.resource, game.rateOf(state, machine)) }) + ' '
+          + t('Storage holds {n} hours of production.', { n: def.maxOfflineHours }))));
       return def.name;
     },
   };
@@ -1812,7 +1848,7 @@
       if (free) player.path = [{ x: pad.x + free[0] + 0.5, y: pad.y + free[1] + 0.5 }];
     }
     sound('deploy');
-    toast(data.machines[row].name + ' deployed.');
+    toast(t('{name} deployed.', { name: data.machines[row].name }));
     refresh();
     emit('built');
   }
@@ -1828,8 +1864,8 @@
       seconds: game.jumpSeconds(state, selectedDestination), caught: 0 };
     closePanel();
     sound(shuttle ? 'launch' : 'jump');
-    $('jumpTitle').textContent = !shuttle ? 'Jump drive charging'
-      : jump.row === hubRow ? 'Shuttle to the ship' : 'Shuttle to the surface';
+    $('jumpTitle').textContent = !shuttle ? t('Jump drive charging')
+      : jump.row === hubRow ? t('Shuttle to the ship') : t('Shuttle to the surface');
     if (shuttle) {
       $('motes').textContent = '';
       $('moteCount').textContent = '';
@@ -1840,7 +1876,7 @@
     player.then = null;
     held.clear();
     $('jumpName').textContent = data.sectors[jump.row].name;
-    $('jumpGravity').textContent = 'Gravity ' + game.gravity(jump.row).toFixed(2) + ' g';
+    $('jumpGravity').textContent = t('Gravity {g} g', { g: num(game.gravity(jump.row), 2) });
     $('jumpBar').style.transitionDuration = jump.seconds + 's';
     $('jumpBar').style.width = '0';
     $('jumpOverlay').hidden = false;
@@ -1855,7 +1891,7 @@
       enterLocation();
       // Steps like "be on Mars" are satisfied by the new location itself.
       emit('arrived');
-      if (caught) toast('Caught ' + caught + ' Stardust.');
+      if (caught) toast(t('Caught {n} Stardust.', { n: caught }));
       save();
     }, jump.seconds * 1000);
   }
@@ -1865,12 +1901,12 @@
     const rules = tuning.stardust;
     const box = $('motes');
     box.textContent = '';
-    $('moteCount').textContent = 'Catch the stardust!';
+    $('moteCount').textContent = t('Catch the stardust!');
     for (let i = 0; i < rules.motesPerJump; i++) {
       const golden = Math.random() < rules.goldenChance;
       const node = element('button', golden ? 'mote golden' : 'mote');
       node.type = 'button';
-      node.setAttribute('aria-label', golden ? 'Golden stardust' : 'Stardust');
+      node.setAttribute('aria-label', golden ? t('Golden stardust') : t('Stardust'));
       node.style.left = 6 + ((i + Math.random() * 0.7) / rules.motesPerJump) * 80 + '%';
       node.style.top = (i % 2 ? 8 + Math.random() * 16 : 68 + Math.random() * 16) + '%';
       node.style.animationDelay = (i * seconds * 0.5) / rules.motesPerJump + 's';
@@ -1884,7 +1920,7 @@
     jump.caught += game.catchStardust(state, node.classList.contains('golden'));
     node.remove();
     sound('star');
-    $('moteCount').textContent = 'Stardust +' + jump.caught;
+    $('moteCount').textContent = t('Stardust +{n}', { n: jump.caught });
   }
 
   // ---------- gene sequencer ----------
@@ -1924,8 +1960,8 @@
     if (!result) return refresh();
     // Let the last tone finish before the verdict.
     setTimeout(() => sound(success ? 'success' : 'deny'), 250);
-    toast(success ? 'Sequence solved! +' + result.points + ' Research Points. Your plants grew faster.'
-      : 'Wrong base. The sequencer resets for a moment.');
+    toast(success ? t('Sequence solved! +{n} Research Points. Your plants grew faster.', { n: result.points })
+      : t('Wrong base. The sequencer resets for a moment.'));
     refresh();
   }
 
@@ -1939,8 +1975,8 @@
     if (!got) return;
     announcedDaily = false;
     sound('success');
-    toast('Day ' + got.streak + ' delivery: ' + gainText(got.reward.items)
-      + (got.reward.points ? ', +' + got.reward.points + ' Research Points' : ''));
+    toast(t('Day {n} delivery: {list}', { n: got.streak, list: gainText(got.reward.items) })
+      + (got.reward.points ? ', ' + t('+{n} Research Points', { n: got.reward.points }) : ''));
     const { x, y } = tuning.daily.crate;
     if (!sector) burst(x + 0.5, y + 0.5, 0.6, ['#f6d37a', '#8fd8bd', '#f4efe6'], 24);
     refresh();
@@ -1949,7 +1985,7 @@
   function buyFurnishing(def) {
     if (!game.buyDecor(state, def.id)) return;
     sound('deploy');
-    toast(def.name + ' is now on board.');
+    toast(t('{name} is now on board.', { name: def.name }));
     burst(def.x + def.w / 2, def.y + def.d / 2, 0.4, ['#c3ccdf', '#f4efe6', '#f6d37a'], 22);
     // Step aside if it was placed right where the crew member stands.
     const [px, py] = tileOf();
@@ -1964,7 +2000,7 @@
     const gift = game.petCat(state, Date.now());
     sound('cat');
     cat.nextAt = performance.now() + 3000;
-    floatText(cat.x, cat.y, gift ? 'Purr! +' + gift + ' Stardust' : 'Purr');
+    floatText(cat.x, cat.y, gift ? t('Purr! +{n} Stardust', { n: gift }) : t('Purr'));
     burst(cat.x, cat.y, 0.7, ['#f2a08b', '#e9a0ac'], 8);
     refresh();
   }
@@ -2039,7 +2075,7 @@
     // Wait a moment so the message about what just happened stays readable.
     setTimeout(() => {
       sound('achievement');
-      toast('Achievement: ' + fresh.map((a) => a.name + ' (' + bonusText(a.bonus) + ')').join(', '));
+      toast(t('Achievement: {list}', { list: fresh.map((a) => a.name + ' (' + bonusText(a.bonus) + ')').join(', ') }));
     }, 1800);
   }
 
@@ -2047,17 +2083,17 @@
     announceAchievements();
     const now = Date.now();
     $('place').textContent = data.sectors[state.location].name;
-    $('gravity').textContent = 'Gravity ' + game.gravity(state.location).toFixed(2) + ' g';
+    $('gravity').textContent = t('Gravity {g} g', { g: num(game.gravity(state.location), 2) });
     $('hull').textContent = hullText();
     $('autopilot').textContent = autopilotText();
     for (const id of ['gravity', 'hull', 'autopilot']) $(id).hidden = !shows('hud.ship');
     $('points').textContent = '';
-    $('points').append(icon('star'), 'Stars ' + state.research.points);
+    $('points').append(icon('star'), t('Stars {n}', { n: state.research.points }));
     $('points').hidden = !shows('hud.points');
     renderLedger();
     pendingLabels = new Map(state.machines.map((m) => [m.id, game.pendingYield(state, m, now)]));
     const unread = game.codexNew(state).length;
-    $('scienceButton').textContent = unread ? 'Science (' + unread + ')' : 'Science';
+    $('scienceButton').textContent = unread ? t('Science') + ' (' + unread + ')' : t('Science');
     renderPanel();
     updateGuide();
     save();
@@ -2091,24 +2127,24 @@
       if (shows(id) || wanted.includes(id)) list.push({ id, label, picture, action, options });
     };
     const panel = (name) => () => { if (!blocked()) showPanel(name); };
-    const missions = () => add('action.missions', 'Tasks', 'tasks', panel('missions'));
-    const logbook = () => add('action.logbook', 'Book', 'book', panel('logbook'));
-    const hopButton = () => add('action.jump', 'Hop', 'hop', hop);
+    const missions = () => add('action.missions', t('Tasks'), 'tasks', panel('missions'));
+    const logbook = () => add('action.logbook', t('Book'), 'book', panel('logbook'));
+    const hopButton = () => add('action.jump', t('Hop'), 'hop', hop);
     if (!sector) {
       for (const id of ['greenhouse', 'pilot', 'lab', 'cargo', 'workshop']) {
         const station = stations.find((s) => s.id === id);
-        add('station.' + id, station.label, station.icon, () => approach(station));
+        add('station.' + id, t(station.label), station.icon, () => approach(station));
       }
       missions();
       logbook();
       hopButton();
     } else {
-      add('action.collect', 'Pick Up', 'hand', collectAll);
+      add('action.collect', t('Pick Up'), 'hand', collectAll);
       hopButton();
       missions();
       logbook();
-      add('action.navigation', 'Map', 'map', panel('pilot'));
-      add('action.return', 'Go to Ship', 'ship', () => { selectedDestination = hubRow; startJump(); },
+      add('action.navigation', t('Map'), 'map', panel('pilot'));
+      add('action.return', t('Go to Ship'), 'ship', () => { selectedDestination = hubRow; startJump(); },
         { primary: true });
     }
     const key = state.location + '|' + list.map((entry) => entry.id).join();
@@ -2145,7 +2181,7 @@
     }
     const got = Object.keys(gains).length > 0;
     sound(got ? 'collect' : 'deny');
-    toast(got ? gainText(gains) : 'Nothing waiting yet.');
+    toast(got ? gainText(gains) : t('Nothing waiting yet.'));
     refresh();
     if (got) emit('collected');
   }
@@ -2168,11 +2204,11 @@
     if (!sector && visit !== null && visit !== announcedVisit && !tutorial.current(state)) {
       announcedVisit = visit;
       sound('trader');
-      toast('A trader has docked at the ship.');
+      toast(t('A trader has docked at the ship.'));
     }
     if (!sector && !announcedDaily && deliveryWaiting()) {
       announcedDaily = true;
-      toast('A daily delivery is waiting on deck.');
+      toast(t('A daily delivery is waiting on deck.'));
     }
     if (game.hasCompanion(state) && !companion.fetching) {
       companion.fetching = finds.find((f) => f.event?.kind !== 'launch'
@@ -2191,37 +2227,13 @@
   }
 
   // ---------- drawing (presentation only, no economy math) ----------
-  function drawHubShell(t) {
-    const { box, project, polygon, disc, flame, view } = renderer;
-    const rows = hubRows();
-    // Thrusters under the deck: the ship is flying.
-    for (const [x, y] of [[0.7, rows - 0.4], [3, rows - 0.4], [HUB.cols - 0.4, 0.7], [HUB.cols - 0.4, 3]]) {
-      box(x - 0.3, y - 0.3, -1.05, 0.6, 0.6, 0.45, '#4b5182');
-      flame(x, y, -1.05, Math.floor(t * 14 + x));
-      flame(x + 0.18, y + 0.18, -1.1, Math.floor(t * 11 + y));
-    }
-    box(-0.25, -0.25, -0.6, HUB.cols + 0.25, rows + 0.25, 0.55, '#6f7a99');
-    for (let y = 0; y < rows; y++) {
-      for (let x = 0; x < HUB.cols; x++) box(x, y, -0.05, 1, 1, 0.05, (x + y) % 2 ? '#c9cfe3' : '#d8ddec');
-    }
-    box(-0.25, -0.25, 0, HUB.cols + 0.25, 0.25, 2.4, '#b7b0d6');
-    box(-0.25, 0, 0, 0.25, rows, 2.4, '#a9bfd9');
-    const windowAt = (a, b) => [project(a, 0, 2), project(b, 0, 2), project(b, 0, 1.3), project(a, 0, 1.3)];
-    polygon(windowAt(3.1, 4.9), '#161a38');
-    for (let k = 0; k < 7; k++) {
-      const along = 3.15 + ((k * 0.47 + t * (0.25 + (k % 3) * 0.12)) % 1.65);
-      const [x, y] = project(along, 0, 1.4 + ((k * 0.31) % 0.52));
-      disc(x, y, 1.2, '#f4efe6');
-    }
-    const [sx, sy] = project(4.3, 0, 1.65);
-    disc(sx, sy, view.th * 0.24, '#e3a684');
-    box(0, 4.3, 1.3, 0.04, 0.9, 0.7, '#f6d37a');
-    box(5.9, 0, 1.7, 0.8, 0.04, 0.4, '#8fd8bd');
-  }
-
   // Each tile; in open space it also gets a hanging underside so the platform reads as floating.
   function drawTile(tile, t) {
     const theme = THEMES[sector.theme];
+    if (tile.meadow) {
+      renderer.box(tile.x, tile.y, -0.9, 1, 1, 0.75, theme.side);
+      return renderer.box(tile.x, tile.y, -0.15, 1, 1, 0.15, theme.meadow[Math.floor(tile.tone * 3) % 3]);
+    }
     const mid = (sector.size - 1) / 2;
     if (sector.theme === 'belt') {
       const depth = Math.max(0.15, 1.5 - Math.hypot(tile.x - mid, tile.y - mid) * 0.33) + tile.tone * 0.5;
@@ -2244,29 +2256,57 @@
     }
   }
 
-  // Trees behind the field and the parked ship beside it. They stand outside the walkable tiles.
+  // The meadow around the Earth Base field, so that trees, hut and ship stand on something.
+  function meadow() {
+    if (sector?.theme !== 'earth') return [];
+    const size = sector.size;
+    const field = new Set(sector.tiles.map((tile) => tile.x + ',' + tile.y));
+    const list = [];
+    for (let y = -2; y < size; y++) {
+      for (let x = -2; x < size + 2; x++) {
+        if (!field.has(x + ',' + y)) list.push({ x, y, h: 0, tone: ((x * 7 + y * 13 + 101) % 10) / 10, meadow: true });
+      }
+    }
+    return list;
+  }
+
+  // Trees, bushes, a fence and the base hut behind the field, the parked ship beside it.
   function homeScenery(t) {
     const size = sector.size;
-    const trees = [[-1.4, 0.6, 1.1], [-1.5, 3.1, 0.85], [-1.3, 5.4, 1.2], [-1.5, 7.6, 0.9], [1.2, -1.4, 0.9],
-      [3.6, -1.5, 1.15], [6.1, -1.3, 0.8]];
-    const items = trees.map(([x, y, scale]) => ({ depth: x + y,
-      draw: () => props.tree(renderer, x, y, 0, t, { scale }) }));
-    items.push({ depth: size + 3, draw: () => props.lander(renderer, size + 0.4, 1.4, 0, t) });
+    const items = [];
+    const add = (depth, draw) => items.push({ depth, draw });
+    for (const [x, y, scale] of [[-1.4, 0.9, 1.1], [-1.5, 3.1, 0.85], [-1.3, 5.4, 1.2], [-1.5, 7.6, 0.9],
+      [1.2, -1.4, 0.9], [3.6, -1.5, 1.15], [6.1, -1.3, 0.8]]) {
+      add(x + y + 1, () => props.tree(renderer, x, y, 0, t, { scale }));
+    }
+    add(-1.5, () => props.hut(renderer, -1.8, -1.8, 0, t));
+    for (const [x, y] of [[-0.8, 2.1], [-0.9, 4.4], [-0.8, 6.6], [2.4, -0.8], [5, -0.9], [8.2, -0.7], [9.9, 5.4],
+      [9.5, 7.6]]) {
+      add(x + y + 0.9, () => props.bush(renderer, x, y, 0, t));
+    }
+    for (let i = -1; i < size; i++) add(i - 2 + 0.8, () => props.fence(renderer, i, -2, 0, t, { along: 'x' }));
+    for (let i = -1; i < size; i++) add(i - 2 + 0.8, () => props.fence(renderer, -2, i, 0, t, { along: 'y' }));
+    for (const [x, y] of [[size + 0.2, 4], [size + 0.1, 4.7], [size - 0.1, 5.4]]) {
+      add(x + y + 0.5, () => renderer.box(x, y, 0, 0.55, 0.45, 0.04, '#d9cbb0'));
+    }
+    add(size + 4.5, () => props.lander(renderer, size + 0.4, 1.4, 0, t));
     return items;
   }
 
   function draw(now) {
     const { ctx, view } = renderer;
-    const t = calm ? 0 : now / 1000;
+    const time = calm ? 0 : now / 1000;
     const floating = game.floats(state.location);
     renderer.fit(sector ? sector.size : HUB.cols, sector ? sector.size : hubRows(), sector ? 3.2 : 5);
     // Free-floating platforms and the flying ship drift gently; arrivals descend into view.
     const arrival = calm ? 1 : Math.min(1, (now - arrivedAt) / 900);
     const sway = calm ? 0 : !sector ? 2.5 : floating ? 6 : 0;
-    view.oy += Math.sin(t * 0.9) * sway - Math.pow(1 - arrival, 3) * view.height * 0.5;
+    view.oy += Math.sin(time * 0.9) * sway - Math.pow(1 - arrival, 3) * view.height * 0.5;
+    // The thrusters hang below the deck and need their room on screen.
+    if (!sector) view.oy -= view.tw * 0.35;
 
     const scene = sector ? sector.theme : 'hub';
-    space.draw(ctx, view, scene, t);
+    space.draw(ctx, view, scene, time);
 
     const list = objects();
     const items = [];
@@ -2276,9 +2316,9 @@
       const depth = o.type === 'rug' ? -1 : o.type === 'cat' ? Math.floor(o.px + 0.5) + Math.floor(o.py + 0.5) + 0.2
         : o.x + o.y + (o.walkable || o.type === 'pad' ? 0.05 : 0.3);
       // Loose stones drift above the ground where there is hardly any gravity.
-      const lift = floating && o.type === 'decor' && o.kind === 0 ? 0.55 + Math.sin(t * 1.3 + o.x + o.y * 2) * 0.22 : 0;
+      const lift = floating && o.type === 'decor' && o.kind === 0 ? 0.55 + Math.sin(time * 1.3 + o.x + o.y * 2) * 0.22 : 0;
       items.push({ depth, draw: () => {
-        props[o.type](renderer, o.x, o.y, (o.z || 0) + lift, t, o);
+        props[o.type](renderer, o.x, o.y, (o.z || 0) + lift, time, o);
         // One gold pip per upgrade level.
         for (let i = 1; i < (o.machine?.level || 1); i++) {
           renderer.box(o.x + 0.02 + i * 0.17, o.y + 0.9, o.z, 0.11, 0.11, 0.13, '#f6d37a');
@@ -2287,12 +2327,22 @@
     }
     if (sector) {
       if (sector.theme === 'orbit') drawSolarPanels();
-      if (sector.theme === 'earth') items.push(...homeScenery(t));
-      for (const tile of sector.tiles) items.push({ depth: tile.x + tile.y - 0.001, draw: () => drawTile(tile, t) });
+      if (sector.theme === 'earth') items.push(...homeScenery(time));
+      for (const tile of sector.tiles.concat(meadow())) {
+        items.push({ depth: tile.x + tile.y - 0.001, draw: () => drawTile(tile, time) });
+      }
     } else {
-      drawHubShell(t);
+      hub.draw(renderer, state.station, hubRows(), time);
+      // The glass house stands around each row of planters.
+      for (const row of game.planterCount(state) > tuning.botany.planters ? [6, 8] : [6]) {
+        for (let x = 2; x < 6; x++) {
+          const ends = { first: x === 2, last: x === 5 };
+          items.push({ depth: x + row - 0.05, draw: () => hub.glassBack(renderer, state.station, x, row, ends) });
+          items.push({ depth: x + row + 0.6, draw: () => hub.glassFront(renderer, state.station, x, row, ends) });
+        }
+      }
       if (list.some((o) => o.type === 'trader')) {
-        items.push({ depth: 100, draw: () => props.tradership(renderer, HUB.cols + 0.7, 1.6, 0.2, t) });
+        items.push({ depth: 100, draw: () => props.tradership(renderer, HUB.cols + 0.7, 1.6, 0.2, time) });
       }
     }
 
@@ -2306,7 +2356,7 @@
       draw: () => renderer.character(player.x, player.y, ground, stepFrame, mode, player.air, floating, suit) });
     if (game.hasCompanion(state)) {
       items.push({ depth: Math.floor(companion.x) + Math.floor(companion.y) + 0.4, draw: () => props.sprig(renderer,
-        companion.x - 0.5, companion.y - 0.5, groundAt(Math.floor(companion.x), Math.floor(companion.y)), t) });
+        companion.x - 0.5, companion.y - 0.5, groundAt(Math.floor(companion.x), Math.floor(companion.y)), time) });
     }
     items.sort((a, b) => a.depth - b.depth).forEach((item) => item.draw());
 
@@ -2314,21 +2364,21 @@
 
     if (!sector) {
       for (const s of stations.filter((o) => o.id && shows('station.' + o.id))) {
-        renderer.label(s.x + s.w / 2, s.y + s.d / 2, s.virtual ? 1.5 : 1.9, s.label);
+        renderer.label(s.x + s.w / 2, s.y + s.d / 2, s.virtual ? 2.5 : 1.9, t(s.label));
       }
-      if (list.some((o) => o.type === 'trader')) renderer.label(7.5, 2.5, 1.8, 'Trader', '#f6d37a');
+      if (list.some((o) => o.type === 'trader')) renderer.label(7.5, 2.5, 1.8, t('Trader'), '#f6d37a');
       const crate = list.find((o) => o.type === 'crate');
-      if (crate) renderer.label(crate.x + 0.5, crate.y + 0.5, 1.3, 'Gift', '#8fd8bd');
+      if (crate) renderer.label(crate.x + 0.5, crate.y + 0.5, 1.3, t('Gift'), '#8fd8bd');
     } else {
-      if (sector.theme === 'earth') renderer.label(sector.size + 1, 2.3, 1.9, 'Your Ship');
+      if (sector.theme === 'earth') renderer.label(sector.size + 1, 2.3, 1.9, t('Your Ship'));
       for (const o of list.filter((c) => c.type === 'wild' && !state.discovered.includes(c.species))) {
-        renderer.label(o.x + 0.5, o.y + 0.5, o.z + 1.5, 'New plant', '#8fd8bd');
+        renderer.label(o.x + 0.5, o.y + 0.5, o.z + 1.5, t('New plant'), '#8fd8bd');
       }
       // One label per find or event is enough.
       const [shown] = list.filter((c) => c.find && c.age > 1.2);
       if (shown) {
         renderer.label(shown.x + 0.5, shown.y + 0.5, shown.z + 2, shown.find.event ? shown.find.event.name
-          : shown.kind === 'pod' ? 'Supply Pod' : 'Meteorite', '#f6d37a');
+          : shown.kind === 'pod' ? t('Supply Pod') : t('Meteorite'), '#f6d37a');
       }
       for (const o of list.filter((c) => c.machine)) {
         const waiting = pendingLabels.get(o.machine.id) || 0;
@@ -2337,7 +2387,7 @@
     }
     floats = floats.filter((f) => now - f.born < 1400);
     for (const f of floats) renderer.label(f.x, f.y, 1.4 + (now - f.born) / 900, f.text, '#8fd8bd', true);
-    space.dust(ctx, view, scene, t);
+    space.dust(ctx, view, scene, time);
     if (now < flareUntil && !calm) {
       ctx.fillStyle = 'rgba(255,214,120,' + 0.45 * ((flareUntil - now) / 2500) + ')';
       ctx.fillRect(0, 0, view.width, view.height);
@@ -2350,7 +2400,7 @@
         spot.tap = landing(spot) ?? spot.tap;
         spot.checked = renderer.view.tw;
       }
-      renderer.marker(spot.x, spot.y, spot.z, t, spot.tap);
+      renderer.marker(spot.x, spot.y, spot.z, time, spot.tap);
       // Where to tap, in screen pixels of the canvas.
       $('view').dataset.tap = renderer.project(spot.x, spot.y, spot.tap).map(Math.round).join(',');
     } else {
@@ -2525,9 +2575,21 @@
     window.addEventListener(type, audio.unlock, true);
   }
 
+  // The game can sit in a frame on another page (itch.io). Scroll keys must not move that page,
+  // so they scroll the open panel instead, or nothing.
+  const SCROLLS = { arrowup: -60, arrowdown: 60, pageup: -300, pagedown: 300, home: -1e6, end: 1e6, ' ': 300 };
+  function keepPageStill(event, key) {
+    if (!(key in SCROLLS) || event.target instanceof HTMLInputElement) return;
+    // Space presses the button that has the focus.
+    if (key === ' ' && event.target.closest?.('button, summary, a')) return;
+    event.preventDefault();
+    $('sheet').scrollBy(0, SCROLLS[key]);
+  }
+
   window.addEventListener('keydown', (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     const key = event.key.toLowerCase();
+    keepPageStill(event, key);
     // While the drive charges, E or Space catches the next star.
     if (jump && (key === 'e' || key === ' ') && !event.target.classList?.contains('mote')) {
       event.preventDefault();
@@ -2570,10 +2632,11 @@
   $('hint').addEventListener('click', () => { if (!blocked()) showPanel('journey'); });
   $('soundButton').addEventListener('click', () => showPanel('sound'));
   $('scienceButton').addEventListener('click', () => showPanel('science'));
-  $('skip').addEventListener('click', () => {
+  // A test shortcut. The release build leaves the button out.
+  $('skip')?.addEventListener('click', () => {
     game.skip(state, 3600);
     const exported = game.runExport(state, Date.now());
-    toast('Skipped 1 hour.');
+    toast(t('Skipped 1 hour.'));
     refresh();
     if (Object.keys(exported).length) emit('collected');
   });
@@ -2597,18 +2660,30 @@
     $('adult').hidden = hidden;
     $('grownups').setAttribute('aria-expanded', String(!hidden));
   });
+  $('looksButton').addEventListener('click', () => showPanel('looks'));
+  // The button names the other language. The game starts again so that every text is read anew.
+  $('langButton').textContent = lang === 'de' ? 'English' : 'Deutsch';
+  $('langButton').addEventListener('click', () => {
+    prefs.lang = lang === 'de' ? 'en' : 'de';
+    try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (error) { /* not remembered */ }
+    save();
+    const address = new URL(window.location.href);
+    if (!address.searchParams.has('lang')) return window.location.reload();
+    address.searchParams.delete('lang');
+    window.location.replace(address);
+  });
   $('speakButton').append(icon('speaker', 'big'));
   $('speakButton').addEventListener('click', () => speak(sentenceNow, true));
   $('reset').addEventListener('click', () => {
     const node = $('reset');
     if (node.dataset.armed !== 'yes') {
       node.dataset.armed = 'yes';
-      node.textContent = 'Click again to erase';
-      setTimeout(() => { node.dataset.armed = ''; node.textContent = 'Reset save'; }, 3000);
+      node.textContent = t('Click again to erase');
+      setTimeout(() => { node.dataset.armed = ''; node.textContent = t('Reset save'); }, 3000);
       return;
     }
     node.dataset.armed = '';
-    node.textContent = 'Reset save';
+    node.textContent = t('Reset save');
     newGame();
   });
 
@@ -2625,7 +2700,7 @@
       newsSince = state.news;
       if (!(state.news >= NEWS)) showPanel('news');
       if (saved && report.awaySeconds > 30 && Object.keys(report.gains).length) {
-        toast('While you were away: ' + gainText(report.gains));
+        toast(t('While you were away: {list}', { list: gainText(report.gains) }));
       }
     }
     state.news = NEWS;

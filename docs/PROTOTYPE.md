@@ -99,6 +99,18 @@ The aim is that a six-year-old can play without reading much.
 
 Not checked with a child yet. All text is English, as the project requires.
 
+## Languages
+
+English is the source. `js/i18n.js` translates with `t('English sentence {gap}', { gap })`; the English sentence is the
+key in `SourceData/Localization/de.json`. `tools/build_prototype_data.py` writes `js/de.js` from it. Texts of the data
+tables are translated in place at load, the fixed words of `index.html` by walking the page. The language is `?lang=`,
+else the saved choice, else the browser's. `tests/i18n.test.js` fails when a text has no German entry. A German plant
+name needs a hyphen (`Deck-Farn`), so crossbreeding can join two names.
+
+## itch.io package
+
+`python3 tools/build_itch.py` writes `dist/itch/space-idle-botanist-itch.zip`. See `docs/ITCH.md`.
+
 ## Module map
 
 | Prototype (`js/core.js`) | Unreal class | State in C++ |
@@ -136,5 +148,6 @@ Not checked with a child yet. All text is English, as the project requires.
 | `js/tutorial.js` | new subsystem or widget | Does not exist |
 | `js/guide.js`, `visible` | new guidance subsystem and widget | Does not exist |
 
-`js/render.js`, `js/space.js`, `js/audio.js`, `js/icons.js` and `js/app.js` are presentation and input. Nothing in them
+`js/render.js`, `js/space.js`, `js/hub.js` (the station looks), `js/audio.js`, `js/icons.js`, `js/i18n.js` and
+`js/app.js` are presentation and input. Nothing in them
 is meant to be ported.

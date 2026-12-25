@@ -136,6 +136,10 @@ button:focus-visible { outline: 3px solid var(--butter); outline-offset: 2px; }
 .cost.short b { color: var(--rose); }
 .more summary { padding: 6px 0; color: var(--sky); font-size: 13px; cursor: pointer; }
 .more .btn { margin-top: 6px; }
+.looks { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; margin: 6px 0; }
+.looks .chip { flex-direction: column; align-items: center; gap: 4px; padding: 6px; font: 700 12px var(--display); }
+.looks .chip[aria-pressed="true"] { border-color: var(--butter); border-width: 2px; color: var(--butter); }
+.paint { width: 100%; height: 34px; border-radius: 6px; }
 .howto { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin: 8px 0; }
 .howto figure {
   display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 0; padding: 8px 4px;

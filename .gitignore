@@ -35,3 +35,6 @@ CMakeLists.txt
 # OS cruft
 .DS_Store
 Thumbs.db
+
+# Release packages (rebuild with tools/build_itch.py)
+dist/
